@@ -1,0 +1,142 @@
+# @ignite-ember/artifacts-client
+
+Every call of igni DocChain from your own TypeScript or JavaScript code: as a person, as an app, or as one of an app's spaces.
+
+```sh
+npm install @ignite-ember/artifacts-client
+```
+
+The client's version is the DocChain version it was generated from. Client `0.3.0` speaks to DocChain `0.3.0` and later.
+
+## Who is calling
+
+DocChain takes the token igni server gives an identity for DocChain's own URL. The client asks for one before each call and once more after a refused one.
+
+| Caller | Constructor | Token from |
+|---|---|---|
+| An app, as itself | `DocChain.asApp(app, url)` | igni-client's `App.tokenFor(url)` |
+| One of an app's spaces (acts as its app) | `DocChain.asSpace(space, url)` | igni-client's `Space.tokenFor(url)` |
+| A person | `DocChain.asPerson(person, url)` | igni-client's `Person` or `ApiKey` `.tokenFor(url)` |
+| Code running inside igni (an extension, a VM) | `DocChain.insideIgni()` | igni's loopback door (`IGNI_SERVICE_TOKEN_URL`, `IGNI_SERVICE_TOKEN_SECRET`); the URL is the one igni names |
+| Anything else | `DocChain.withToken(url, supply)` | `supply()`, sync or async |
+
+`asApp`, `asSpace` and `asPerson` take igni-client's objects (`npm install @ignite-ember/igni-client`), or anything with an async `tokenFor(audience)`.
+
+```ts
+import { App } from "@ignite-ember/igni-client";
+import { DocChain } from "@ignite-ember/artifacts-client";
+
+const app = App.fromEnvironment();
+const dc = DocChain.asApp(app, "https://docchain.example.com");
+const projects = await dc.findProjects();
+```
+
+An organisation admin switches DocChain on for the app in igni's portal. An app opens:
+- public documents;
+- its own;
+- a document shared with the whole organisation (`organisation` visibility): people and apps alike;
+- a private document only once its owner names the app (`app:<app id>`) in the share dialog, as they would name a colleague.
+
+An app never opens a document shared with an email domain, nor anything in another organisation.
+
+## The calls
+
+One method per operation of the service, in camelCase, with its types exported from the package. Every operation is
+described in [`openapi.json`](https://github.com/ignite-ember/igni__docchain-client/blob/main/openapi.json). They sit in three places:
+
+- **`dc.chain`**: one document's chain, its versions and what they were built on;
+- **`dc.graph`**: the documents graph, across documents;
+- **`dc`** itself: documents, folders, projects, sharing and comments.
+
+**`dc.chain`: a document's chain**
+- `start` (publish a document: version 1), `append`, `read` (every version), `version`, `page`, `delete`;
+- `verify`: check the version history against its hash chain;
+- `lineage`, `passages`;
+- `staleness` (the out-of-date tree a document is in), `stale` (your documents standing on something that moved);
+- `hold`, `release`, `holds`;
+- `decideSource`, `sourceEvidence`, `sourceReview`, `keepSourceReview`, `repinSource`;
+- `readDraft`, `saveDraft`, `dropDraft`, `publishDraft`;
+- `setWriters`, `transfer`.
+
+**`dc.graph`: the documents graph**
+- `cypher`: your own read-only Cypher, below;
+- `search` (by meaning), `similar` (documents closest in meaning to one);
+- `relations` (out, in or both, by type and depth), `path` (fewest relations between two documents);
+- `projectRelations`, `projectLinks`;
+- `decideRelation` (confirm or dismiss a proposed relation), `setRelationTypes`.
+
+**`dc`**
+- `listDocuments`, `tree`, `createFolder`, `updateFolder`, `deleteFolder`, `placeDocument`, `projectDocuments`;
+- `createProject`, `findProjects`, `readProject`, `projectStatus`, `setMetadataSchema`;
+- `bindFolder`, `unbindFolder`, `resolveFolder`;
+- `documentRoster`, `grantView`, `colleagues`, `organisationApps`, `mentionOptions`;
+- `lockedDocument`, `askForAccess`, `waitingOn`, `settleAsk`;
+- `postComment`, `listComments`, `replyToComment`, `resolveComment`, `syncComments`, `commentEvents`.
+
+A version carries `metadata` and `relations` in `dc.chain.append`. A relation names a type, a target document and an
+optional `weight`: zero or more, up to 1,000,000,000. Search and project listings filter by metadata with
+`meta=key:value`.
+
+```ts
+const found = await dc.graph.search({ q: "rollback plan", project_id: project });
+const slug = found.hits![0].slug;
+await dc.postComment(slug, { version: 1, body: "Is step 3 still right?" });
+await dc.chain.append(slug, { content: "...", base_n: 1, sources: { pins: [] } });
+const report = await dc.chain.verify(slug);
+```
+
+## Cypher
+
+`dc.graph.cypher` runs your own Cypher over the graph, with your own parameters. It only reads, and it reads only the
+documents the caller may open: the service rewrites the query to that before it runs. Name a project to read one, or
+leave it out to read every project the caller may see.
+
+```ts
+const answer = await dc.graph.cypher({
+  cypher:
+    "MATCH (d:Document)-[:HAS_VERSION]->(v:Version {head: true}) " +
+    "WHERE d.kind = $kind AND v.created_at >= $since " +
+    "RETURN d.doc_id AS id, d.name AS name, v.n AS version",
+  parameters: { kind: "policy", since: "2026-01-01" },
+  max_rows: 5000,
+});
+for (const row of answer.rows ?? []) console.log(row.id, row.name, row.version);
+```
+
+- **The graph:** `(:Document {doc_id, name, kind, ...})-[:HAS_VERSION]->(:Version {n, head, content, ...})-[:HAS_CHUNK]->(:Chunk)`;
+  a version's sources are `(:Version)-[:DERIVED_FROM {state, pinned_n}]->(:Version)`, metadata
+  `(:Document)-[:HAS_META]->(:Meta {key, value})`, relations `(:Document)-[:RELATES {type, weight}]->(:Document)`.
+- **Parameters** are JSON values: strings, numbers, booleans, null, arrays and objects. Names are letters, digits and
+  `_`; names beginning `__igni` are the service's own.
+- **`semantic_query`** binds its text as `$semantic_query` and its embedding as `$query_vector`, for
+  `vector.similarity.cosine(c.embedding, $query_vector)`.
+- **Rows:** up to `max_rows` (1,000 by default, 10,000 at most), with whole values; `truncated` says more matched.
+  A query runs for 30 seconds at most.
+- **Refused:** writes, procedure calls, `LOAD CSV`, more than one statement, and a parameter the query uses but you did
+  not pass. Each is `Invalid` with the reason.
+
+## When the service says no
+
+Each refusal is a `DocChainError` with the service's `status` and `detail`:
+
+| Error | Status | Meaning |
+|---|---|---|
+| `NotSignedIn` | 401 | The token was refused even after a fresh one. |
+| `NotAllowed` | 403, 404 | No such document, or not one the caller may open. The service doesn't say which. |
+| `Conflict` | 409 | Somebody wrote first; read again. |
+| `Invalid` | 400, 422 | The call itself is wrong. |
+| `ServiceUnavailable` | 5xx | The service, or something it needs, can't answer now. |
+
+## The comment stream
+
+```ts
+for await (const cursor of dc.commentEvents(last)) {
+  const changes = await dc.syncComments({ since: cursor });
+}
+```
+
+The document room is a WebSocket described in `openapi.json` (`x-igni-websockets`); send `{"token": "..."}` as its first frame.
+
+## Licence
+
+Apache-2.0.

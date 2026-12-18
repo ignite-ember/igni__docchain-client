@@ -1,0 +1,50 @@
+{
+  "name": "@ignite-ember/artifacts-client",
+  "version": "0.3.0",
+  "description": "Every call of igni DocChain, from your own code: as a person, as an app, or as one of its spaces.",
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ignite-ember/igni__docchain-client.git",
+    "directory": "typescript"
+  },
+  "bugs": {
+    "url": "https://github.com/ignite-ember/igni__docchain-client/issues"
+  },
+  "author": "Ignite Ember",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "keywords": [
+    "igni",
+    "docchain",
+    "documents",
+    "client",
+    "sdk"
+  ],
+  "homepage": "https://igni.sh/docs/docchain/client",
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^5.9.3",
+    "vitest": "^4.0.0"
+  }
+}

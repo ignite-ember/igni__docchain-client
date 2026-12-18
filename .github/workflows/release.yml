@@ -1,0 +1,332 @@
+name: Release
+
+# Publishes DocChain's open clients to the public registries:
+#
+#   PyPI    igni-artifacts-client
+#   npmjs   @ignite-ember/artifacts-client
+#
+# Pushing `v<version>` (say `v0.3.0`) publishes that version and attaches
+# the wheel, sdist, tarball, SBOM and provenance to the GitHub Release for
+# the tag. The version is the DocChain version the clients were generated
+# from: the tag, openapi.json and both clients' manifests must agree, or the
+# release stops before building anything.
+#
+# Run by hand (Actions -> Release -> Run workflow) to rehearse: the Python
+# package goes to TestPyPI and the npm package is dry-run published.
+# Nothing reaches PyPI or npmjs except from a `v*` tag.
+#
+# No publishing credential is stored. PyPI, TestPyPI and npmjs trust this
+# workflow through trusted publishing (OIDC), in the GitHub environments
+# `pypi`, `testpypi` and `npm`. For the first release, before a package
+# exists, an environment may hold a token (`PYPI_TOKEN`, `TEST_PYPI_TOKEN`,
+# `NPM_TOKEN`), used only while it is set. docs/PUBLISHING.md has the
+# one-time setup.
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  authorize:
+    name: Authorize
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check actor is repo admin
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          ACTOR: ${{ github.actor }}
+        run: |
+          PERMISSION=$(gh api "repos/$REPO/collaborators/$ACTOR/permission" --jq '.permission')
+          if [ "$PERMISSION" != "admin" ]; then
+            echo "::error::Releases can only be triggered by repo admins. Actor '$ACTOR' has '$PERMISSION' permission."
+            exit 1
+          fi
+
+  resolve:
+    name: Resolve
+    needs: authorize
+    runs-on: ubuntu-latest
+    outputs:
+      mode: ${{ steps.resolve.outputs.mode }}
+      version: ${{ steps.resolve.outputs.version }}
+      prerelease: ${{ steps.resolve.outputs.prerelease }}
+      npm_dist_tag: ${{ steps.resolve.outputs.npm_dist_tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - id: resolve
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          REF: ${{ github.ref }}
+        run: |
+          set -euo pipefail
+          service=$(python3 -c 'import json; print(json.load(open("openapi.json"))["info"]["version"])')
+          python=$(python3 -c 'import tomllib; print(tomllib.load(open("python/pyproject.toml","rb"))["project"]["version"])')
+          npm=$(python3 -c 'import json; print(json.load(open("typescript/package.json"))["version"])')
+          if [ "$service" != "$python" ] || [ "$service" != "$npm" ]; then
+            echo "::error::openapi.json is $service, the Python client $python and the npm client $npm; they must agree"
+            exit 1
+          fi
+          mode=rehearsal
+          if [ "$EVENT" = "push" ]; then
+            case "$REF" in
+              refs/tags/v*) mode=release ;;
+              *) echo "::error::a push releases only from a v* tag; '$REF' is not one"; exit 1 ;;
+            esac
+            if [ "${REF#refs/tags/v}" != "$service" ]; then
+              echo "::error::the tag names ${REF#refs/tags/v}, the clients are $service"
+              exit 1
+            fi
+          fi
+          case "$service" in
+            *-*) npm_dist_tag=next;   prerelease=true ;;
+            *)   npm_dist_tag=latest; prerelease=false ;;
+          esac
+          {
+            echo "mode=$mode"
+            echo "version=$service"
+            echo "prerelease=$prerelease"
+            echo "npm_dist_tag=$npm_dist_tag"
+          } >> "$GITHUB_OUTPUT"
+          echo "Clients $service: $mode (npm dist-tag \`$npm_dist_tag\`)" >> "$GITHUB_STEP_SUMMARY"
+
+  # What ci.yml checks, on the commit being released.
+  verify:
+    name: Verify
+    needs: resolve
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a # v4.2.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
+      - name: The clients are what the description makes
+        run: python3 tools/codegen.py --check
+
+      - name: Test
+        run: make test
+
+  build:
+    name: Build
+    needs: [resolve, verify]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@38f3f104447c67c051c4a08e39b64a148898af3a # v4.2.0
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
+      - name: Build the wheel, the sdist and the npm tarball
+        run: |
+          set -euo pipefail
+          mkdir -p dist/clients/python dist/clients/npm dist/clients/sbom
+          uv build --directory python --out-dir "$PWD/dist/clients/python"
+          (cd typescript && npm ci --no-audit --no-fund && npm run build && npm pack --pack-destination "$GITHUB_WORKSPACE/dist/clients/npm")
+
+      - name: Check the Python distributions
+        run: uvx twine check --strict dist/clients/python/*
+
+      - name: SBOM
+        env:
+          VERSION: ${{ needs.resolve.outputs.version }}
+        run: |
+          uv export --frozen --directory python --no-dev --all-extras \
+            --format cyclonedx1.5 --preview-features sbom-export \
+            -o "$PWD/dist/clients/sbom/igni-artifacts-client-$VERSION.cdx.json"
+
+      - name: Checksums
+        run: |
+          set -euo pipefail
+          { (cd dist/clients/python && sha256sum -- *); (cd dist/clients/npm && sha256sum -- *.tgz); (cd dist/clients/sbom && sha256sum -- *); } > dist/clients/SHA256SUMS
+          cat dist/clients/SHA256SUMS
+          { echo '```'; cat dist/clients/SHA256SUMS; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: clients-${{ needs.resolve.outputs.version }}
+          path: dist/clients
+          retention-days: 30
+          if-no-files-found: error
+
+  # ── Rehearsal: a manual run ──────────────────────────────────────────
+
+  testpypi:
+    name: Rehearse on TestPyPI
+    if: needs.resolve.outputs.mode == 'rehearsal'
+    needs: [resolve, build]
+    runs-on: ubuntu-latest
+    environment:
+      name: testpypi
+      url: https://test.pypi.org/project/igni-artifacts-client/
+    permissions:
+      id-token: write  # trusted publishing
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: clients-${{ needs.resolve.outputs.version }}
+          path: dist/clients
+
+      - name: Publish to TestPyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          repository-url: https://test.pypi.org/legacy/
+          packages-dir: dist/clients/python/
+          skip-existing: true
+          password: ${{ secrets.TEST_PYPI_TOKEN }}
+
+  npm-rehearsal:
+    name: Rehearse npm (dry run)
+    if: needs.resolve.outputs.mode == 'rehearsal'
+    needs: [resolve, build]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: clients-${{ needs.resolve.outputs.version }}
+          path: dist/clients
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
+      - name: npm publish --dry-run
+        env:
+          DIST_TAG: ${{ needs.resolve.outputs.npm_dist_tag }}
+        run: |
+          set -euo pipefail
+          for tarball in dist/clients/npm/*.tgz; do
+            npm publish "$tarball" --dry-run --provenance --access public --tag "$DIST_TAG"
+          done
+
+  # ── Release: a v* tag ────────────────────────────────────────────────
+
+  pypi:
+    name: Publish to PyPI
+    if: needs.resolve.outputs.mode == 'release'
+    needs: [resolve, build]
+    runs-on: ubuntu-latest
+    environment:
+      name: pypi
+      url: https://pypi.org/project/igni-artifacts-client/
+    permissions:
+      id-token: write  # trusted publishing
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: clients-${{ needs.resolve.outputs.version }}
+          path: dist/clients
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: dist/clients/python/
+          skip-existing: true
+          password: ${{ secrets.PYPI_TOKEN }}
+
+  npm:
+    name: Publish to npmjs
+    if: needs.resolve.outputs.mode == 'release'
+    needs: [resolve, build]
+    runs-on: ubuntu-latest
+    environment:
+      name: npm
+      url: https://www.npmjs.com/package/@ignite-ember/artifacts-client
+    permissions:
+      id-token: write  # trusted publishing, and provenance
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: clients-${{ needs.resolve.outputs.version }}
+          path: dist/clients
+
+      # Trusted publishing needs npm 11.5.1 or later, which Node 24 ships.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: "24"
+
+      - name: Publish
+        env:
+          DIST_TAG: ${{ needs.resolve.outputs.npm_dist_tag }}
+          NPM_TOKEN: ${{ secrets.NPM_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -n "$NPM_TOKEN" ]; then
+            echo "::notice::publishing with the NPM_TOKEN secret; configure trusted publishing and delete it"
+            npm config set "//registry.npmjs.org/:_authToken=$NPM_TOKEN"
+          fi
+          for tarball in dist/clients/npm/*.tgz; do
+            manifest=$(tar -xOzf "$tarball" package/package.json)
+            name=$(node -p 'JSON.parse(process.argv[1]).name' "$manifest")
+            version=$(node -p 'JSON.parse(process.argv[1]).version' "$manifest")
+            if npm view "$name@$version" version >/dev/null 2>&1; then
+              echo "$name@$version is already published"
+            else
+              npm publish "$tarball" --provenance --access public --tag "$DIST_TAG"
+            fi
+          done
+
+  github-release:
+    name: Attach to the GitHub Release
+    if: needs.resolve.outputs.mode == 'release'
+    needs: [resolve, pypi, npm]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      id-token: write      # Sigstore certificate for the attestation
+      attestations: write  # store it on this repository
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: clients-${{ needs.resolve.outputs.version }}
+          path: dist/clients
+
+      - name: Attest build provenance
+        id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-checksums: dist/clients/SHA256SUMS
+
+      - name: Keep the attestation bundle
+        env:
+          VERSION: ${{ needs.resolve.outputs.version }}
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+        run: cp "$BUNDLE" "dist/clients/igni-artifacts-client-$VERSION.provenance.sigstore.json"
+
+      - name: Create or update the release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+          VERSION: ${{ needs.resolve.outputs.version }}
+          PRERELEASE: ${{ needs.resolve.outputs.prerelease }}
+        run: |
+          set -euo pipefail
+          if ! gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
+            flags=()
+            if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); fi
+            gh release create "$TAG" --repo "$REPO" --verify-tag "${flags[@]}" \
+              --title "DocChain clients $VERSION" \
+              --notes "igni-artifacts-client $VERSION on PyPI and @ignite-ember/artifacts-client $VERSION on npmjs, generated from DocChain $VERSION's client API. The files below are the same bytes; SHA256SUMS lists their digests, every file has GitHub build provenance, and the *.cdx.json file is a CycloneDX SBOM."
+          fi
+          gh release upload "$TAG" --repo "$REPO" --clobber \
+            dist/clients/python/* dist/clients/npm/*.tgz dist/clients/sbom/*.cdx.json \
+            dist/clients/SHA256SUMS dist/clients/*.provenance.sigstore.json

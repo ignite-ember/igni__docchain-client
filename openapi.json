@@ -1,0 +1,7136 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "igni DocChain client API",
+    "version": "0.3.0",
+    "description": "Every call a person, an app or one of its spaces makes to DocChain with the token igni gives it for this service."
+  },
+  "paths": {
+    "/v1/docchain/shared/tree": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Tree",
+        "description": "The folders and documents you have, as one tree.",
+        "operationId": "tree",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "include_archived",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Archived"
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "description": "Only this project's tree",
+              "default": "",
+              "title": "Project Id"
+            },
+            "description": "Only this project's tree"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentTree"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/folders": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Create Folder",
+        "description": "Make a folder, at top level or inside a folder or document.",
+        "operationId": "create_folder",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "description": "The project whose tree it is made in, at top level; inside something it takes that thing's",
+              "default": "",
+              "title": "Project Id"
+            },
+            "description": "The project whose tree it is made in, at top level; inside something it takes that thing's"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateFolder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderRow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/folders/{folder_id}": {
+      "patch": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Update Folder",
+        "description": "Rename, move or archive a folder.",
+        "operationId": "update_folder",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "folder_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Folder Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UpdateFolder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderRow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Delete Folder",
+        "description": "Remove a folder. What was inside it comes up a level.",
+        "operationId": "delete_folder",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "folder_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Folder Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/place": {
+      "patch": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Place Document",
+        "description": "File a document under a folder or another document, or put it away.",
+        "operationId": "place_document",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceDocument"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/chain": {
+      "get": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "Verify a document's version history against its hash chain",
+        "operationId": "chain_verify",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChainReport"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/staleness": {
+      "get": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "The out-of-date tree this document is in, or hangs from",
+        "description": "With `whole`, every tree joined to this document's: the chain a whole-tree run fixes, in one read.",
+        "operationId": "chain_staleness",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "whole",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Whole"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaleTree"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/hold": {
+      "put": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "Still editing: hold what is built on this document",
+        "operationId": "chain_hold",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceHold"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "Done editing: offer resolution of what is built on this document",
+        "operationId": "chain_release",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldReleased"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/hold/history": {
+      "get": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "Every hold and release on this document",
+        "operationId": "chain_holds",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HoldHistory"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/search": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Graph Search",
+        "description": "Find passages by meaning across the documents you can open.",
+        "operationId": "graph_search",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 1000,
+              "description": "What to look for",
+              "title": "Q"
+            },
+            "description": "What to look for"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "description": "The working copy's project. Search reads its documents and no others.",
+              "title": "Project Id"
+            },
+            "description": "The working copy's project. Search reads its documents and no others."
+          },
+          {
+            "name": "meta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Only documents whose metadata holds every key:value",
+              "default": [],
+              "title": "Meta"
+            },
+            "description": "Only documents whose metadata holds every key:value"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/similar": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Graph Similar",
+        "description": "Documents closest in meaning to this one, among those you can open.",
+        "operationId": "graph_similar",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 50,
+              "minimum": 1,
+              "default": 10,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SearchResults"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Chain Start",
+        "description": "Publish a rendered document snapshot and get its shareable URL.",
+        "operationId": "chain_start",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SharedDocumentPublish"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedDocumentPublished"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "List Documents",
+        "description": "List the documents you have published.",
+        "operationId": "list_documents",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "offset",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "default": 0,
+              "title": "Offset"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SharedDocumentList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/colleagues": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Colleagues",
+        "description": "People this account could share something with.",
+        "operationId": "colleagues",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "description": "What has been typed so far.",
+              "default": "",
+              "title": "Q"
+            },
+            "description": "What has been typed so far."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Colleagues"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/apps": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Organisation Apps",
+        "description": "The organisation's apps a document could be shared with.",
+        "operationId": "organisation_apps",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganisationApps"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/docchain/shared/{slug}/mentions": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Mention Options",
+        "description": "People a comment on this document could name.",
+        "operationId": "mention_options",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 120,
+              "description": "What has been typed after the @.",
+              "default": "",
+              "title": "Q"
+            },
+            "description": "What has been typed after the @."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MentionOptions"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/people": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Document Roster",
+        "description": "Who this document is shared with.",
+        "operationId": "document_roster",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentRoster"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/access": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Locked Document",
+        "description": "What a document is, for somebody who cannot read it.",
+        "operationId": "locked_document",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LockedDocument"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Ask For Access",
+        "description": "Ask to be let into a document — for yourself or a colleague.",
+        "operationId": "ask_for_access",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskForAccess"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LockedDocument"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/access-requests": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Waiting On",
+        "description": "Who is waiting to be let into this document. Owner only.",
+        "operationId": "waiting_on",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AccessAsks"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/access-requests/{request_id}": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Settle Ask",
+        "description": "Let them in, or do not. Owner only.",
+        "operationId": "settle_ask",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "request_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Request Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SettleAsk"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/audience": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Grant View",
+        "description": "Let one more person read this document. Owner only.",
+        "operationId": "grant_view",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GrantView"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}": {
+      "delete": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Chain Delete",
+        "description": "Unpublish a shared document.",
+        "operationId": "chain_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Chain Page",
+        "description": "Read a published document, if you are allowed to.",
+        "operationId": "chain_page",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "The document, as the page it was published as.",
+            "content": {
+              "text/html": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/owner": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Chain Transfer",
+        "description": "Hand a document to somebody else in its organisation.",
+        "operationId": "chain_transfer",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferOwner"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OwnerTransferred"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/projects": {
+      "post": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Create a project, by a name somebody typed",
+        "description": "409 with the existing project when the name is taken, case aside: the caller offers to join it.",
+        "operationId": "create_project",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CreateProject"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRow"
+                }
+              }
+            }
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectTaken"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "The organisation's projects, by name",
+        "operationId": "find_projects",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "q",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "Words the name contains",
+              "default": "",
+              "title": "Q"
+            },
+            "description": "Words the name contains"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/projects/folders/resolve": {
+      "post": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Which project is this folder?",
+        "description": "`bound`, `joined` (its remote is bound to exactly one project, so it is now too), `choose` or `unbound`.",
+        "operationId": "resolve_folder",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Folder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderProject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/docchain/projects/folders": {
+      "put": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Join this folder to a project",
+        "operationId": "bind_folder",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BindFolder"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FolderProject"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Leave the project this folder is in",
+        "operationId": "unbind_folder",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "machine_id",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128,
+              "title": "Machine Id"
+            }
+          },
+          {
+            "name": "path",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 4096,
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/projects/{project_id}": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "One project",
+        "operationId": "read_project",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/projects/{project_id}/documents": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Every document in a project you may open",
+        "description": "By title. `name` narrows to an exact title, which is how a document named in a sentence is found; `ref` to\none document by its id or slug, which is how a page opening one finds it without reading the whole project.",
+        "operationId": "project_documents",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "name",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 500,
+              "description": "Only documents with this title, case aside",
+              "default": "",
+              "title": "Name"
+            },
+            "description": "Only documents with this title, case aside"
+          },
+          {
+            "name": "ref",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "description": "Only the document with this id or slug",
+              "default": "",
+              "title": "Ref"
+            },
+            "description": "Only the document with this id or slug"
+          },
+          {
+            "name": "meta",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Only documents whose metadata holds every key:value",
+              "default": [],
+              "title": "Meta"
+            },
+            "description": "Only documents whose metadata holds every key:value"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDocuments"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/projects/{project_id}/metadata-schema": {
+      "put": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Declare the metadata keys and types a project's documents carry",
+        "description": "By the project's creator or an organisation's admin: the keys bind everybody who files in it.",
+        "operationId": "set_metadata_schema",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MetadataSchema"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/projects/{project_id}/links": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Every confirmed link into a project's documents, in one answer",
+        "description": "What each document's current version was built on: the project's graph without one read per document.\n\nA link whose source the caller may not open is counted in `hidden`, never named.",
+        "operationId": "graph_project_links",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectLinks"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/projects/{project_id}/status": {
+      "get": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "A project's header",
+        "operationId": "project_status",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/versions": {
+      "post": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "Append a version to a co-authored document",
+        "operationId": "chain_append",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AppendVersion"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppendAccepted"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "Pull a co-authored chain",
+        "operationId": "chain_read",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Return versions after this one",
+              "default": 0,
+              "title": "After"
+            },
+            "description": "Return versions after this one"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/versions/{n}": {
+      "get": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "One version of a co-authored chain",
+        "description": "One version's text, for whoever may open the document.\n\nA reader with no session is not served this: the head alone is what\na public link shares (see :func:`_what_a_stranger_gets`), and that is\n`GET /docchain/shared/{slug}/versions`.",
+        "operationId": "chain_version",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "N"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersionRow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/writers": {
+      "put": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "Set who may append to a document",
+        "description": "Owner only, and a full replacement of the list.\n\nGranting and revoking are the same call, so there is no separate\nrevoke path that could be added later and forgotten in an audit.",
+        "operationId": "chain_set_writers",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WriterGrant"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriterGrant"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/comments": {
+      "post": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "Comment on a version of a shared document",
+        "operationId": "post_comment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostComment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentRow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "Read the comments on a shared document",
+        "operationId": "list_comments",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "include_resolved",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": true,
+              "title": "Include Resolved"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/comments/sync": {
+      "get": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "Pull comment activity across your own documents",
+        "description": "The local client's pull, for projecting comments into its graph.\n\nOrdered by ``updated_at``, not ``created_at``, so a comment\nresolved on another machine reaches this one. The cursor comes\nback in the response rather than being computed by the caller —\na client deriving it from its own clock would skip rows whenever\nthe two disagreed.",
+        "operationId": "sync_comments",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "since",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "ISO timestamp cursor",
+              "title": "Since"
+            },
+            "description": "ISO timestamp cursor"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 2000,
+              "minimum": 1,
+              "default": 500,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/comments/{comment_id}/replies": {
+      "post": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "Reply to a comment, in its thread",
+        "description": "Keyed on the comment, not on the document's slug.\n\nA thread already records which document, which version and which\npassage it is about, so a reply needs nothing else — and requiring\na slug would require the caller to hold one, which the desktop\nclient does not.\n\nAuthorised exactly as posting is: anyone who may open the document\nmay reply, and only a named writer may attach replacement text.\nA 404 covers both \"no such comment\" and \"not allowed\", for the\nsame reason the read path does — distinguishing them confirms a\ncomment exists to somebody who may not see it.",
+        "operationId": "reply_to_comment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "comment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Comment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PostReply"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentRow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/comments/{comment_id}": {
+      "patch": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "Resolve, accept or reject a comment",
+        "description": "Owner only — adjudicating a comment is the owner's call.\n\nA collaborator with write rights can already append directly, so\nnothing here stops them changing the document; what it stops is\nthem closing somebody else's thread.",
+        "operationId": "resolve_comment",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "comment_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Comment Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveComment"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CommentRow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/comments/stream": {
+      "get": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "Wake up when something happens on your documents",
+        "description": "Server-sent events saying \"there is something newer than X\".\n\n**The stream carries no comment contents**, only a cursor. The\nclient answers it by running the ordinary sync pull. That is what\nmakes a dropped connection harmless: correctness lives in the\ncursor and the idempotent projection behind it, so a client that\nmisses fifty notifications pulls once on reconnect and is exactly\nas correct as one that received every one. This decides how soon,\nnever whether.\n\nEach event's ``id`` is the cursor. ``EventSource`` replays it as\n``Last-Event-ID`` on reconnect without any client code, so a\nlaptop that slept through an afternoon resumes from where it left\noff — the same mechanism as the ``since`` parameter, arriving\nthrough a different door.\n\nThe connection ends itself after ``comment_notifier.STREAM_MAX_SECONDS``.\nReconnecting is one request and loses nothing, whereas a half-open\nconnection pins a worker until something notices.",
+        "operationId": "stream_comments",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "Last-Event-ID",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Last-Event-Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Server-sent events, each saying there is something newer than its cursor.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "x-igni-events": {
+          "events": [
+            "sync",
+            "reconnect"
+          ],
+          "id": "The cursor; sent back as Last-Event-ID on reconnect.",
+          "data": {
+            "type": "object",
+            "properties": {
+              "cursor": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "cursor"
+            ]
+          },
+          "answer": "sync_comments, with the cursor as `since`."
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/lineage": {
+      "get": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "What this version was built on, and what was built on it",
+        "description": "Both directions around one version, plus what it quoted.\n\nDependents are **not** scoped to the version asked about: the\nquestion somebody asks before changing a document is \"who do I\nbreak\", and an answer covering only the current version misses\nevery dependent pinned to an earlier one, which is most of them.",
+        "operationId": "chain_lineage",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "n",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Which version. 0 is the head.",
+              "default": 0,
+              "title": "N"
+            },
+            "description": "Which version. 0 is the head."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Lineage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/passages": {
+      "get": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "The current version, with the id each passage is cited by",
+        "description": "The head version's passages, with the ids search would show for them.\n\nComputed with the chunker the index uses, from the text the index\nreads, so each id is the one the graph holds: chunk ids are\n`document::n::ordinal` by construction (`index.project_version`).\nThe head only — older versions keep their text but not their\npassages, and an id for a passage that no longer exists is a\ncitation nothing can check.",
+        "operationId": "chain_passages",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Passages"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/edges/{edge_id}/decide": {
+      "post": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "Confirm or dismiss a proposed source",
+        "description": "A person saying yes or no to what the agent proposed.\n\nA dismissal is kept rather than deleted — the same candidate would\notherwise be proposed again on the next write, and a reviewer would\nanswer the same question for ever.",
+        "operationId": "chain_decide_source",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "edge_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Edge Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecideEdge"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineageEdge"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/edges/{edge_id}/repin": {
+      "post": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "Move a confirmed source forward to a newer version",
+        "description": "\"I have read the change and it is still true.\"\n\nThe only thing that takes a document out of the stale queue, and\ndeliberately not automatic when a source is appended to — that\nwould assert somebody had checked when nobody had.",
+        "operationId": "chain_repin_source",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "edge_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Edge Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Repin"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LineageEdge"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/edges/{edge_id}/review": {
+      "get": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "The advisory verdict kept on a proposed source",
+        "description": "`null` when nobody has asked. For whoever may decide the edge, who is who it is shown to.\n\nKept with the two versions it was formed on; the caller compares\nthem with the versions it is looking at, because a verdict on v2\nagainst v5 says nothing about v3 against v6.",
+        "operationId": "chain_source_review",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "edge_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Edge Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/EdgeReview"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response Chain Source Review"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "Keep an advisory verdict on a proposed source",
+        "description": "The verdict the person's own model gave, so reopening the row shows the same one.\n\nAdvisory: it decides nothing. Confirm and Not a source still do.",
+        "operationId": "chain_keep_source_review",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "edge_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Edge Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EdgeReview"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EdgeReview"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/stale": {
+      "get": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "Your documents standing on something that has moved",
+        "description": "One person's work queue, furthest behind first.\n\nScoped to documents they own. A deployment-wide list of everybody\nout-of-date documents is not something anybody can act on.\n\nThe source is not access-filtered here, and does not need to be:\nevery row is about a document the asker owns, and they confirmed\nthe edge themselves — the source title is one they have already\nseen.",
+        "operationId": "chain_stale",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StaleQueue"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/edges/{edge_id}/evidence": {
+      "get": {
+        "tags": [
+          "Collaboration"
+        ],
+        "summary": "The passages a write says it drew on",
+        "description": "What this edge is believed *on*, rather than who believed it.\n\nAn edge with passages can be judged by anybody who opens this:\nrender them and look. One without is an assertion, and the empty\nlist says so rather than pretending otherwise.\n\nReadable by anybody who may open the **dependent** — it is a\nstatement about that document — and the source's title is only\nshown if they may open that too. The quotes are shown either way:\nthey are what the dependent's author said they built on, recorded\nin their own document's history.",
+        "operationId": "chain_source_evidence",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "edge_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Edge Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/EdgeEvidence"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/draft": {
+      "get": {
+        "tags": [
+          "Drafts"
+        ],
+        "summary": "Chain Read Draft",
+        "description": "The unsaved edit in progress, if there is one.",
+        "operationId": "chain_read_draft",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftState"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Drafts"
+        ],
+        "summary": "Chain Save Draft",
+        "description": "Write the edit in progress. Does not make a version.",
+        "operationId": "chain_save_draft",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SaveDraft"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Drafts"
+        ],
+        "summary": "Chain Drop Draft",
+        "description": "Throw the edit in progress away: its text was written as a version another way.",
+        "operationId": "chain_drop_draft",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/draft/publish": {
+      "post": {
+        "tags": [
+          "Drafts"
+        ],
+        "summary": "Chain Publish Draft",
+        "description": "Turn the draft into a version.",
+        "operationId": "chain_publish_draft",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DraftPublished"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/graph/cypher": {
+      "post": {
+        "tags": [
+          "Graph"
+        ],
+        "summary": "Run your own read-only Cypher over the documents you may open, in one project or all of them",
+        "operationId": "graph_cypher",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GraphCypherQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CypherAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The query was refused, or failed as it ran."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/docchain/projects/{project_id}/relation-types": {
+      "put": {
+        "tags": [
+          "Relations"
+        ],
+        "summary": "Declare a project's relation types",
+        "description": "By the project's creator or an organisation's admin: the types bind everybody who files in it.",
+        "operationId": "graph_set_relation_types",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelationVocabulary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/relations": {
+      "get": {
+        "tags": [
+          "Relations"
+        ],
+        "summary": "A document's typed relations, walked by type and depth",
+        "operationId": "graph_relations",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Only these relation types",
+              "default": [],
+              "title": "Type"
+            },
+            "description": "Only these relation types"
+          },
+          {
+            "name": "depth",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 6,
+              "minimum": 1,
+              "default": 1,
+              "title": "Depth"
+            }
+          },
+          {
+            "name": "direction",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "pattern": "^(out|in|both)$",
+              "default": "out",
+              "title": "Direction"
+            }
+          },
+          {
+            "name": "include_candidates",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Include Candidates"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationEdges"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/relations/path": {
+      "get": {
+        "tags": [
+          "Relations"
+        ],
+        "summary": "The chain of fewest relations between two documents (weighed routes: Cypher over RELATES)",
+        "operationId": "graph_path",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "title": "From"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 64,
+              "title": "To"
+            }
+          },
+          {
+            "name": "type",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Only through these relation types",
+              "default": [],
+              "title": "Type"
+            },
+            "description": "Only through these relation types"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationEdges"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/relations/{relation_id}/decision": {
+      "post": {
+        "tags": [
+          "Relations"
+        ],
+        "summary": "Confirm or dismiss a relation, saying why",
+        "description": "By whoever may write its source document; outside the version's hash, as a derivation edge's judgement is.",
+        "operationId": "graph_decide_relation",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "relation_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Relation Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RelationDecision"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RelationRow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/projects/{project_id}/relations": {
+      "get": {
+        "tags": [
+          "Relations"
+        ],
+        "summary": "Every current relation from a project's documents, in one answer",
+        "description": "What each document's head declares, proposed ones included: the project's graph without one read per document.",
+        "operationId": "graph_project_relations",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRelations"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "x-igni-websockets": {
+    "/v1/docchain/shared/{slug}/room": {
+      "operationId": "document_room",
+      "summary": "Who is in a document now, and its live edits.",
+      "description": "Open the socket, then send {\"token\": \"<bearer>\"} as the first frame within 10 seconds: the token never goes on the URL. Refused exactly like reading the document.",
+      "parameters": [
+        {
+          "name": "slug",
+          "in": "path",
+          "required": true,
+          "schema": {
+            "type": "string"
+          }
+        }
+      ],
+      "client_frames": {
+        "$ref": "#/components/schemas/RoomMessage"
+      },
+      "server_frames": {
+        "oneOf": [
+          {
+            "$ref": "#/components/schemas/HelloFrame"
+          },
+          {
+            "$ref": "#/components/schemas/DraftFrame"
+          },
+          {
+            "$ref": "#/components/schemas/RosterFrame"
+          },
+          {
+            "$ref": "#/components/schemas/UpdateFrame"
+          },
+          {
+            "$ref": "#/components/schemas/SnapshotRequest"
+          }
+        ]
+      },
+      "close_codes": {
+        "4401": "The token was refused: get a new one and reconnect.",
+        "4404": "No such document, or not yours to open: stop asking.",
+        "4408": "No token arrived in time: a bug in the client.",
+        "4409": "DocChain is off for the organisation; the reason says why."
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AccessAsk": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "identity": {
+            "type": "string",
+            "title": "Identity"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "asked_by_name": {
+            "type": "string",
+            "title": "Asked By Name",
+            "default": ""
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          },
+          "status": {
+            "type": "string",
+            "title": "Status",
+            "default": "pending"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "identity",
+          "created_at"
+        ],
+        "title": "AccessAsk",
+        "description": "One request, as the owner sees it."
+      },
+      "AccessAsks": {
+        "properties": {
+          "asks": {
+            "items": {
+              "$ref": "#/components/schemas/AccessAsk"
+            },
+            "type": "array",
+            "title": "Asks"
+          }
+        },
+        "type": "object",
+        "title": "AccessAsks",
+        "description": "The queue waiting on one document."
+      },
+      "AncestorBreak": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "ancestor_id": {
+            "type": "string",
+            "title": "Ancestor Id",
+            "default": ""
+          },
+          "ancestor_slug": {
+            "type": "string",
+            "title": "Ancestor Slug",
+            "default": ""
+          },
+          "ancestor_title": {
+            "type": "string",
+            "title": "Ancestor Title",
+            "default": ""
+          },
+          "ancestor_n": {
+            "type": "integer",
+            "title": "Ancestor N",
+            "default": 0
+          },
+          "ancestor_visible": {
+            "type": "boolean",
+            "title": "Ancestor Visible",
+            "default": true
+          },
+          "root_id": {
+            "type": "string",
+            "title": "Root Id",
+            "default": ""
+          },
+          "root_slug": {
+            "type": "string",
+            "title": "Root Slug",
+            "default": ""
+          },
+          "root_title": {
+            "type": "string",
+            "title": "Root Title",
+            "default": ""
+          },
+          "root_n": {
+            "type": "integer",
+            "title": "Root N",
+            "default": 0
+          },
+          "root_kind": {
+            "type": "string",
+            "title": "Root Kind",
+            "default": ""
+          },
+          "root_visible": {
+            "type": "boolean",
+            "title": "Root Visible",
+            "default": true
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "kind",
+          "detail"
+        ],
+        "title": "AncestorBreak",
+        "description": "A version whose own link holds, written from a version of another document that does not.\n\n`ancestor_*` is the version this one names; `root_*` is where the\nintegrity failure actually is — the same document when the ancestor\nitself was changed, or further up when the ancestor is only\ninheriting a failure from its own sources.\n\nNames are blank when the reader may not open that document\n(`visible` false): which document failed is then theirs to ask an\nadministrator about, not something a hash check discloses."
+      },
+      "AppendAccepted": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "head_n": {
+            "type": "integer",
+            "title": "Head N"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "head_n"
+        ],
+        "title": "AppendAccepted"
+      },
+      "AppendVersion": {
+        "properties": {
+          "content": {
+            "type": "string",
+            "maxLength": 524288,
+            "minLength": 1,
+            "title": "Content"
+          },
+          "base_n": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Base N"
+          },
+          "sources": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Sources"
+          },
+          "html": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Html"
+          },
+          "metadata": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metadata"
+          },
+          "relations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RelationDeclaration"
+                },
+                "type": "array",
+                "maxItems": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relations"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/CitedSource"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Citations"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 128
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "content",
+          "base_n"
+        ],
+        "title": "AppendVersion",
+        "description": "One append to a co-authored chain."
+      },
+      "AskForAccess": {
+        "properties": {
+          "identity": {
+            "type": "string",
+            "maxLength": 320,
+            "title": "Identity",
+            "default": ""
+          },
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "AskForAccess",
+        "description": "A request to be let in — for yourself, or for a colleague."
+      },
+      "BindFolder": {
+        "properties": {
+          "machine_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Machine Id"
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Path"
+          },
+          "remote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remote"
+          },
+          "project_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Project Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "machine_id",
+          "path",
+          "project_id"
+        ],
+        "title": "BindFolder",
+        "description": "Join this folder to a project: after a choice, a search, or `/docchain project use <name>`."
+      },
+      "ChainBreak": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "kind",
+          "detail"
+        ],
+        "title": "ChainBreak",
+        "description": "The first place a chain does not hold, and what is wrong there."
+      },
+      "ChainReport": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug",
+            "default": ""
+          },
+          "ok": {
+            "type": "boolean",
+            "title": "Ok"
+          },
+          "versions": {
+            "type": "integer",
+            "title": "Versions"
+          },
+          "head_n": {
+            "type": "integer",
+            "title": "Head N",
+            "default": 0
+          },
+          "head_hash": {
+            "type": "string",
+            "title": "Head Hash",
+            "default": ""
+          },
+          "broken": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChainBreak"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ancestry": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AncestorBreak"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "unverified": {
+            "items": {
+              "$ref": "#/components/schemas/UnverifiedAncestor"
+            },
+            "type": "array",
+            "title": "Unverified"
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "ok",
+          "versions"
+        ],
+        "title": "ChainReport",
+        "description": "One document's chain, walked."
+      },
+      "CitedPassage": {
+        "properties": {
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote",
+            "default": ""
+          },
+          "used_in": {
+            "items": {
+              "$ref": "#/components/schemas/MyParagraph"
+            },
+            "type": "array",
+            "title": "Used In"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunk_id"
+        ],
+        "title": "CitedPassage",
+        "description": "One paragraph a write says it drew on."
+      },
+      "CitedSource": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 2048,
+            "minLength": 1,
+            "title": "Url"
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Kind",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 512,
+            "title": "Title",
+            "default": ""
+          },
+          "fetched_at": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Fetched At",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "CitedSource",
+        "description": "Something outside the product that this version quoted.\n\nNot a derivation edge: there is no version to pin and nothing to\ngo stale against. What is recorded is what was read and when."
+      },
+      "Colleague": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "email",
+          "name"
+        ],
+        "title": "Colleague",
+        "description": "One person from the directory, with no document in the question."
+      },
+      "Colleagues": {
+        "properties": {
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/Colleague"
+            },
+            "type": "array",
+            "title": "People"
+          }
+        },
+        "type": "object",
+        "title": "Colleagues",
+        "description": "Who this account could share something with."
+      },
+      "CommentList": {
+        "properties": {
+          "comments": {
+            "items": {
+              "$ref": "#/components/schemas/CommentRow"
+            },
+            "type": "array",
+            "title": "Comments"
+          },
+          "cursor": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cursor"
+          }
+        },
+        "type": "object",
+        "title": "CommentList"
+      },
+      "CommentRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "thread_id": {
+            "type": "string",
+            "title": "Thread Id"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "quote": {
+            "type": "string",
+            "title": "Quote",
+            "default": ""
+          },
+          "quote_start": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote Start"
+          },
+          "quote_end": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote End"
+          },
+          "body": {
+            "type": "string",
+            "title": "Body"
+          },
+          "suggested_text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Text"
+          },
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "resolved_in_n": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved In N"
+          },
+          "author_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author Email"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "doc_id",
+          "version",
+          "thread_id",
+          "body",
+          "status"
+        ],
+        "title": "CommentRow"
+      },
+      "CreateFolder": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "folder_id": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Folder Id",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CreateFolder",
+        "description": "A folder to make, and optionally the id it already has.\n\n``folder_id`` is for back-filling a folder that was made on a\nmachine while it was signed out — see\n:meth:`~app.db.sql.document_tree.DocumentTreeDB.create_folder`.\nIt is a request, not an instruction: the answer carries the id\nthat was actually used, and the caller adopts that."
+      },
+      "CreateProject": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CreateProject",
+        "description": "A name somebody typed. Never a folder's name filled in on their behalf."
+      },
+      "CypherAnswer": {
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "rows": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "default": false
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "CypherAnswer",
+        "description": "What a query returned, or why it did not run."
+      },
+      "DecideEdge": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "pattern": "^(confirmed|dismissed)$",
+            "title": "State"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "DecideEdge"
+      },
+      "DocumentPerson": {
+        "properties": {
+          "identity": {
+            "type": "string",
+            "title": "Identity"
+          },
+          "user_id": {
+            "type": "string",
+            "title": "User Id",
+            "default": ""
+          },
+          "email": {
+            "type": "string",
+            "title": "Email",
+            "default": ""
+          },
+          "name": {
+            "type": "string",
+            "title": "Name",
+            "default": ""
+          },
+          "role": {
+            "type": "string",
+            "title": "Role",
+            "default": "reader"
+          },
+          "is_app": {
+            "type": "boolean",
+            "title": "Is App",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "identity"
+        ],
+        "title": "DocumentPerson",
+        "description": "One named person on a document, and what they may do.\n\n``identity`` is what the document's own lists say — an address or\na user id — and it is kept beside the resolved account because it\nis what a revoke would have to name. ``user_id`` is empty for\nsomebody granted access who has not signed up yet, which is a real\nstate: an owner can share with a colleague before that colleague\nhas an account."
+      },
+      "DocumentRoster": {
+        "properties": {
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentPerson"
+            },
+            "type": "array",
+            "title": "People"
+          },
+          "reach": {
+            "type": "string",
+            "title": "Reach",
+            "default": "private"
+          },
+          "domain": {
+            "type": "string",
+            "title": "Domain",
+            "default": ""
+          },
+          "can_manage": {
+            "type": "boolean",
+            "title": "Can Manage",
+            "default": false
+          },
+          "url": {
+            "type": "string",
+            "title": "Url",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "DocumentRoster",
+        "description": "Everyone who can open a document, as far as it can be said.\n\nTwo halves, because two of the four visibilities name people and\ntwo describe a crowd. ``people`` is the named half. ``reach`` is\nthe rest of the sentence — a document shared with a whole domain\nis readable by colleagues this server has never been told about,\nand listing the accounts it happens to know of would read as the\ncomplete list."
+      },
+      "DocumentTree": {
+        "properties": {
+          "folders": {
+            "items": {
+              "$ref": "#/components/schemas/FolderRow"
+            },
+            "type": "array",
+            "title": "Folders"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/SharedDocumentSummary"
+            },
+            "type": "array",
+            "title": "Documents"
+          }
+        },
+        "type": "object",
+        "title": "DocumentTree",
+        "description": "The folders and the documents in one answer.\n\nBoth together because a tree drawn from two requests is a tree\nthat flickers: the folders arrive, render as empty, and the\ndocuments drop in a moment later."
+      },
+      "DraftFrame": {
+        "description": "The live draft, sent once on joining.",
+        "properties": {
+          "type": {
+            "const": "draft",
+            "default": "draft",
+            "title": "Type",
+            "type": "string"
+          },
+          "updates": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Updates",
+            "type": "array"
+          },
+          "base_n": {
+            "default": 0,
+            "title": "Base N",
+            "type": "integer"
+          },
+          "crowded": {
+            "default": false,
+            "title": "Crowded",
+            "type": "boolean"
+          }
+        },
+        "title": "DraftFrame",
+        "type": "object"
+      },
+      "DraftPublished": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "DraftPublished",
+        "description": "The version a draft became."
+      },
+      "DraftState": {
+        "properties": {
+          "exists": {
+            "type": "boolean",
+            "title": "Exists",
+            "default": false
+          },
+          "content": {
+            "type": "string",
+            "title": "Content",
+            "default": ""
+          },
+          "base_n": {
+            "type": "integer",
+            "title": "Base N",
+            "default": 0
+          },
+          "head_n": {
+            "type": "integer",
+            "title": "Head N",
+            "default": 0
+          },
+          "updated_by": {
+            "type": "string",
+            "title": "Updated By",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "title": "DraftState",
+        "description": "The edit in progress, as anybody who may read it sees it.\n\n``exists`` is separate from an empty ``content`` on purpose. No\ndraft and a draft somebody has deleted every word from are\ndifferent states: the first means nobody has started, the second\nmeans somebody decided the document should say nothing — and only\nthe second is a thing to publish."
+      },
+      "EdgeEvidence": {
+        "properties": {
+          "edge_id": {
+            "type": "string",
+            "title": "Edge Id"
+          },
+          "source_slug": {
+            "type": "string",
+            "title": "Source Slug"
+          },
+          "source_title": {
+            "type": "string",
+            "title": "Source Title"
+          },
+          "pinned_n": {
+            "type": "integer",
+            "title": "Pinned N"
+          },
+          "asserted_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asserted By"
+          },
+          "passages": {
+            "items": {
+              "$ref": "#/components/schemas/CitedPassage"
+            },
+            "type": "array",
+            "title": "Passages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "edge_id",
+          "source_slug",
+          "source_title",
+          "pinned_n"
+        ],
+        "title": "EdgeEvidence",
+        "description": "Why an edge is believed, which is not the same as who said so.\n\nAn edge with passages can be judged by anybody: render them and\nlook. One without is an assertion — a person's, or nobody's."
+      },
+      "EdgeReview": {
+        "properties": {
+          "verdict": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Verdict"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Reason",
+            "default": ""
+          },
+          "dependent_n": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Dependent N"
+          },
+          "source_n": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Source N"
+          }
+        },
+        "type": "object",
+        "required": [
+          "verdict",
+          "dependent_n",
+          "source_n"
+        ],
+        "title": "EdgeReview",
+        "description": "An advisory verdict on a proposed source, and the two versions it was formed on.\n\nOnly valid for that pair: either side moving makes it a statement\nabout text nobody is looking at, so whoever reads it compares."
+      },
+      "Folder": {
+        "properties": {
+          "machine_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Machine Id"
+          },
+          "path": {
+            "type": "string",
+            "maxLength": 4096,
+            "minLength": 1,
+            "title": "Path"
+          },
+          "remote": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2048
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Remote"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "machine_id",
+          "path"
+        ],
+        "title": "Folder",
+        "description": "One folder on one machine, as igni names it.\n\n``machine_id`` is the random id igni keeps in its data directory;\n``path`` is the folder's absolute path there. ``remote`` is the raw\nURL of a git working copy's remote — the server normalizes it, so\nevery clone spells it the same way."
+      },
+      "FolderProject": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "project": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProjectRow"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "candidates": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectRow"
+            },
+            "type": "array",
+            "title": "Candidates"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "FolderProject",
+        "description": "Which project the folder is: `bound`, `joined`, `choose` (see `candidates`) or `unbound`."
+      },
+      "FolderRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived",
+            "default": false
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "FolderRow",
+        "description": "One folder in somebody's filing."
+      },
+      "GrantView": {
+        "properties": {
+          "identity": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 1,
+            "title": "Identity"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "identity"
+        ],
+        "title": "GrantView",
+        "description": "Let one more person read this document."
+      },
+      "GraphCypherQuery": {
+        "properties": {
+          "cypher": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Cypher"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parameters"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "semantic_query": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Semantic Query",
+            "default": ""
+          },
+          "max_rows": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Max Rows",
+            "default": 1000
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cypher"
+        ],
+        "title": "GraphCypherQuery",
+        "description": "A read-only query, its parameters, and where it reads."
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "HelloFrame": {
+        "description": "First frame out, so a client knows which occupant is itself.\n\nSent before the roster. Working that out by matching user ids breaks\nfor the one case that matters — the same person in two tabs, where\nboth entries carry their id.",
+        "properties": {
+          "type": {
+            "const": "hello",
+            "default": "hello",
+            "title": "Type",
+            "type": "string"
+          },
+          "you": {
+            "$ref": "#/components/schemas/OccupantView"
+          },
+          "heartbeat": {
+            "title": "Heartbeat",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "you",
+          "heartbeat"
+        ],
+        "title": "HelloFrame",
+        "type": "object"
+      },
+      "HoldEvent": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "by_user_id": {
+            "type": "string",
+            "title": "By User Id"
+          },
+          "by_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "By Email"
+          },
+          "holder_user_id": {
+            "type": "string",
+            "title": "Holder User Id"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "by_user_id",
+          "holder_user_id",
+          "at"
+        ],
+        "title": "HoldEvent",
+        "description": "One hold placed or released."
+      },
+      "HoldHistory": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/HoldEvent"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "title": "HoldHistory"
+      },
+      "HoldReleased": {
+        "properties": {
+          "released": {
+            "type": "boolean",
+            "title": "Released"
+          },
+          "hold": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HoldView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "released"
+        ],
+        "title": "HoldReleased"
+      },
+      "HoldView": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/Named"
+          },
+          "held_by_user_id": {
+            "type": "string",
+            "title": "Held By User Id"
+          },
+          "held_by": {
+            "type": "string",
+            "title": "Held By"
+          },
+          "note": {
+            "type": "string",
+            "title": "Note",
+            "default": ""
+          },
+          "held_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Held At"
+          },
+          "long_held": {
+            "type": "boolean",
+            "title": "Long Held",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "document",
+          "held_by_user_id",
+          "held_by",
+          "held_at"
+        ],
+        "title": "HoldView",
+        "description": "A \"still editing\" hold, as the documents waiting on it show it."
+      },
+      "Lineage": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/LineageEdge"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "dependents": {
+            "items": {
+              "$ref": "#/components/schemas/LineageEdge"
+            },
+            "type": "array",
+            "title": "Dependents"
+          },
+          "citations": {
+            "items": {
+              "$ref": "#/components/schemas/CitedSource"
+            },
+            "type": "array",
+            "title": "Citations"
+          },
+          "hidden": {
+            "type": "integer",
+            "title": "Hidden",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "n"
+        ],
+        "title": "Lineage",
+        "description": "What a version was built on, and what was built on it."
+      },
+      "LineageEdge": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "dependent_slug": {
+            "type": "string",
+            "title": "Dependent Slug"
+          },
+          "dependent_doc_id": {
+            "type": "string",
+            "title": "Dependent Doc Id",
+            "default": ""
+          },
+          "dependent_title": {
+            "type": "string",
+            "title": "Dependent Title"
+          },
+          "dependent_n": {
+            "type": "integer",
+            "title": "Dependent N"
+          },
+          "source_slug": {
+            "type": "string",
+            "title": "Source Slug"
+          },
+          "source_doc_id": {
+            "type": "string",
+            "title": "Source Doc Id",
+            "default": ""
+          },
+          "source_title": {
+            "type": "string",
+            "title": "Source Title"
+          },
+          "pinned_n": {
+            "type": "integer",
+            "title": "Pinned N"
+          },
+          "source_head_n": {
+            "type": "integer",
+            "title": "Source Head N"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "is_stale": {
+            "type": "boolean",
+            "title": "Is Stale"
+          },
+          "asserted_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asserted By"
+          },
+          "cited_passages": {
+            "type": "integer",
+            "title": "Cited Passages",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "dependent_slug",
+          "dependent_title",
+          "dependent_n",
+          "source_slug",
+          "source_title",
+          "pinned_n",
+          "source_head_n",
+          "state",
+          "is_stale"
+        ],
+        "title": "LineageEdge",
+        "description": "One derivation, with the end the reader did not ask about named.\n\nBoth ends carry a slug and a title because every caller renders\nthis, and a panel saying `a3f9c2` was built on `7b1e04` is a panel\nnobody can read."
+      },
+      "LockedDocument": {
+        "properties": {
+          "open": {
+            "type": "boolean",
+            "title": "Open",
+            "default": false
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "owner_name": {
+            "type": "string",
+            "title": "Owner Name",
+            "default": ""
+          },
+          "owner_email": {
+            "type": "string",
+            "title": "Owner Email",
+            "default": ""
+          },
+          "asked": {
+            "type": "boolean",
+            "title": "Asked",
+            "default": false
+          },
+          "declined": {
+            "type": "boolean",
+            "title": "Declined",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "LockedDocument",
+        "description": "What somebody who cannot read a document is told about it.\n\nThe title and who owns it, and nothing else. Enough to know which\ndocument the link they were sent points at and who to ask for it;\nnot enough to be a way of reading it.\n\n``open`` is true when they can in fact read it, in which case\nnothing else here is filled in — the caller should be reading the\ndocument rather than looking at this."
+      },
+      "MentionCandidate": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "has_access": {
+            "type": "boolean",
+            "title": "Has Access"
+          },
+          "pending": {
+            "type": "boolean",
+            "title": "Pending",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id",
+          "email",
+          "name",
+          "has_access"
+        ],
+        "title": "MentionCandidate",
+        "description": "One person a comment could name, and whether they could read it.\n\n``has_access`` is the answer the composer needs *before* the\ncomment is posted. A mention of somebody who cannot open the\ndocument is not an error — it is a perfectly reasonable thing to\nwant to do, immediately followed by giving them access — so this\nreports the state rather than filtering them out of the list."
+      },
+      "MentionOptions": {
+        "properties": {
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/MentionCandidate"
+            },
+            "type": "array",
+            "title": "People"
+          },
+          "can_grant": {
+            "type": "boolean",
+            "title": "Can Grant",
+            "default": false
+          },
+          "owner_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Name"
+          },
+          "owner_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Owner Email"
+          }
+        },
+        "type": "object",
+        "title": "MentionOptions",
+        "description": "Who can be named here, and what to do about the ones who cannot.\n\n``can_grant`` is about the person asking, not the person named:\nonly a document's owner may widen its audience. When it is false\nthe composer has somebody to ask instead, which is what ``owner``\nis for."
+      },
+      "MetadataSchema": {
+        "properties": {
+          "keys": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Keys"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "MetadataSchema",
+        "description": "The metadata keys a project's documents carry, and each one's type: text, number, date, boolean or list."
+      },
+      "MovedSource": {
+        "properties": {
+          "edge_id": {
+            "type": "string",
+            "title": "Edge Id"
+          },
+          "source": {
+            "$ref": "#/components/schemas/Named"
+          },
+          "pinned_n": {
+            "type": "integer",
+            "title": "Pinned N"
+          },
+          "head_n": {
+            "type": "integer",
+            "title": "Head N"
+          },
+          "behind": {
+            "type": "integer",
+            "title": "Behind"
+          },
+          "hold": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HoldView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "edge_id",
+          "source",
+          "pinned_n",
+          "head_n",
+          "behind"
+        ],
+        "title": "MovedSource",
+        "description": "One source of a document that has moved past the version it was built on."
+      },
+      "MyParagraph": {
+        "properties": {
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "line_from": {
+            "type": "integer",
+            "title": "Line From"
+          },
+          "line_to": {
+            "type": "integer",
+            "title": "Line To"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunk_id",
+          "text",
+          "line_from",
+          "line_to"
+        ],
+        "title": "MyParagraph",
+        "description": "A paragraph of *this* document that drew on a cited passage."
+      },
+      "Named": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug",
+            "default": ""
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "Named",
+        "description": "A document as a reader is shown it. Blank names for one they may not open."
+      },
+      "OccupantView": {
+        "description": "One person in a document, as every other person sees them.\n\nBoth a wire frame and a **stored** record: `DocumentRooms` keeps\none of these per tab as JSON in a Redis hash, reads them back to\nbuild the roster, and forwards them unchanged. So this crosses a\nprocess boundary twice and was a dict literal at both ends.\n\nEvery field is defaulted, deliberately. A rolling deploy can have\na worker reading entries another worker wrote, and dropping a\ncolleague from the roster because one field was missing is worse\nthan showing them with an empty name. `at` is absent on purpose:\nit is how the room ages entries out, not anything a reader needs.",
+        "properties": {
+          "user_id": {
+            "default": "",
+            "title": "User Id",
+            "type": "string"
+          },
+          "name": {
+            "default": "",
+            "title": "Name",
+            "type": "string"
+          },
+          "email": {
+            "default": "",
+            "title": "Email",
+            "type": "string"
+          },
+          "session_id": {
+            "default": "",
+            "title": "Session Id",
+            "type": "string"
+          },
+          "colour": {
+            "default": "",
+            "title": "Colour",
+            "type": "string"
+          },
+          "editing": {
+            "default": false,
+            "title": "Editing",
+            "type": "boolean"
+          }
+        },
+        "title": "OccupantView",
+        "type": "object"
+      },
+      "OrganisationApp": {
+        "properties": {
+          "identity": {
+            "type": "string",
+            "title": "Identity"
+          },
+          "app_id": {
+            "type": "string",
+            "title": "App Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "identity",
+          "app_id",
+          "name"
+        ],
+        "title": "OrganisationApp",
+        "description": "One of the organisation's apps, as a document can name it."
+      },
+      "OrganisationApps": {
+        "properties": {
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/OrganisationApp"
+            },
+            "type": "array",
+            "title": "Apps"
+          }
+        },
+        "type": "object",
+        "title": "OrganisationApps",
+        "description": "The organisation's apps a document could be shared with."
+      },
+      "OwnerTransferred": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "owner_user_id": {
+            "type": "string",
+            "title": "Owner User Id"
+          },
+          "org_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Org Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "owner_user_id"
+        ],
+        "title": "OwnerTransferred"
+      },
+      "Passage": {
+        "properties": {
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id"
+          },
+          "line_from": {
+            "type": "integer",
+            "title": "Line From"
+          },
+          "line_to": {
+            "type": "integer",
+            "title": "Line To"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunk_id",
+          "line_from",
+          "line_to"
+        ],
+        "title": "Passage",
+        "description": "One citable passage of a version: its id and where it sits."
+      },
+      "Passages": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "passages": {
+            "items": {
+              "$ref": "#/components/schemas/Passage"
+            },
+            "type": "array",
+            "title": "Passages"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "content"
+        ],
+        "title": "Passages",
+        "description": "The current version's text, and the passages it is cited by.\n\nSo a document read in full can be cited as precisely as one found\nby search. Before this, only search results carried passage ids,\nand an agent that read a page — the normal way to build on one —\ncould cite it only as a whole document.\n\nPassages overlap, as search's do: a sentence across a boundary is\nin both. Spans are lines of `content`, which is returned with the\npassages so they cannot refer to a different text than the\ncaller's copy."
+      },
+      "PlaceDocument": {
+        "properties": {
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "to_top": {
+            "type": "boolean",
+            "title": "To Top",
+            "default": false
+          },
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PlaceDocument",
+        "description": "Where a document sits, and whether it is put away."
+      },
+      "PlaceHold": {
+        "properties": {
+          "note": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Note",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PlaceHold"
+      },
+      "PostComment": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version"
+          },
+          "body": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Body"
+          },
+          "quote": {
+            "type": "string",
+            "maxLength": 10000,
+            "title": "Quote",
+            "default": ""
+          },
+          "quote_start": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote Start"
+          },
+          "quote_end": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quote End"
+          },
+          "suggested_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 524288
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Text"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "version",
+          "body"
+        ],
+        "title": "PostComment"
+      },
+      "PostReply": {
+        "properties": {
+          "body": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Body"
+          },
+          "suggested_text": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 524288
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suggested Text"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "body"
+        ],
+        "title": "PostReply",
+        "description": "A reply in an existing thread.\n\nCarries only what the reply adds. The version, the quote and its\noffsets come from the comment being answered — a reply is about\nthe passage its thread is about, and letting a caller restate them\nwould let a reply point somewhere its thread does not."
+      },
+      "ProjectDocuments": {
+        "properties": {
+          "project": {
+            "$ref": "#/components/schemas/ProjectRow"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/SharedDocumentSummary"
+            },
+            "type": "array",
+            "title": "Documents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project"
+        ],
+        "title": "ProjectDocuments",
+        "description": "Every document in a project the caller may open, by title."
+      },
+      "ProjectLink": {
+        "properties": {
+          "source_doc_id": {
+            "type": "string",
+            "title": "Source Doc Id"
+          },
+          "source_title": {
+            "type": "string",
+            "title": "Source Title",
+            "default": ""
+          },
+          "dependent_doc_id": {
+            "type": "string",
+            "title": "Dependent Doc Id"
+          },
+          "is_stale": {
+            "type": "boolean",
+            "title": "Is Stale",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "source_doc_id",
+          "dependent_doc_id"
+        ],
+        "title": "ProjectLink",
+        "description": "`dependent_doc_id`'s current version was built on `source_doc_id`: a confirmed link."
+      },
+      "ProjectLinks": {
+        "properties": {
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectLink"
+            },
+            "type": "array",
+            "title": "Links"
+          },
+          "hidden": {
+            "type": "integer",
+            "title": "Hidden",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "ProjectLinks",
+        "description": "Every confirmed link into a project's documents the caller may open, at their current versions."
+      },
+      "ProjectList": {
+        "properties": {
+          "projects": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectRow"
+            },
+            "type": "array",
+            "title": "Projects"
+          }
+        },
+        "type": "object",
+        "title": "ProjectList"
+      },
+      "ProjectRelation": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "default": false
+          },
+          "source_doc_id": {
+            "type": "string",
+            "title": "Source Doc Id"
+          },
+          "source_title": {
+            "type": "string",
+            "title": "Source Title"
+          },
+          "target_doc_id": {
+            "type": "string",
+            "title": "Target Doc Id"
+          },
+          "target_title": {
+            "type": "string",
+            "title": "Target Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "type",
+          "state",
+          "source_doc_id",
+          "source_title",
+          "target_doc_id",
+          "target_title"
+        ],
+        "title": "ProjectRelation",
+        "description": "One current relation from a project's document, both ends named by the client's ids."
+      },
+      "ProjectRelations": {
+        "properties": {
+          "relations": {
+            "items": {
+              "$ref": "#/components/schemas/ProjectRelation"
+            },
+            "type": "array",
+            "title": "Relations"
+          },
+          "hidden": {
+            "type": "integer",
+            "title": "Hidden",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "relations"
+        ],
+        "title": "ProjectRelations"
+      },
+      "ProjectRow": {
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "metadata_schema": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "type": "object",
+            "title": "Metadata Schema"
+          },
+          "relation_types": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RelationType"
+            },
+            "type": "object",
+            "title": "Relation Types"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_id",
+          "name",
+          "created_by"
+        ],
+        "title": "ProjectRow",
+        "description": "One project, as everybody in the organisation may see it."
+      },
+      "ProjectStatus": {
+        "properties": {
+          "project": {
+            "$ref": "#/components/schemas/ProjectRow"
+          },
+          "document_count": {
+            "type": "integer",
+            "title": "Document Count",
+            "default": 0
+          },
+          "version_count": {
+            "type": "integer",
+            "title": "Version Count",
+            "default": 0
+          },
+          "stale_count": {
+            "type": "integer",
+            "title": "Stale Count",
+            "default": 0
+          },
+          "pending_candidates": {
+            "type": "integer",
+            "title": "Pending Candidates",
+            "default": 0
+          },
+          "search_available": {
+            "type": "boolean",
+            "title": "Search Available",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "project"
+        ],
+        "title": "ProjectStatus",
+        "description": "A project's header: what it holds, and what is waiting on somebody."
+      },
+      "ProjectTaken": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "existing": {
+            "$ref": "#/components/schemas/ProjectRow"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail",
+          "existing"
+        ],
+        "title": "ProjectTaken",
+        "description": "A 409 body: the name is in use, and this is the project that has it."
+      },
+      "RelationDecision": {
+        "properties": {
+          "state": {
+            "type": "string",
+            "pattern": "^(confirmed|dismissed)$",
+            "title": "State"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "state"
+        ],
+        "title": "RelationDecision"
+      },
+      "RelationDeclaration": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Type"
+          },
+          "target": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Target"
+          },
+          "target_n": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Target N"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 1000000000.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          },
+          "rationale": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Rationale",
+            "default": ""
+          },
+          "proposed": {
+            "type": "boolean",
+            "title": "Proposed",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "target"
+        ],
+        "title": "RelationDeclaration",
+        "description": "One relation a version declares: to the target document (its slug), at its head unless `target_n` says."
+      },
+      "RelationEdge": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "source_n": {
+            "type": "integer",
+            "title": "Source N"
+          },
+          "target_id": {
+            "type": "string",
+            "title": "Target Id"
+          },
+          "target_n": {
+            "type": "integer",
+            "title": "Target N"
+          },
+          "target_hash": {
+            "type": "string",
+            "title": "Target Hash"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "rationale": {
+            "type": "string",
+            "title": "Rationale"
+          },
+          "declared_by": {
+            "type": "string",
+            "title": "Declared By"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "default": false
+          },
+          "source_slug": {
+            "type": "string",
+            "title": "Source Slug"
+          },
+          "source_title": {
+            "type": "string",
+            "title": "Source Title"
+          },
+          "target_slug": {
+            "type": "string",
+            "title": "Target Slug"
+          },
+          "target_title": {
+            "type": "string",
+            "title": "Target Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source_id",
+          "source_n",
+          "target_id",
+          "target_n",
+          "target_hash",
+          "type",
+          "state",
+          "rationale",
+          "declared_by",
+          "source_slug",
+          "source_title",
+          "target_slug",
+          "target_title"
+        ],
+        "title": "RelationEdge",
+        "description": "A relation with both ends named for the reader."
+      },
+      "RelationEdges": {
+        "properties": {
+          "relations": {
+            "items": {
+              "$ref": "#/components/schemas/RelationEdge"
+            },
+            "type": "array",
+            "title": "Relations"
+          }
+        },
+        "type": "object",
+        "required": [
+          "relations"
+        ],
+        "title": "RelationEdges"
+      },
+      "RelationRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "source_id": {
+            "type": "string",
+            "title": "Source Id"
+          },
+          "source_n": {
+            "type": "integer",
+            "title": "Source N"
+          },
+          "target_id": {
+            "type": "string",
+            "title": "Target Id"
+          },
+          "target_n": {
+            "type": "integer",
+            "title": "Target N"
+          },
+          "target_hash": {
+            "type": "string",
+            "title": "Target Hash"
+          },
+          "type": {
+            "type": "string",
+            "title": "Type"
+          },
+          "weight": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Weight"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "rationale": {
+            "type": "string",
+            "title": "Rationale"
+          },
+          "declared_by": {
+            "type": "string",
+            "title": "Declared By"
+          },
+          "decided_by": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided By"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "stale": {
+            "type": "boolean",
+            "title": "Stale",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source_id",
+          "source_n",
+          "target_id",
+          "target_n",
+          "target_hash",
+          "type",
+          "state",
+          "rationale",
+          "declared_by"
+        ],
+        "title": "RelationRow",
+        "description": "One relation, as stored, with whether its target has moved past the version it was declared against."
+      },
+      "RelationType": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Description",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RelationType",
+        "description": "One relation type of a project's vocabulary, and what it means."
+      },
+      "RelationVocabulary": {
+        "properties": {
+          "types": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/RelationType"
+            },
+            "type": "object",
+            "maxProperties": 100,
+            "title": "Types"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RelationVocabulary",
+        "description": "A project's relation types and what each means; empty allows any type."
+      },
+      "Repin": {
+        "properties": {
+          "to_n": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "To N"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "to_n"
+        ],
+        "title": "Repin"
+      },
+      "ResolveComment": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "resolved_in_n": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resolved In N"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "ResolveComment"
+      },
+      "RoomMessage": {
+        "additionalProperties": true,
+        "description": "Anything a client sends on the socket.\n\n**Every field is `Any`, and that is the point.** The reader used to\ndo `str(message.get('update') or '')` and `int(message.get('base_n')\nor 0)`, which accept anything and fall back. Declaring these as\n`str`/`int`/`bool` would make the model reject values the old reads\ncoerced — `base_n: {}` became `0`, and a rejection here raises\ninside the receive loop and takes the editing session down.\n\nSo the types are the accessors below, which reproduce those\nexpressions exactly. This parses; it does not police.",
+        "properties": {
+          "type": {
+            "default": null,
+            "title": "Type"
+          },
+          "update": {
+            "default": null,
+            "title": "Update"
+          },
+          "base_n": {
+            "default": null,
+            "title": "Base N"
+          },
+          "editing": {
+            "default": null,
+            "title": "Editing"
+          },
+          "token": {
+            "default": null,
+            "title": "Token"
+          }
+        },
+        "title": "RoomMessage",
+        "type": "object"
+      },
+      "RosterFrame": {
+        "description": "Who is in the document now.",
+        "properties": {
+          "type": {
+            "const": "roster",
+            "default": "roster",
+            "title": "Type",
+            "type": "string"
+          },
+          "here": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OccupantView"
+            },
+            "title": "Here",
+            "type": "array"
+          }
+        },
+        "title": "RosterFrame",
+        "type": "object"
+      },
+      "SaveDraft": {
+        "properties": {
+          "content": {
+            "type": "string",
+            "maxLength": 2000000,
+            "title": "Content"
+          },
+          "base_n": {
+            "type": "integer",
+            "title": "Base N",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "content"
+        ],
+        "title": "SaveDraft",
+        "description": "Write the edit in progress. Never makes a version."
+      },
+      "SearchHit": {
+        "properties": {
+          "chunk_id": {
+            "type": "string",
+            "title": "Chunk Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "line_from": {
+            "type": "integer",
+            "title": "Line From"
+          },
+          "line_to": {
+            "type": "integer",
+            "title": "Line To"
+          },
+          "version_n": {
+            "type": "integer",
+            "title": "Version N"
+          },
+          "score": {
+            "type": "number",
+            "title": "Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chunk_id",
+          "slug",
+          "doc_id",
+          "title",
+          "text",
+          "line_from",
+          "line_to",
+          "version_n",
+          "score"
+        ],
+        "title": "SearchHit",
+        "description": "One passage, and where to find it.\n\nThe lines are the point. Search that returns only a document name\nmakes the reader open it and search again; returning the passage\nand its position is what makes an answer usable."
+      },
+      "SearchResults": {
+        "properties": {
+          "hits": {
+            "items": {
+              "$ref": "#/components/schemas/SearchHit"
+            },
+            "type": "array",
+            "title": "Hits"
+          },
+          "available": {
+            "type": "boolean",
+            "title": "Available",
+            "default": true
+          }
+        },
+        "type": "object",
+        "title": "SearchResults"
+      },
+      "SettleAsk": {
+        "properties": {
+          "granted": {
+            "type": "boolean",
+            "title": "Granted"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "granted"
+        ],
+        "title": "SettleAsk",
+        "description": "Let them in, or do not."
+      },
+      "SharedDocumentList": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/SharedDocumentSummary"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "total": {
+            "type": "integer",
+            "title": "Total",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "SharedDocumentList"
+      },
+      "SharedDocumentPublish": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Doc Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Kind",
+            "default": "note"
+          },
+          "version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Version",
+            "default": 1
+          },
+          "html": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Html"
+          },
+          "exported_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exported At"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "visibility": {
+            "type": "string",
+            "title": "Visibility",
+            "default": "private"
+          },
+          "audience": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Audience"
+          },
+          "project_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Project Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "doc_id",
+          "title",
+          "html",
+          "project_id"
+        ],
+        "title": "SharedDocumentPublish",
+        "description": "What a client may send when publishing."
+      },
+      "SharedDocumentPublished": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "slug",
+          "version"
+        ],
+        "title": "SharedDocumentPublished",
+        "description": "The publish response — the URL is the whole point of the call."
+      },
+      "SharedDocumentSummary": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "visibility": {
+            "type": "string",
+            "title": "Visibility"
+          },
+          "audience": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Audience"
+          },
+          "domain": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Domain"
+          },
+          "author": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author"
+          },
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "archived": {
+            "type": "boolean",
+            "title": "Archived",
+            "default": false
+          },
+          "metadata": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Metadata"
+          },
+          "writers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Writers"
+          },
+          "open_comments": {
+            "type": "integer",
+            "title": "Open Comments",
+            "default": 0
+          },
+          "total_comments": {
+            "type": "integer",
+            "title": "Total Comments",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "doc_id",
+          "title",
+          "kind",
+          "version",
+          "visibility",
+          "url"
+        ],
+        "title": "SharedDocumentSummary",
+        "description": "One published snapshot, without its page body.\n\n``domain`` and ``reach`` both ride along because the owner's list\nis the one place they find out how widely something is shared, and\n\"visibility: domain\" alone does not say *which* domain."
+      },
+      "SnapshotRequest": {
+        "description": "Ask this client for the whole document.\n\nCarries nothing: the request is the whole message.",
+        "properties": {
+          "type": {
+            "const": "snapshot",
+            "default": "snapshot",
+            "title": "Type",
+            "type": "string"
+          }
+        },
+        "title": "SnapshotRequest",
+        "type": "object"
+      },
+      "StaleNode": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/Named"
+          },
+          "head_n": {
+            "type": "integer",
+            "title": "Head N"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth"
+          },
+          "moved": {
+            "items": {
+              "$ref": "#/components/schemas/MovedSource"
+            },
+            "type": "array",
+            "title": "Moved"
+          },
+          "waiting_on": {
+            "items": {
+              "$ref": "#/components/schemas/Named"
+            },
+            "type": "array",
+            "title": "Waiting On"
+          },
+          "hold": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HoldView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "may_write": {
+            "type": "boolean",
+            "title": "May Write",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "document",
+          "head_n",
+          "state",
+          "depth"
+        ],
+        "title": "StaleNode",
+        "description": "One out-of-date document in a tree."
+      },
+      "StaleQueue": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/StaleRow"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "title": "StaleQueue"
+      },
+      "StaleRow": {
+        "properties": {
+          "edge_id": {
+            "type": "string",
+            "title": "Edge Id"
+          },
+          "dependent_slug": {
+            "type": "string",
+            "title": "Dependent Slug"
+          },
+          "dependent_doc_id": {
+            "type": "string",
+            "title": "Dependent Doc Id",
+            "default": ""
+          },
+          "dependent_title": {
+            "type": "string",
+            "title": "Dependent Title"
+          },
+          "dependent_n": {
+            "type": "integer",
+            "title": "Dependent N"
+          },
+          "source_slug": {
+            "type": "string",
+            "title": "Source Slug"
+          },
+          "source_doc_id": {
+            "type": "string",
+            "title": "Source Doc Id",
+            "default": ""
+          },
+          "source_title": {
+            "type": "string",
+            "title": "Source Title"
+          },
+          "pinned_n": {
+            "type": "integer",
+            "title": "Pinned N"
+          },
+          "source_head_n": {
+            "type": "integer",
+            "title": "Source Head N"
+          },
+          "behind": {
+            "type": "integer",
+            "title": "Behind"
+          },
+          "state": {
+            "type": "string",
+            "title": "State",
+            "default": "needs_update"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth",
+            "default": 1
+          },
+          "held_by": {
+            "type": "string",
+            "title": "Held By",
+            "default": ""
+          },
+          "waiting_on": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Waiting On"
+          },
+          "tree_documents": {
+            "type": "integer",
+            "title": "Tree Documents",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "edge_id",
+          "dependent_slug",
+          "dependent_title",
+          "dependent_n",
+          "source_slug",
+          "source_title",
+          "pinned_n",
+          "source_head_n",
+          "behind"
+        ],
+        "title": "StaleRow",
+        "description": "One of this person's documents standing on something that moved."
+      },
+      "StaleTree": {
+        "properties": {
+          "document": {
+            "$ref": "#/components/schemas/Named"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "roots": {
+            "items": {
+              "$ref": "#/components/schemas/Named"
+            },
+            "type": "array",
+            "title": "Roots"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/StaleNode"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "documents": {
+            "type": "integer",
+            "title": "Documents",
+            "default": 0
+          },
+          "levels": {
+            "type": "integer",
+            "title": "Levels",
+            "default": 0
+          },
+          "hidden": {
+            "type": "integer",
+            "title": "Hidden",
+            "default": 0
+          },
+          "hold": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/HoldView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "may_write": {
+            "type": "boolean",
+            "title": "May Write",
+            "default": false
+          },
+          "whole": {
+            "type": "boolean",
+            "title": "Whole",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "document",
+          "state"
+        ],
+        "title": "StaleTree",
+        "description": "What one document's out-of-date tree looks like, from that document."
+      },
+      "TransferOwner": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "title": "User Id",
+            "description": "The new owner. Must be in the document's organisation."
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id"
+        ],
+        "title": "TransferOwner",
+        "description": "Who the document should belong to next."
+      },
+      "UnverifiedAncestor": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "ancestor_id": {
+            "type": "string",
+            "title": "Ancestor Id"
+          },
+          "ancestor_n": {
+            "type": "integer",
+            "title": "Ancestor N"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "ancestor_id",
+          "ancestor_n",
+          "why"
+        ],
+        "title": "UnverifiedAncestor",
+        "description": "An ancestor that cannot be checked, said rather than skipped.\n\n`deleted`: the document is gone — deleting a whole document is\nallowed (see \"Never changed in place\"), and its versions with it,\nso what a descendant committed to can no longer be compared. The\ndescendant's own link still verifies: it still commits to the hash\nit recorded."
+      },
+      "UpdateFolder": {
+        "properties": {
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "parent_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Parent Id"
+          },
+          "to_top": {
+            "type": "boolean",
+            "title": "To Top",
+            "default": false
+          },
+          "archived": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Archived"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "UpdateFolder",
+        "description": "A rename, a move, an archive, or any combination.\n\nEvery field optional and ``None`` meaning \"leave it alone\" —\nexcept ``parent_id``, where ``None`` is a real destination. Moving\na folder to top level *is* setting its parent to null, so the two\nmeanings collide on the one field where it matters. ``to_top``\nsays the second one explicitly rather than making the client guess\nwhich null it sent."
+      },
+      "UpdateFrame": {
+        "description": "One relayed change or caret position.\n\nNever sent back to whoever produced it: they applied it locally\nbefore sending, and echoing it costs a round trip to change nothing.",
+        "properties": {
+          "type": {
+            "enum": [
+              "edit",
+              "cursor"
+            ],
+            "title": "Type",
+            "type": "string"
+          },
+          "update": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Update"
+          }
+        },
+        "required": [
+          "type"
+        ],
+        "title": "UpdateFrame",
+        "type": "object"
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          },
+          "input": {
+            "title": "Input"
+          },
+          "ctx": {
+            "type": "object",
+            "title": "Context"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "VersionList": {
+        "properties": {
+          "head_n": {
+            "type": "integer",
+            "title": "Head N"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/VersionRow"
+            },
+            "type": "array",
+            "title": "Versions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "head_n"
+        ],
+        "title": "VersionList"
+      },
+      "VersionRow": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "base_n": {
+            "type": "integer",
+            "title": "Base N"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "sources": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Sources"
+          },
+          "author_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Author Email"
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "base_n",
+          "content"
+        ],
+        "title": "VersionRow"
+      },
+      "WriterGrant": {
+        "properties": {
+          "writers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Writers"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "WriterGrant"
+      }
+    },
+    "securitySchemes": {
+      "igni": {
+        "type": "http",
+        "scheme": "bearer",
+        "bearerFormat": "JWT"
+      }
+    }
+  },
+  "security": [
+    {
+      "igni": []
+    }
+  ]
+}

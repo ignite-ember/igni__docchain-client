@@ -1,0 +1,152 @@
+# igni-artifacts-client
+
+Every call of igni DocChain from your own Python code: as a person, as an app, or as one of an app's spaces.
+
+```sh
+pip install igni-artifacts-client            # the calls
+pip install "igni-artifacts-client[room]"    # and a document's live room
+```
+
+The client's version is the DocChain version it was generated from. Client `0.3.0` speaks to DocChain `0.3.0` and later.
+
+## Who is calling
+
+DocChain takes the token igni server gives an identity for DocChain's own URL. The client asks for one before each call and once more after a refused one.
+
+| Caller | Constructor | Token from |
+|---|---|---|
+| An app, as itself | `DocChain.as_app(app, url)` | igni-client's `App.token_for(url)` |
+| One of an app's spaces (acts as its app) | `DocChain.as_space(space, url)` | igni-client's `Space.token_for(url)` |
+| A person | `DocChain.as_person(person, url)` | igni-client's `Person` or `ApiKey` `.token_for(url)` |
+| Code running inside igni (an extension, a VM) | `DocChain.inside_igni()` | igni's loopback door (`IGNI_SERVICE_TOKEN_URL`, `IGNI_SERVICE_TOKEN_SECRET`); the URL is the one igni names |
+| Anything else | `DocChain.with_token(url, supply)` | `supply()`, sync or async |
+
+`as_app`, `as_space` and `as_person` take igni-client's objects (`pip install igni-client`), or anything with an async `token_for(audience)`.
+
+```python
+from igni_client import App
+from igni_artifacts_client import DocChain
+
+app = App.from_environment()
+async with DocChain.as_app(app, 'https://docchain.example.com') as dc:
+    projects = await dc.find_projects()
+```
+
+An organisation admin switches DocChain on for the app in igni's portal. An app opens:
+- public documents;
+- its own;
+- a document shared with the whole organisation (`organisation` visibility): people and apps alike;
+- a private document only once its owner names the app (`app:<app id>`) in the share dialog, as they would name a colleague.
+
+An app never opens a document shared with an email domain, nor anything in another organisation.
+
+## The calls
+
+One async method per operation of the service, with its models in `igni_artifacts_client.models`. Every operation is
+described in [`openapi.json`](https://github.com/ignite-ember/igni__docchain-client/blob/main/openapi.json). They sit in three places:
+
+- **`dc.chain`**: one document's chain, its versions and what they were built on;
+- **`dc.graph`**: the documents graph, across documents;
+- **`dc`** itself: documents, folders, projects, sharing and comments.
+
+**`dc.chain`: a document's chain**
+- `start` (publish a document: version 1), `append`, `read` (every version), `version`, `page`, `delete`;
+- `verify`: check the version history against its hash chain;
+- `lineage`, `passages`;
+- `staleness` (the out-of-date tree a document is in), `stale` (your documents standing on something that moved);
+- `hold`, `release`, `holds`;
+- `decide_source`, `source_evidence`, `source_review`, `keep_source_review`, `repin_source`;
+- `read_draft`, `save_draft`, `drop_draft`, `publish_draft`;
+- `set_writers`, `transfer`.
+
+**`dc.graph`: the documents graph**
+- `cypher`: your own read-only Cypher, below;
+- `search` (by meaning), `similar` (documents closest in meaning to one);
+- `relations` (out, in or both, by type and depth), `path` (fewest relations between two documents);
+- `project_relations`, `project_links`;
+- `decide_relation` (confirm or dismiss a proposed relation), `set_relation_types`.
+
+**`dc`**
+- `list_documents`, `tree`, `create_folder`, `update_folder`, `delete_folder`, `place_document`, `project_documents`;
+- `create_project`, `find_projects`, `read_project`, `project_status`, `set_metadata_schema`;
+- `bind_folder`, `unbind_folder`, `resolve_folder`;
+- `document_roster`, `grant_view`, `colleagues`, `organisation_apps`, `mention_options`;
+- `locked_document`, `ask_for_access`, `waiting_on`, `settle_ask`;
+- `post_comment`, `list_comments`, `reply_to_comment`, `resolve_comment`, `sync_comments`, `comment_events`, `room`.
+
+A version carries `metadata` and `relations` in `dc.chain.append`. A relation names a type, a target document and an
+optional `weight`: zero or more, up to 1,000,000,000. Search and project listings filter by metadata with
+`meta=key:value`.
+
+```python
+from igni_artifacts_client.models import AppendVersion, PostComment
+
+found = await dc.graph.search(q='rollback plan', project_id=project)
+slug = found.hits[0].slug
+await dc.post_comment(slug, PostComment(version=1, body='Is step 3 still right?'))
+await dc.chain.append(slug, AppendVersion(content='...', base_n=1, sources={'pins': []}))
+assert (await dc.chain.verify(slug)).ok
+```
+
+## Cypher
+
+`dc.graph.cypher` runs your own Cypher over the graph, with your own parameters. It only reads, and it reads only the
+documents the caller may open: the service rewrites the query to that before it runs. Name a project to read one, or
+leave it out to read every project the caller may see.
+
+```python
+from igni_artifacts_client.models import GraphCypherQuery
+
+answer = await dc.graph.cypher(
+    GraphCypherQuery(
+        cypher=(
+            'MATCH (d:Document)-[:HAS_VERSION]->(v:Version {head: true}) '
+            'WHERE d.kind = $kind AND v.created_at >= $since '
+            'RETURN d.doc_id AS id, d.name AS name, v.n AS version'
+        ),
+        parameters={'kind': 'policy', 'since': '2026-01-01'},
+        max_rows=5000,
+    )
+)
+for row in answer.rows:
+    print(row['id'], row['name'], row['version'])
+```
+
+- **The graph:** `(:Document {doc_id, name, kind, ...})-[:HAS_VERSION]->(:Version {n, head, content, ...})-[:HAS_CHUNK]->(:Chunk)`;
+  a version's sources are `(:Version)-[:DERIVED_FROM {state, pinned_n}]->(:Version)`, metadata
+  `(:Document)-[:HAS_META]->(:Meta {key, value})`, relations `(:Document)-[:RELATES {type, weight}]->(:Document)`.
+- **Parameters** are JSON values: strings, numbers, booleans, null, lists and objects. Names are letters, digits and
+  `_`; names beginning `__igni` are the service's own.
+- **`semantic_query`** binds its text as `$semantic_query` and its embedding as `$query_vector`, for
+  `vector.similarity.cosine(c.embedding, $query_vector)`.
+- **Rows:** up to `max_rows` (1,000 by default, 10,000 at most), with whole values; `truncated` says more matched.
+  A query runs for 30 seconds at most.
+- **Refused:** writes, procedure calls, `LOAD CSV`, more than one statement, and a parameter the query uses but you did
+  not pass. Each is `Invalid` with the reason.
+
+## When the service says no
+
+Each refusal is a `DocChainError` with the service's `status` and `detail`:
+
+| Error | Status | Meaning |
+|---|---|---|
+| `NotSignedIn` | 401 | The token was refused even after a fresh one. |
+| `NotAllowed` | 403, 404 | No such document, or not one the caller may open. The service doesn't say which. |
+| `Conflict` | 409 | Somebody wrote first; read again. |
+| `Invalid` | 400, 422 | The call itself is wrong. |
+| `ServiceUnavailable` | 5xx | The service, or something it needs, can't answer now. |
+
+## The comment stream and the room
+
+```python
+async for cursor in dc.comment_events(since=last):
+    changes = await dc.sync_comments(since=cursor)
+
+room = await dc.room(slug)          # needs the [room] extra
+async for frame in room.frames():          # hello, roster, draft, edit, cursor, snapshot
+    ...
+```
+
+## Licence
+
+Apache-2.0.
