@@ -170,12 +170,14 @@ export class DocChain extends DocChainApi {
       });
     let response = await attempt(false);
     if (response.status === 401) response = await attempt(true);
-    // A read waiting for the graph is told to come back: it does, a few times.
-    for (let tries = 0; tries < CATCH_UP_TRIES && response.status === 503 && "X-DocChain-After" in extra; tries++) {
+    // Told to come back — a read waiting for the graph, or a graph busy with queries over everything — it does,
+    // a few times, as long as it is told.
+    const toldToWait = (r: Response) => r.status === 429 || (r.status === 503 && "X-DocChain-After" in extra);
+    for (let tries = 0; tries < CATCH_UP_TRIES && toldToWait(response); tries++) {
       await new Promise((done) => setTimeout(done, retryAfter(response) * 1000));
       response = await attempt(false);
     }
-    if (!response.ok) throw errorFor(response.status, await detailOf(response));
+    if (!response.ok) throw errorFor(response.status, await detailOf(response), retryAfter(response));
     this.changes.saw(response.headers.get("X-DocChain-Seq"));
     if (call.kind === "none" || response.status === 204) return undefined as T;
     if (call.kind === "text") return (await response.text()) as T;

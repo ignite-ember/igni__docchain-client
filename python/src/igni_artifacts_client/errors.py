@@ -32,8 +32,18 @@ class ServiceUnavailable(DocChainError):
     """5xx: the service, or something it needs, cannot answer now."""
 
 
-def error_for(status: int, detail: str) -> DocChainError:
+class Busy(DocChainError):
+    """429: the graph is busy with queries over everything; `retry_after` seconds is a fair wait."""
+
+    def __init__(self, status: int, detail: str, retry_after: float = 1.0) -> None:
+        super().__init__(status, detail)
+        self.retry_after = retry_after
+
+
+def error_for(status: int, detail: str, retry_after: float = 1.0) -> DocChainError:
     """The error a status stands for."""
+    if status == 429:
+        return Busy(status, detail, retry_after)
     if status == 401:
         return NotSignedIn(status, detail)
     if status in (403, 404):
