@@ -131,6 +131,24 @@ An eventual write's answer names its change (`dc.lastChange`); the client's read
 given, so it reads its own writes, and come back a few times while the graph catches up. `{ consistency: "eventual" }`
 makes every write eventual; `{ readsWait: false }` lets reads go without waiting.
 
+## Bulk
+
+Up to 1,000 documents in one request, and one change: each item is checked and recorded exactly as it would be on its
+own, the graph is written once for them all, and an item refused refuses the request (named by its place,
+`Item 2 (pricing): …`) with nothing of it kept.
+
+```ts
+const done = await dc.bulkDocuments(project, {
+  documents: [
+    { doc_id: "pricing", title: "Pricing", content: "# Pricing\n…", writers: ["cy@acme.test"] },
+    { doc_id: "roadmap", title: "Roadmap", type: "Plan", content: "…", metadata: { quarter: "Q1" } },
+  ],
+});
+await dc.bulkVersions({ versions: done.documents.map((d) => ({ slug: d.slug, base_n: d.n, content: "Next." })) });
+```
+
+`dc.bulkAccess` adds readers and sets writers, `dc.bulkDelete` deletes; both their owner's only, as one by one.
+
 ## When the service says no
 
 Each refusal is a `DocChainError` with the service's `status` and `detail`:

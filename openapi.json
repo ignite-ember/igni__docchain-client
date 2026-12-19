@@ -2260,6 +2260,205 @@
         }
       }
     },
+    "/v1/docchain/projects/{project_id}/bulk/documents": {
+      "post": {
+        "tags": [
+          "Bulk"
+        ],
+        "summary": "Create or republish many documents, each with its first content if given",
+        "description": "Up to 1,000 documents into one project, as one change. Each is published as a single publish would; when it\ncarries content, values or relations, they are its next version; when it names writers, they are set.",
+        "operationId": "bulk_documents",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkDocuments"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkDocumentsDone"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/bulk/versions": {
+      "post": {
+        "tags": [
+          "Bulk"
+        ],
+        "summary": "Write the next version of many documents",
+        "description": "Up to 1,000 versions, as one change: each as a single write would be, against its own `base_n`.",
+        "operationId": "bulk_versions",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkVersions"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkVersionsDone"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/docchain/bulk/access": {
+      "put": {
+        "tags": [
+          "Bulk"
+        ],
+        "summary": "Set many documents' readers and writers",
+        "description": "Up to 1,000 documents, as one change. `readers` adds named readers (a grant only adds, as one does);\n`writers` replaces the writers. Their owner's only, as one by one.",
+        "operationId": "bulk_access",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkAccess"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkAccessDone"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/docchain/bulk/delete": {
+      "post": {
+        "tags": [
+          "Bulk"
+        ],
+        "summary": "Delete many documents",
+        "description": "Up to 1,000 of the caller's documents, as one change.",
+        "operationId": "bulk_delete",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkDelete"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkDeleted"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/docchain/shared/search": {
       "get": {
         "tags": [
@@ -6069,6 +6268,400 @@
         "type": "object",
         "title": "BlockedBy",
         "description": "Every undecided or red version above a document, with the path to it."
+      },
+      "BulkAccess": {
+        "properties": {
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/BulkDocumentAccess"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Documents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "documents"
+        ],
+        "title": "BulkAccess"
+      },
+      "BulkAccessDone": {
+        "properties": {
+          "slugs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Slugs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slugs"
+        ],
+        "title": "BulkAccessDone"
+      },
+      "BulkDelete": {
+        "properties": {
+          "slugs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Slugs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slugs"
+        ],
+        "title": "BulkDelete"
+      },
+      "BulkDeleted": {
+        "properties": {
+          "slugs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Slugs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slugs"
+        ],
+        "title": "BulkDeleted"
+      },
+      "BulkDocument": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Doc Id"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Title"
+          },
+          "kind": {
+            "type": "string",
+            "maxLength": 64,
+            "title": "Kind",
+            "default": "note"
+          },
+          "html": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Html",
+            "default": "<p></p>"
+          },
+          "visibility": {
+            "type": "string",
+            "title": "Visibility",
+            "default": "private"
+          },
+          "audience": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Audience"
+          },
+          "writers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writers"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 524288
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          },
+          "metadata": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metadata"
+          },
+          "relations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RelationDeclaration"
+                },
+                "type": "array",
+                "maxItems": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "doc_id",
+          "title"
+        ],
+        "title": "BulkDocument",
+        "description": "One document to publish, and what its first version says, if anything."
+      },
+      "BulkDocumentAccess": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Slug"
+          },
+          "readers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Readers"
+          },
+          "writers": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Writers"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slug"
+        ],
+        "title": "BulkDocumentAccess",
+        "description": "One document's readers to add and writers to set."
+      },
+      "BulkDocumentDone": {
+        "properties": {
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "doc_id",
+          "slug"
+        ],
+        "title": "BulkDocumentDone"
+      },
+      "BulkDocuments": {
+        "properties": {
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/BulkDocument"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Documents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "documents"
+        ],
+        "title": "BulkDocuments"
+      },
+      "BulkDocumentsDone": {
+        "properties": {
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/BulkDocumentDone"
+            },
+            "type": "array",
+            "title": "Documents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "documents"
+        ],
+        "title": "BulkDocumentsDone"
+      },
+      "BulkVersion": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Slug"
+          },
+          "base_n": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "Base N"
+          },
+          "content": {
+            "type": "string",
+            "maxLength": 524288,
+            "minLength": 1,
+            "title": "Content"
+          },
+          "metadata": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Metadata"
+          },
+          "relations": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/RelationDeclaration"
+                },
+                "type": "array",
+                "maxItems": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Relations"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slug",
+          "base_n",
+          "content"
+        ],
+        "title": "BulkVersion",
+        "description": "The next version of one document."
+      },
+      "BulkVersionDone": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "head_n": {
+            "type": "integer",
+            "title": "Head N"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "n",
+          "head_n"
+        ],
+        "title": "BulkVersionDone"
+      },
+      "BulkVersions": {
+        "properties": {
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/BulkVersion"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Versions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "versions"
+        ],
+        "title": "BulkVersions"
+      },
+      "BulkVersionsDone": {
+        "properties": {
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/BulkVersionDone"
+            },
+            "type": "array",
+            "title": "Versions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "versions"
+        ],
+        "title": "BulkVersionsDone"
       },
       "ChainBreak": {
         "properties": {

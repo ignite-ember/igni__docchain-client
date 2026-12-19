@@ -154,6 +154,91 @@ export interface BlockedBy {
   hidden?: number;
 }
 
+/** BulkAccess */
+export interface BulkAccess {
+  documents: Array<BulkDocumentAccess>;
+}
+
+/** BulkAccessDone */
+export interface BulkAccessDone {
+  slugs: Array<string>;
+}
+
+/** BulkDelete */
+export interface BulkDelete {
+  slugs: Array<string>;
+}
+
+/** BulkDeleted */
+export interface BulkDeleted {
+  slugs: Array<string>;
+}
+
+/** One document to publish, and what its first version says, if anything. */
+export interface BulkDocument {
+  doc_id: string;
+  title: string;
+  kind?: string;
+  html?: string;
+  visibility?: string;
+  audience?: Array<string>;
+  writers?: Array<string> | null;
+  type?: string | null;
+  content?: string | null;
+  metadata?: Record<string, unknown> | null;
+  relations?: Array<RelationDeclaration> | null;
+}
+
+/** One document's readers to add and writers to set. */
+export interface BulkDocumentAccess {
+  slug: string;
+  readers?: Array<string>;
+  writers?: Array<string> | null;
+}
+
+/** BulkDocumentDone */
+export interface BulkDocumentDone {
+  doc_id: string;
+  slug: string;
+  n?: number;
+}
+
+/** BulkDocuments */
+export interface BulkDocuments {
+  documents: Array<BulkDocument>;
+}
+
+/** BulkDocumentsDone */
+export interface BulkDocumentsDone {
+  documents: Array<BulkDocumentDone>;
+}
+
+/** The next version of one document. */
+export interface BulkVersion {
+  slug: string;
+  base_n: number;
+  content: string;
+  metadata?: Record<string, unknown> | null;
+  relations?: Array<RelationDeclaration> | null;
+}
+
+/** BulkVersionDone */
+export interface BulkVersionDone {
+  slug: string;
+  n: number;
+  head_n: number;
+}
+
+/** BulkVersions */
+export interface BulkVersions {
+  versions: Array<BulkVersion>;
+}
+
+/** BulkVersionsDone */
+export interface BulkVersionsDone {
+  versions: Array<BulkVersionDone>;
+}
+
 /** The first place a chain does not hold, and what is wrong there. */
 export interface ChainBreak {
   n: number;
