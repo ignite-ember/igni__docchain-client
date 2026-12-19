@@ -46,6 +46,8 @@ import type {
   FolderProject,
   FolderRow,
   GrantView,
+  GraphCypherAnswers,
+  GraphCypherBatch,
   GraphCypherQuery,
   Group,
   GroupHistory,
@@ -309,6 +311,11 @@ export class GraphApi {
   /** Run your own read-only Cypher over the documents you may open, in one project or all of them */
   cypher(body: GraphCypherQuery): Promise<CypherAnswer> {
     return this.call<CypherAnswer>("POST", `/v1/docchain/graph/cypher`, { body });
+  }
+
+  /** What a dashboard asks: each query as `graph_cypher` would answer it, but what the caller may see is worked out once for all of them, in one transaction. */
+  cypherMany(body: GraphCypherBatch): Promise<GraphCypherAnswers> {
+    return this.call<GraphCypherAnswers>("POST", `/v1/docchain/graph/cypher/many`, { body });
   }
 
   /** By whoever may write its source document; outside the version's hash, as a derivation edge's judgement is. */

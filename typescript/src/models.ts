@@ -120,6 +120,12 @@ export interface Basis {
   state: string;
 }
 
+/** One query of a batch: its text and its own parameters. */
+export interface BatchedQuery {
+  cypher: string;
+  parameters?: Record<string, unknown>;
+}
+
 /** One document below another: how far down, how it is reached, its decision and its readiness. */
 export interface Below {
   document_id?: string;
@@ -360,6 +366,7 @@ export interface CypherAnswer {
   rows?: Array<Record<string, unknown>>;
   truncated?: boolean;
   error?: string;
+  retry_after?: number | null;
 }
 
 /** DecideEdge */
@@ -587,6 +594,18 @@ export interface FolderRow {
 /** Let one more person read this document. */
 export interface GrantView {
   identity: string;
+}
+
+/** Each query's answer, in the order asked; a query refused or failed says why in its own `error`. */
+export interface GraphCypherAnswers {
+  answers: Array<CypherAnswer>;
+}
+
+/** Several queries answered as one, from one reading of what the caller may see: a dashboard's widgets. */
+export interface GraphCypherBatch {
+  queries: Array<BatchedQuery>;
+  project_id?: string | null;
+  max_rows?: number;
 }
 
 /** A read-only query, its parameters, and where it reads. */

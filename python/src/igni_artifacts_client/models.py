@@ -155,6 +155,14 @@ class Basis(BaseModel):
     state: str
 
 
+class BatchedQuery(BaseModel):
+    """One query of a batch: its text and its own parameters."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    cypher: str
+    parameters: dict[str, Any] = Field(default_factory=dict)
+
+
 class Below(BaseModel):
     """One document below another: how far down, how it is reached, its decision and its readiness."""
 
@@ -457,6 +465,7 @@ class CypherAnswer(BaseModel):
     rows: list[dict[str, Any]] = Field(default_factory=list)
     truncated: bool = Field(default=False)
     error: str = Field(default='')
+    retry_after: float | None = Field(default=None)
 
 
 class DecideEdge(BaseModel):
@@ -736,6 +745,22 @@ class GrantView(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     identity: str
+
+
+class GraphCypherAnswers(BaseModel):
+    """Each query's answer, in the order asked; a query refused or failed says why in its own `error`."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    answers: list[CypherAnswer]
+
+
+class GraphCypherBatch(BaseModel):
+    """Several queries answered as one, from one reading of what the caller may see: a dashboard's widgets."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    queries: list[BatchedQuery]
+    project_id: str | None = Field(default=None)
+    max_rows: int = Field(default=1000)
 
 
 class GraphCypherQuery(BaseModel):
@@ -1765,6 +1790,7 @@ Approver.model_rebuild()
 AskForAccess.model_rebuild()
 AtLeast.model_rebuild()
 Basis.model_rebuild()
+BatchedQuery.model_rebuild()
 Below.model_rebuild()
 BindFolder.model_rebuild()
 Blocked.model_rebuild()
@@ -1822,6 +1848,8 @@ Folder.model_rebuild()
 FolderProject.model_rebuild()
 FolderRow.model_rebuild()
 GrantView.model_rebuild()
+GraphCypherAnswers.model_rebuild()
+GraphCypherBatch.model_rebuild()
 GraphCypherQuery.model_rebuild()
 Group.model_rebuild()
 GroupChange.model_rebuild()

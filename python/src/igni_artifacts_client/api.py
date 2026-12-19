@@ -52,6 +52,8 @@ from igni_artifacts_client.models import (
     FolderProject,
     FolderRow,
     GrantView,
+    GraphCypherAnswers,
+    GraphCypherBatch,
     GraphCypherQuery,
     Group,
     GroupHistory,
@@ -461,6 +463,17 @@ class GraphApi:
             '/v1/docchain/graph/cypher',
             body=body,
             answer=CypherAnswer,
+        )
+
+    async def cypher_many(self, body: GraphCypherBatch) -> GraphCypherAnswers:
+        """What a dashboard asks: each query as `graph_cypher` would answer it, but what the caller may see is
+        worked out once for all of them, in one transaction.
+        """
+        return await self._call(
+            'POST',
+            '/v1/docchain/graph/cypher/many',
+            body=body,
+            answer=GraphCypherAnswers,
         )
 
     async def decide_relation(self, relation_id: str, body: RelationDecision) -> RelationRow:

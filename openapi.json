@@ -5208,6 +5208,59 @@
           "400": {
             "description": "The query was refused, or failed as it ran."
           },
+          "429": {
+            "description": "The graph is busy with such queries; see Retry-After."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/docchain/graph/cypher/many": {
+      "post": {
+        "tags": [
+          "Graph"
+        ],
+        "summary": "Run up to 20 of your own read-only queries as one, from one reading of what you may see",
+        "description": "What a dashboard asks: each query as `graph_cypher` would answer it, but what the caller may see is worked out\nonce for all of them, in one transaction. A query refused, or one that failed, says why in its own answer.",
+        "operationId": "graph_cypher_many",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GraphCypherBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraphCypherAnswers"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "The graph is busy with such queries; see Retry-After."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -6130,6 +6183,28 @@
         ],
         "title": "Basis",
         "description": "One input a decision rested on, as the decider saw it."
+      },
+      "BatchedQuery": {
+        "properties": {
+          "cypher": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Cypher"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parameters"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cypher"
+        ],
+        "title": "BatchedQuery",
+        "description": "One query of a batch: its text and its own parameters."
       },
       "Below": {
         "properties": {
@@ -7327,6 +7402,17 @@
             "type": "string",
             "title": "Error",
             "default": ""
+          },
+          "retry_after": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retry After"
           }
         },
         "additionalProperties": false,
@@ -8316,6 +8402,63 @@
         ],
         "title": "GrantView",
         "description": "Let one more person read this document."
+      },
+      "GraphCypherAnswers": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/CypherAnswer"
+            },
+            "type": "array",
+            "title": "Answers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answers"
+        ],
+        "title": "GraphCypherAnswers",
+        "description": "Each query's answer, in the order asked; a query refused or failed says why in its own `error`."
+      },
+      "GraphCypherBatch": {
+        "properties": {
+          "queries": {
+            "items": {
+              "$ref": "#/components/schemas/BatchedQuery"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Queries"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "max_rows": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Max Rows",
+            "default": 1000
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "queries"
+        ],
+        "title": "GraphCypherBatch",
+        "description": "Several queries answered as one, from one reading of what the caller may see: a dashboard's widgets."
       },
       "GraphCypherQuery": {
         "properties": {

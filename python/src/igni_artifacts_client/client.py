@@ -194,16 +194,17 @@ class DocChain(DocChainApi):
             response = await self._http.request(
                 method, url, headers={**await self._headers(True), **extra}, **arguments
             )
-        # A read waiting for the graph is told to come back: it does, a few times.
+        # Told to come back — a read waiting for the graph, or a graph busy with queries over everything — it does,
+        # a few times, as long as it is told.
         for _ in range(CATCH_UP_TRIES):
-            if response.status_code != 503 or AFTER not in extra:
+            if not (response.status_code == 429 or (response.status_code == 503 and AFTER in extra)):
                 break
             await asyncio.sleep(_retry_after(response))
             response = await self._http.request(
                 method, url, headers={**await self._headers(False), **extra}, **arguments
             )
         if response.status_code >= 400:
-            raise error_for(response.status_code, _detail(response))
+            raise error_for(response.status_code, _detail(response), _retry_after(response))
         self._changes.saw(response.headers.get(SEQ))
         return response
 

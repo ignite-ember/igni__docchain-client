@@ -124,6 +124,25 @@ for row in answer.rows:
 - **Refused:** writes, procedure calls, `LOAD CSV`, more than one statement, and a parameter the query uses but you did
   not pass. Each is `Invalid` with the reason.
 
+**A dashboard asks its queries together.** `dc.graph.cypher_many` runs up to 20 queries as one: what you may see is
+worked out once and every query is answered from it, so ten widgets cost one query over everything, not ten. Each
+answer is what `dc.graph.cypher` gives for that query alone; one refused says why in its own `error`, and the others
+still run. In a batch, name every column (`RETURN a.name AS name`), and drop repeats with `DISTINCT` rather than a
+`UNION` (`UNION ALL` is fine).
+
+```python
+from igni_artifacts_client.models import GraphCypherBatch
+
+answers = await dc.graph.cypher_many(GraphCypherBatch.model_validate({'project_id': project, 'queries': [
+    {'cypher': 'MATCH (r:Risk) RETURN r.state AS state, count(*) AS n'},
+    {'cypher': 'MATCH (r:Risk) WHERE r.f_impact >= $least RETURN r.name AS name', 'parameters': {'least': 4}},
+]}))
+```
+
+**Busy.** Queries over everything a reader may see are bounded per graph server; a busy one is answered 429. The
+client waits as told (`Retry-After`) and asks again a few times, then raises `Busy`, whose `retry_after` says how long
+to wait. The labels and properties a query may name, and keep naming, are DocChain's `docs/CYPHER_CONTRACT.md`.
+
 ## Consistency
 
 A write is **strong** unless asked otherwise: it is in DocChain's graph, and so decides every read, before its answer
@@ -171,6 +190,7 @@ Each refusal is a `DocChainError` with the service's `status` and `detail`:
 | `NotAllowed` | 403, 404 | No such document, or not one the caller may open. The service doesn't say which. |
 | `Conflict` | 409 | Somebody wrote first; read again. |
 | `Invalid` | 400, 422 | The call itself is wrong. |
+| `Busy` | 429 | The graph is busy with queries over everything; wait `retry_after` seconds. |
 | `ServiceUnavailable` | 5xx | The service, or something it needs, can't answer now. |
 
 ## The comment stream and the room

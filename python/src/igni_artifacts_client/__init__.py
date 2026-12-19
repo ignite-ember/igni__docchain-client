@@ -3,6 +3,7 @@
 from igni_artifacts_client.client import DocChain
 from igni_artifacts_client.consistency import Consistency
 from igni_artifacts_client.errors import (
+    Busy,
     Conflict,
     DocChainError,
     Invalid,
@@ -21,5 +22,6 @@ __all__ = [
     'Invalid',
     'NotAllowed',
     'NotSignedIn',
+    'Busy',
     'ServiceUnavailable',
 ]
