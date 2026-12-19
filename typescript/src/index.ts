@@ -1,6 +1,6 @@
 /** igni DocChain, from your own code: every call, as a person, an app or one of its spaces. */
 
-export { DocChain, type ClientOptions } from "./client.js";
+export { DocChain, type ClientOptions, type Consistency } from "./client.js";
 export { DocChainApi } from "./api.js";
 export * from "./errors.js";
 export * from "./models.js";

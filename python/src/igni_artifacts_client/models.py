@@ -31,6 +31,44 @@ class AccessAsks(BaseModel):
     asks: list[AccessAsk] = Field(default_factory=list)
 
 
+class AccessLogEntry(BaseModel):
+    """AccessLogEntry"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    identity: str
+    name: str
+    change: str
+    can: str
+    cause: str
+    by: str
+    at: datetime
+
+
+class AccessRuleInput(BaseModel):
+    """Grants `who` `grants` on the type's documents, those `when` holds for."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    who: str
+    grants: Literal['read', 'write', 'create']
+    when: ConditionInput | None = Field(default=None)
+
+
+class AccessRuleOutput(BaseModel):
+    """Grants `who` `grants` on the type's documents, those `when` holds for."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    who: str
+    grants: Literal['read', 'write', 'create']
+    when: ConditionOutput | None = Field(default=None)
+
+
+class AddMember(BaseModel):
+    """Somebody in the organisation by user id or address, or an app by `app:<id>`."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    member: str
+
+
 class AncestorBreak(BaseModel):
     """A version whose own link holds, written from a version of another document that does not."""
 
@@ -57,6 +95,7 @@ class AppendAccepted(BaseModel):
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     n: int
     head_n: int
+    halted: str = Field(default='')
 
 
 class AppendVersion(BaseModel):
@@ -73,12 +112,61 @@ class AppendVersion(BaseModel):
     session_id: str | None = Field(default=None)
 
 
+class ApprovalPolicy(BaseModel):
+    """Who decides on a document, and how many must agree."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    approvers: list[Approver]
+    rule: Literal['any', 'all'] | AtLeast = Field(default='any')
+    reasons: Reasons | None = Field(default=None)
+    valid_for_days: int | None = Field(default=None)
+
+
+class Approver(BaseModel):
+    """A person (by user id), an app (by app id), an app's end user (`<app id>/<their id>`), or a project group."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    kind: Literal['person', 'app', 'space', 'group']
+    id: str
+
+
 class AskForAccess(BaseModel):
     """A request to be let in — for yourself, or for a colleague."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     identity: str = Field(default='')
     note: str = Field(default='')
+
+
+class AtLeast(BaseModel):
+    """At least `at_least` of the approvers."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    at_least: int
+
+
+class Basis(BaseModel):
+    """One input a decision rested on, as the decider saw it."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    document_id: str
+    n: int
+    chain_hash: str
+    state: str
+
+
+class Below(BaseModel):
+    """One document below another: how far down, how it is reached, its decision and its readiness."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    document_id: str = Field(default='')
+    doc_id: str = Field(default='')
+    slug: str = Field(default='')
+    title: str = Field(default='')
+    depth: int
+    via: str
+    decision: DecisionState
+    readiness: ReadinessState
 
 
 class BindFolder(BaseModel):
@@ -89,6 +177,24 @@ class BindFolder(BaseModel):
     path: str
     remote: str | None = Field(default=None)
     project_id: str
+
+
+class Blocked(BaseModel):
+    """A document whose current values a definition change would not keep."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    document_id: str
+    title: str = Field(default='')
+    field: str
+    detail: str
+
+
+class BlockedBy(BaseModel):
+    """Every undecided or red version above a document, with the path to it."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    versions: list[Upstream] = Field(default_factory=list)
+    hidden: int = Field(default=0)
 
 
 class ChainBreak(BaseModel):
@@ -113,6 +219,15 @@ class ChainReport(BaseModel):
     broken: ChainBreak | None = Field(default=None)
     ancestry: AncestorBreak | None = Field(default=None)
     unverified: list[UnverifiedAncestor] = Field(default_factory=list)
+    decisions: LedgerReport | None = Field(default=None)
+
+
+class ChangeType(BaseModel):
+    """The type's next definition, against the version it was read at."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    definition: TypeDefinitionInput
+    if_version: int
 
 
 class CitedPassage(BaseModel):
@@ -179,6 +294,34 @@ class CommentRow(BaseModel):
     updated_at: datetime | None = Field(default=None)
 
 
+class ConditionInput(BaseModel):
+    """Exactly one of: `all`, `any`, `not`, a field comparison, `state`, or `within`."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    all: list[ConditionInput] | None = Field(default=None)
+    any: list[ConditionInput] | None = Field(default=None)
+    not_: ConditionInput | None = Field(default=None, alias='not')
+    field: str | None = Field(default=None)
+    op: Literal['eq', 'ne', 'in', 'lt', 'lte', 'gt', 'gte', 'is_null'] | None = Field(default=None)
+    value: Any | None = Field(default=None)
+    state: list[str] | None = Field(default=None)
+    within: Within | None = Field(default=None)
+
+
+class ConditionOutput(BaseModel):
+    """Exactly one of: `all`, `any`, `not`, a field comparison, `state`, or `within`."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    all: list[ConditionOutput] | None = Field(default=None)
+    any: list[ConditionOutput] | None = Field(default=None)
+    not_: ConditionOutput | None = Field(default=None, alias='not')
+    field: str | None = Field(default=None)
+    op: Literal['eq', 'ne', 'in', 'lt', 'lte', 'gt', 'gte', 'is_null'] | None = Field(default=None)
+    value: Any | None = Field(default=None)
+    state: list[str] | None = Field(default=None)
+    within: Within | None = Field(default=None)
+
+
 class CreateFolder(BaseModel):
     """A folder to make, and optionally the id it already has."""
 
@@ -212,6 +355,67 @@ class DecideEdge(BaseModel):
     state: str
 
 
+class DecisionEntry(BaseModel):
+    """One ledger entry as a reader sees it."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    seq: int
+    kind: str
+    version_n: int
+    actor_kind: str
+    actor_id: str
+    actor_name: str = Field(default='')
+    reason: str = Field(default='')
+    basis: list[Basis] = Field(default_factory=list)
+    policy: ApprovalPolicy | None = Field(default=None)
+    policy_source: str = Field(default='')
+    valid_until: datetime | None = Field(default=None)
+    created_at: datetime
+    entry_hash: str
+
+
+class DecisionReason(BaseModel):
+    """Why, where the policy asks for a reason."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    reason: str = Field(default='')
+
+
+class DecisionState(BaseModel):
+    """A version's decision state."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    pass
+
+
+class DocumentAccessLog(BaseModel):
+    """DocumentAccessLog"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    entries: list[AccessLogEntry] = Field(default_factory=list)
+
+
+class DocumentAccessView(BaseModel):
+    """DocumentAccessView"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    people: list[WhoHasAccess] = Field(default_factory=list)
+
+
+class DocumentDecisions(BaseModel):
+    """A document's decisions: its policy, each version's state, and the whole ledger."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    head_n: int
+    policy: ApprovalPolicy | None = Field(default=None)
+    policy_source: str = Field(default='')
+    state: DecisionState
+    versions: list[VersionDecision] = Field(default_factory=list)
+    entries: list[DecisionEntry] = Field(default_factory=list)
+    approvers: list[NamedApprover] = Field(default_factory=list)
+    yours: YourDecisions | None = Field(default=None)
+
+
 class DocumentPerson(BaseModel):
     """One named person on a document, and what they may do."""
 
@@ -222,6 +426,8 @@ class DocumentPerson(BaseModel):
     name: str = Field(default='')
     role: str = Field(default='reader')
     is_app: bool = Field(default=False)
+    is_group: bool = Field(default=False)
+    is_space: bool = Field(default=False)
 
 
 class DocumentRoster(BaseModel):
@@ -241,6 +447,18 @@ class DocumentTree(BaseModel):
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     folders: list[FolderRow] = Field(default_factory=list)
     documents: list[SharedDocumentSummary] = Field(default_factory=list)
+
+
+class DocumentType(BaseModel):
+    """A project's type, at its current definition."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    id: str
+    project_id: str
+    version: int
+    definition: TypeDefinitionOutput
+    updated_by: str = Field(default='')
+    updated_at: datetime | None = Field(default=None)
 
 
 class DraftFrame(BaseModel):
@@ -271,6 +489,33 @@ class DraftState(BaseModel):
     updated_by: str = Field(default='')
 
 
+class DueDecision(BaseModel):
+    """One head version that needs a decision, now or by a date."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    document_id: str
+    slug: str
+    title: str
+    n: int
+    kind: DueKind
+    at: datetime | None = Field(default=None)
+    approvers: list[str] = Field(default_factory=list)
+
+
+class DueDecisions(BaseModel):
+    """What is due, the soonest expiry first, then what awaits a decision."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    rows: list[DueDecision] = Field(default_factory=list)
+
+
+class DueKind(BaseModel):
+    """Why a version is due."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    pass
+
+
 class EdgeEvidence(BaseModel):
     """Why an edge is believed, which is not the same as who said so."""
 
@@ -291,6 +536,59 @@ class EdgeReview(BaseModel):
     reason: str = Field(default='')
     dependent_n: int
     source_n: int
+
+
+class FieldDefinitionInput(BaseModel):
+    """One field of a type."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    id: str | None = Field(default=None)
+    name: str
+    label: str = Field(default='')
+    description: str = Field(default='')
+    type: Literal['text', 'number', 'date', 'boolean', 'choice', 'person', 'reference', 'link', 'list', 'table']
+    required: bool = Field(default=False)
+    filterable: bool = Field(default=False)
+    default: Any | None = Field(default=None)
+    multiline: bool = Field(default=False)
+    scale: int = Field(default=2)
+    with_time: bool = Field(default=False)
+    choices: list[str] = Field(default_factory=list)
+    multiple: bool = Field(default=False)
+    system: str = Field(default='')
+    grants: Literal['', 'read', 'write'] = Field(default='')
+    columns: list[FieldDefinitionInput] = Field(default_factory=list)
+
+
+class FieldDefinitionOutput(BaseModel):
+    """One field of a type."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    id: str | None = Field(default=None)
+    name: str
+    label: str = Field(default='')
+    description: str = Field(default='')
+    type: Literal['text', 'number', 'date', 'boolean', 'choice', 'person', 'reference', 'link', 'list', 'table']
+    required: bool = Field(default=False)
+    filterable: bool = Field(default=False)
+    default: Any | None = Field(default=None)
+    multiline: bool = Field(default=False)
+    scale: int = Field(default=2)
+    with_time: bool = Field(default=False)
+    choices: list[str] = Field(default_factory=list)
+    multiple: bool = Field(default=False)
+    system: str = Field(default='')
+    grants: Literal['', 'read', 'write'] = Field(default='')
+    columns: list[FieldDefinitionOutput] = Field(default_factory=list)
+
+
+class FieldValue(BaseModel):
+    """One field of a typed document, with its value."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    field: FieldDefinitionOutput
+    value: Any | None = Field(default=None)
+    missing: bool = Field(default=False)
 
 
 class Folder(BaseModel):
@@ -338,6 +636,56 @@ class GraphCypherQuery(BaseModel):
     project_id: str | None = Field(default=None)
     semantic_query: str = Field(default='')
     max_rows: int = Field(default=1000)
+
+
+class Group(BaseModel):
+    """A project's group and who is in it."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    id: str
+    project_id: str
+    name: str
+    label: str = Field(default='')
+    members: list[str] = Field(default_factory=list)
+
+
+class GroupChange(BaseModel):
+    """One change to a group."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    action: str
+    subject: str
+    by: str
+    at: datetime
+
+
+class GroupHistory(BaseModel):
+    """GroupHistory"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    changes: list[GroupChange] = Field(default_factory=list)
+
+
+class GroupList(BaseModel):
+    """GroupList"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    groups: list[Group] = Field(default_factory=list)
+
+
+class GroupName(BaseModel):
+    """A group's name (lowercase, permanent in nothing but spelling) and label."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    name: str
+    label: str = Field(default='')
+
+
+class GroupRefusal(BaseModel):
+    """GroupRefusal"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    detail: str
 
 
 class HTTPValidationError(BaseModel):
@@ -393,6 +741,34 @@ class HoldView(BaseModel):
     note: str = Field(default='')
     held_at: datetime
     long_held: bool = Field(default=False)
+
+
+class Impact(BaseModel):
+    """Everything that rests on a document, however far down."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    documents: list[Below] = Field(default_factory=list)
+    hidden: int = Field(default=0)
+    truncated: bool = Field(default=False)
+
+
+class LedgerBreak(BaseModel):
+    """The first entry of a ledger that does not hold."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    seq: int
+    kind: str
+    detail: str
+
+
+class LedgerReport(BaseModel):
+    """One document's ledger, walked."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    entries: int = Field(default=0)
+    head_seq: int = Field(default=0)
+    head_hash: str = Field(default='')
+    broken: LedgerBreak | None = Field(default=None)
 
 
 class Lineage(BaseModel):
@@ -466,6 +842,27 @@ class MetadataSchema(BaseModel):
     keys: dict[str, str] = Field(default_factory=dict)
 
 
+class Move(BaseModel):
+    """Move a typed document to another of its type's states."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    to: str
+    reason: str = Field(default='')
+
+
+class MoveView(BaseModel):
+    """A transition out of the document's current state, and whether the reader may make it."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    to: str
+    to_label: str = Field(default='')
+    label: str = Field(default='')
+    allowed: bool
+    why: str = Field(default='')
+    reason: str = Field(default='optional')
+    requires_approval: bool = Field(default=False)
+
+
 class MovedSource(BaseModel):
     """One source of a document that has moved past the version it was built on."""
 
@@ -496,6 +893,16 @@ class Named(BaseModel):
     doc_id: str = Field(default='')
     title: str = Field(default='')
     visible: bool = Field(default=True)
+
+
+class NamedApprover(BaseModel):
+    """An approver with the name to show."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    kind: str
+    id: str
+    identity: str
+    name: str
 
 
 class OccupantView(BaseModel):
@@ -596,6 +1003,7 @@ class ProjectDocuments(BaseModel):
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     project: ProjectRow
     documents: list[SharedDocumentSummary] = Field(default_factory=list)
+    next: str | None = Field(default=None)
 
 
 class ProjectLink(BaseModel):
@@ -678,6 +1086,37 @@ class ProjectTaken(BaseModel):
     existing: ProjectRow
 
 
+class Readiness(BaseModel):
+    """A document's readiness, and why."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    state: ReadinessState
+    decision: DecisionState
+    head_n: int
+    causes: list[Upstream] = Field(default_factory=list)
+    blocked_by: list[Upstream] = Field(default_factory=list)
+    requires_unapproved: list[Upstream] = Field(default_factory=list)
+    built_on_pending: list[Upstream] = Field(default_factory=list)
+    required_by: int = Field(default=0)
+    hidden: int = Field(default=0)
+
+
+class ReadinessState(BaseModel):
+    """Whether a document is ready to act on, worst first."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    pass
+
+
+class Reasons(BaseModel):
+    """Whether each kind of decision must give a reason."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    approve: Literal['optional', 'required'] = Field(default='optional')
+    reject: Literal['optional', 'required'] = Field(default='required')
+    withdraw: Literal['optional', 'required'] = Field(default='required')
+
+
 class RelationDecision(BaseModel):
     """RelationDecision"""
 
@@ -754,6 +1193,7 @@ class RelationType(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     description: str = Field(default='')
+    carries_access: Literal['', 'read', 'write'] = Field(default='')
 
 
 class RelationVocabulary(BaseModel):
@@ -857,6 +1297,8 @@ class SharedDocumentPublish(BaseModel):
     visibility: str = Field(default='private')
     audience: list[str] = Field(default_factory=list)
     project_id: str
+    approval_policy: ApprovalPolicy | None = Field(default=None)
+    type: str | None = Field(default=None)
 
 
 class SharedDocumentPublished(BaseModel):
@@ -957,11 +1399,114 @@ class StaleTree(BaseModel):
     whole: bool = Field(default=False)
 
 
+class StateDefinition(BaseModel):
+    """One state a document of the type can be in."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    id: str | None = Field(default=None)
+    name: str
+    label: str = Field(default='')
+    initial: bool = Field(default=False)
+    final: bool = Field(default=False)
+
+
+class StateView(BaseModel):
+    """Where a typed document stands among its type's states."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    id: str
+    name: str
+    label: str = Field(default='')
+    final: bool = Field(default=False)
+
+
 class TransferOwner(BaseModel):
     """Who the document should belong to next."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     user_id: str
+
+
+class TransitionDefinition(BaseModel):
+    """A move from one state to another: who may make it, and what it needs."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    id: str | None = Field(default=None)
+    from_state: str
+    to_state: str
+    label: str = Field(default='')
+    by: list[str] = Field(default_factory=list)
+    reason: Literal['optional', 'required'] = Field(default='optional')
+    requires_approval: bool = Field(default=False)
+
+
+class TypeChange(BaseModel):
+    """One definition of a type, kept: who changed it to this, and when."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    version: int
+    definition: TypeDefinitionOutput
+    changed_by: str
+    changed_at: datetime
+
+
+class TypeDefinitionInput(BaseModel):
+    """What a type is: its name, its fields, and the states its documents move through."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    name: str
+    label: str = Field(default='')
+    description: str = Field(default='')
+    fields: list[FieldDefinitionInput] = Field(default_factory=list)
+    states: list[StateDefinition] = Field(default_factory=list)
+    transitions: list[TransitionDefinition] = Field(default_factory=list)
+    access: list[AccessRuleInput] = Field(default_factory=list)
+
+
+class TypeDefinitionOutput(BaseModel):
+    """What a type is: its name, its fields, and the states its documents move through."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    name: str
+    label: str = Field(default='')
+    description: str = Field(default='')
+    fields: list[FieldDefinitionOutput] = Field(default_factory=list)
+    states: list[StateDefinition] = Field(default_factory=list)
+    transitions: list[TransitionDefinition] = Field(default_factory=list)
+    access: list[AccessRuleOutput] = Field(default_factory=list)
+
+
+class TypeHistory(BaseModel):
+    """TypeHistory"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    changes: list[TypeChange] = Field(default_factory=list)
+
+
+class TypeList(BaseModel):
+    """TypeList"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    types: list[DocumentType] = Field(default_factory=list)
+
+
+class TypeRefusal(BaseModel):
+    """TypeRefusal"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    detail: str
+    blocked: list[Blocked] = Field(default_factory=list)
+
+
+class TypedFields(BaseModel):
+    """A document's type and its fields' values, at its head; `type` is None for a note."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    type: DocumentType | None = Field(default=None)
+    fields: list[FieldValue] = Field(default_factory=list)
+    missing: list[str] = Field(default_factory=list)
+    state: StateView | None = Field(default=None)
+    moves: list[MoveView] = Field(default_factory=list)
 
 
 class UnverifiedAncestor(BaseModel):
@@ -992,6 +1537,29 @@ class UpdateFrame(BaseModel):
     update: str | None = Field(default=None)
 
 
+class Upstream(BaseModel):
+    """One version above the document, how it is reached, and its state."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    document_id: str
+    doc_id: str = Field(default='')
+    slug: str = Field(default='')
+    title: str = Field(default='')
+    visible: bool = Field(default=True)
+    n: int
+    state: DecisionState
+    via: str
+    path: list[list[Any]] = Field(default_factory=list)
+    depth: int = Field(default=0)
+    through_doc_id: str = Field(default='')
+    through_title: str = Field(default='')
+    through_visible: bool = Field(default=True)
+    gating: bool
+    moved: bool = Field(default=False)
+    superseded: bool = Field(default=False)
+    behind_moved: bool = Field(default=False)
+
+
 class ValidationError(BaseModel):
     """ValidationError"""
 
@@ -1001,6 +1569,18 @@ class ValidationError(BaseModel):
     type: str
     input: Any | None = Field(default=None)
     ctx: dict[str, Any] = Field(default_factory=dict)
+
+
+class VersionDecision(BaseModel):
+    """One version's decision state, and who stands behind it."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    n: int
+    state: DecisionState
+    approved_by: list[str] = Field(default_factory=list)
+    withdrawn_by: list[str] = Field(default_factory=list)
+    rejected_by: str = Field(default='')
+    valid_until: datetime | None = Field(default=None)
 
 
 class VersionList(BaseModel):
@@ -1023,6 +1603,24 @@ class VersionRow(BaseModel):
     created_at: datetime | None = Field(default=None)
 
 
+class WhoHasAccess(BaseModel):
+    """WhoHasAccess"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    identity: str
+    name: str
+    can: str
+    why: list[str] = Field(default_factory=list)
+
+
+class Within(BaseModel):
+    """True of a document that relates by `relation` to `document`, directly or through others."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    relation: str
+    document: str
+
+
 class WriterGrant(BaseModel):
     """WriterGrant"""
 
@@ -1030,53 +1628,104 @@ class WriterGrant(BaseModel):
     writers: list[str] = Field(default_factory=list)
 
 
+class YourDecisions(BaseModel):
+    """What the reader may do on the head version, so a page offers only that."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    approver: bool = Field(default=False)
+    wrote_head: bool = Field(default=False)
+    may_approve: bool = Field(default=False)
+    may_reject: bool = Field(default=False)
+    may_withdraw: bool = Field(default=False)
+    may_set_policy: bool = Field(default=False)
+
+
 AccessAsk.model_rebuild()
 AccessAsks.model_rebuild()
+AccessLogEntry.model_rebuild()
+AccessRuleInput.model_rebuild()
+AccessRuleOutput.model_rebuild()
+AddMember.model_rebuild()
 AncestorBreak.model_rebuild()
 AppendAccepted.model_rebuild()
 AppendVersion.model_rebuild()
+ApprovalPolicy.model_rebuild()
+Approver.model_rebuild()
 AskForAccess.model_rebuild()
+AtLeast.model_rebuild()
+Basis.model_rebuild()
+Below.model_rebuild()
 BindFolder.model_rebuild()
+Blocked.model_rebuild()
+BlockedBy.model_rebuild()
 ChainBreak.model_rebuild()
 ChainReport.model_rebuild()
+ChangeType.model_rebuild()
 CitedPassage.model_rebuild()
 CitedSource.model_rebuild()
 Colleague.model_rebuild()
 Colleagues.model_rebuild()
 CommentList.model_rebuild()
 CommentRow.model_rebuild()
+ConditionInput.model_rebuild()
+ConditionOutput.model_rebuild()
 CreateFolder.model_rebuild()
 CreateProject.model_rebuild()
 CypherAnswer.model_rebuild()
 DecideEdge.model_rebuild()
+DecisionEntry.model_rebuild()
+DecisionReason.model_rebuild()
+DecisionState.model_rebuild()
+DocumentAccessLog.model_rebuild()
+DocumentAccessView.model_rebuild()
+DocumentDecisions.model_rebuild()
 DocumentPerson.model_rebuild()
 DocumentRoster.model_rebuild()
 DocumentTree.model_rebuild()
+DocumentType.model_rebuild()
 DraftFrame.model_rebuild()
 DraftPublished.model_rebuild()
 DraftState.model_rebuild()
+DueDecision.model_rebuild()
+DueDecisions.model_rebuild()
+DueKind.model_rebuild()
 EdgeEvidence.model_rebuild()
 EdgeReview.model_rebuild()
+FieldDefinitionInput.model_rebuild()
+FieldDefinitionOutput.model_rebuild()
+FieldValue.model_rebuild()
 Folder.model_rebuild()
 FolderProject.model_rebuild()
 FolderRow.model_rebuild()
 GrantView.model_rebuild()
 GraphCypherQuery.model_rebuild()
+Group.model_rebuild()
+GroupChange.model_rebuild()
+GroupHistory.model_rebuild()
+GroupList.model_rebuild()
+GroupName.model_rebuild()
+GroupRefusal.model_rebuild()
 HTTPValidationError.model_rebuild()
 HelloFrame.model_rebuild()
 HoldEvent.model_rebuild()
 HoldHistory.model_rebuild()
 HoldReleased.model_rebuild()
 HoldView.model_rebuild()
+Impact.model_rebuild()
+LedgerBreak.model_rebuild()
+LedgerReport.model_rebuild()
 Lineage.model_rebuild()
 LineageEdge.model_rebuild()
 LockedDocument.model_rebuild()
 MentionCandidate.model_rebuild()
 MentionOptions.model_rebuild()
 MetadataSchema.model_rebuild()
+Move.model_rebuild()
+MoveView.model_rebuild()
 MovedSource.model_rebuild()
 MyParagraph.model_rebuild()
 Named.model_rebuild()
+NamedApprover.model_rebuild()
 OccupantView.model_rebuild()
 OrganisationApp.model_rebuild()
 OrganisationApps.model_rebuild()
@@ -1096,6 +1745,9 @@ ProjectRelations.model_rebuild()
 ProjectRow.model_rebuild()
 ProjectStatus.model_rebuild()
 ProjectTaken.model_rebuild()
+Readiness.model_rebuild()
+ReadinessState.model_rebuild()
+Reasons.model_rebuild()
 RelationDecision.model_rebuild()
 RelationDeclaration.model_rebuild()
 RelationEdge.model_rebuild()
@@ -1120,11 +1772,26 @@ StaleNode.model_rebuild()
 StaleQueue.model_rebuild()
 StaleRow.model_rebuild()
 StaleTree.model_rebuild()
+StateDefinition.model_rebuild()
+StateView.model_rebuild()
 TransferOwner.model_rebuild()
+TransitionDefinition.model_rebuild()
+TypeChange.model_rebuild()
+TypeDefinitionInput.model_rebuild()
+TypeDefinitionOutput.model_rebuild()
+TypeHistory.model_rebuild()
+TypeList.model_rebuild()
+TypeRefusal.model_rebuild()
+TypedFields.model_rebuild()
 UnverifiedAncestor.model_rebuild()
 UpdateFolder.model_rebuild()
 UpdateFrame.model_rebuild()
+Upstream.model_rebuild()
 ValidationError.model_rebuild()
+VersionDecision.model_rebuild()
 VersionList.model_rebuild()
 VersionRow.model_rebuild()
+WhoHasAccess.model_rebuild()
+Within.model_rebuild()
 WriterGrant.model_rebuild()
+YourDecisions.model_rebuild()

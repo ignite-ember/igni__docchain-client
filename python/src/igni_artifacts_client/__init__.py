@@ -1,6 +1,7 @@
 """igni DocChain, from your own code: every call, as a person, an app or one of its spaces."""
 
 from igni_artifacts_client.client import DocChain
+from igni_artifacts_client.consistency import Consistency
 from igni_artifacts_client.errors import (
     Conflict,
     DocChainError,
@@ -12,6 +13,7 @@ from igni_artifacts_client.errors import (
 from igni_artifacts_client.room import DocumentRoom
 
 __all__ = [
+    'Consistency',
     'DocChain',
     'DocChainError',
     'Conflict',

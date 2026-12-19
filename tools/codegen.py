@@ -77,7 +77,9 @@ def jsdoc(text: str, indent: str) -> list[str]:
 
 
 def imports(module: str, names: list[str]) -> list[str]:
-    return [f'from {module} import (', *[f'    {name},' for name in names], ')']
+    # In the linter's order: case aside (`TypeList` after `TypedFields`).
+    ordered = sorted(names, key=lambda name: (name.casefold(), name))
+    return [f'from {module} import (', *[f'    {name},' for name in ordered], ')']
 
 
 class Operation:
@@ -467,8 +469,36 @@ class TypeScriptClient:
         return lines
 
 
+def identifiers(document: dict[str, Any]) -> dict[str, Any]:
+    """Every schema named as both languages can name it, and every reference to it renamed to match.
+
+    FastAPI names a model twice when what it reads and what it writes differ (`TypeDefinition-Input`,
+    `TypeDefinition-Output`): neither is an identifier. Each becomes `TypeDefinitionInput`, `TypeDefinitionOutput`.
+    """
+    schemas = document['components']['schemas']
+    renamed = {name: re.sub(r'[^A-Za-z0-9_]', '', name) for name in schemas}
+    if len(set(renamed.values())) != len(renamed):
+        raise SystemExit('two schemas name the same identifier once made one')
+
+    def walk(node: Any) -> Any:
+        if isinstance(node, dict):
+            return {
+                key: (_REF + renamed[value.removeprefix(_REF)])
+                if key == '$ref' and isinstance(value, str) and value.removeprefix(_REF) in renamed
+                else walk(value)
+                for key, value in node.items()
+            }
+        if isinstance(node, list):
+            return [walk(each) for each in node]
+        return node
+
+    walked = walk(document)
+    walked['components']['schemas'] = {renamed[name]: walk(schema) for name, schema in schemas.items()}
+    return walked
+
+
 def outputs() -> dict[Path, str]:
-    document = json.loads(DOCUMENT.read_text())
+    document = identifiers(json.loads(DOCUMENT.read_text()))
     python = PythonClient(document)
     typescript = TypeScriptClient(document)
     makers: dict[Path, Callable[[], str]] = {

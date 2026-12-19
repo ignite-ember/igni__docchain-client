@@ -532,6 +532,1734 @@
         }
       }
     },
+    "/v1/docchain/shared/{slug}/decisions": {
+      "get": {
+        "tags": [
+          "Decisions"
+        ],
+        "summary": "A document's approval policy, each version's decision state, and every decision",
+        "operationId": "chain_decisions",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDecisions"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/approval-policy": {
+      "put": {
+        "tags": [
+          "Decisions"
+        ],
+        "summary": "Set who approves this document, and how many must agree",
+        "operationId": "chain_set_approval_policy",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApprovalPolicy"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDecisions"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Decisions"
+        ],
+        "summary": "This document needs no approval from its next undecided version on",
+        "operationId": "chain_clear_approval_policy",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDecisions"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/versions/{n}/approve": {
+      "post": {
+        "tags": [
+          "Decisions"
+        ],
+        "summary": "Approve one version",
+        "operationId": "chain_approve",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "N"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionReason"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDecisions"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/versions/{n}/reject": {
+      "post": {
+        "tags": [
+          "Decisions"
+        ],
+        "summary": "Reject one version: final for that version",
+        "operationId": "chain_reject",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "N"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionReason"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDecisions"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/versions/{n}/withdraw": {
+      "post": {
+        "tags": [
+          "Decisions"
+        ],
+        "summary": "Withdraw your approval of one version; it is withdrawn when withdrawals meet the rule",
+        "operationId": "chain_withdraw",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "n",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "N"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionReason"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentDecisions"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/readiness": {
+      "get": {
+        "tags": [
+          "Decisions"
+        ],
+        "summary": "Whether this document is ready to act on, and why not",
+        "operationId": "chain_readiness",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Readiness"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/blocked-by": {
+      "get": {
+        "tags": [
+          "Decisions"
+        ],
+        "summary": "Every pending, rejected, withdrawn or expired version above this document",
+        "operationId": "chain_blocked_by",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BlockedBy"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/decisions/due": {
+      "get": {
+        "tags": [
+          "Decisions"
+        ],
+        "summary": "What awaits a decision, and approvals that expire, across the documents you may open",
+        "operationId": "decisions_due",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Only approvals that expire by then",
+              "title": "Before"
+            },
+            "description": "Only approvals that expire by then"
+          },
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "approver",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Only rows naming this approver (a user id, or app:<app id>)",
+              "default": "",
+              "title": "Approver"
+            },
+            "description": "Only rows naming this approver (a user id, or app:<app id>)"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DueDecisions"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/impact": {
+      "get": {
+        "tags": [
+          "Decisions"
+        ],
+        "summary": "Everything that requires this document or was built on it, however far down, with its state",
+        "operationId": "chain_impact",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Impact"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/projects/{project_id}/types": {
+      "get": {
+        "tags": [
+          "Types"
+        ],
+        "summary": "List Types",
+        "operationId": "list_types",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypeList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Types"
+        ],
+        "summary": "Create Type",
+        "operationId": "create_type",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TypeDefinition-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentType"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypeRefusal"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypeRefusal"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/types/{type_id}": {
+      "get": {
+        "tags": [
+          "Types"
+        ],
+        "summary": "Read Type",
+        "operationId": "read_type",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Type Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentType"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Types"
+        ],
+        "summary": "Change Type",
+        "description": "Add, rename, change or remove fields. Every document follows from its next version; history is untouched.",
+        "operationId": "change_type",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Type Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChangeType"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentType"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypeRefusal"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypeRefusal"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Types"
+        ],
+        "summary": "Delete Type",
+        "operationId": "delete_type",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Type Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypeRefusal"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/types/{type_id}/history": {
+      "get": {
+        "tags": [
+          "Types"
+        ],
+        "summary": "Type History",
+        "operationId": "type_history",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "type_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Type Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypeHistory"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/fields": {
+      "get": {
+        "tags": [
+          "Types"
+        ],
+        "summary": "Chain Fields",
+        "operationId": "chain_fields",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypedFields"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/transitions": {
+      "post": {
+        "tags": [
+          "Types"
+        ],
+        "summary": "Chain Move",
+        "description": "Along one of its type's transitions, by whoever it names; recorded in the document's ledger.",
+        "operationId": "chain_move",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "X-DocChain-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Docchain-Actor"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Move"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypedFields"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypeRefusal"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypeRefusal"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TypeRefusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/v1/docchain/projects/{project_id}/groups": {
+      "get": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "List Groups",
+        "operationId": "list_groups",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Create Group",
+        "operationId": "create_group",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupName"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Group"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/v1/docchain/groups/{group_id}": {
+      "get": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Read Group",
+        "operationId": "read_group",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Group"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Rename Group",
+        "operationId": "rename_group",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupName"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Group"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Delete Group",
+        "description": "Refused while a document of the project or one of its types still names it.",
+        "operationId": "delete_group",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/groups/{group_id}/members": {
+      "post": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Add Group Member",
+        "operationId": "add_group_member",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AddMember"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Group"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            },
+            "description": "Unprocessable Content"
+          }
+        }
+      }
+    },
+    "/v1/docchain/groups/{group_id}/members/{member}": {
+      "delete": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Remove Group Member",
+        "description": "They lose what the group gave them at once: groups are read on every request.",
+        "operationId": "remove_group_member",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          },
+          {
+            "name": "member",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Member"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Group"
+                }
+              }
+            }
+          },
+          "403": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            },
+            "description": "Forbidden"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            },
+            "description": "Not Found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/groups/{group_id}/history": {
+      "get": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Group History",
+        "operationId": "group_history",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "group_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Group Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupHistory"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/who-has-access": {
+      "get": {
+        "tags": [
+          "Access"
+        ],
+        "summary": "Chain Who Has Access",
+        "description": "Everyone with access to the document by name, group, role, field, rule or relation, and why.",
+        "operationId": "chain_who_has_access",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentAccessView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/access-log": {
+      "get": {
+        "tags": [
+          "Access"
+        ],
+        "summary": "Chain Access Log",
+        "description": "Who gained or lost access through a rule, a field or a relation, newest first. Its writers and admins only.",
+        "operationId": "chain_access_log",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DocumentAccessLog"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/docchain/shared/search": {
       "get": {
         "tags": [
@@ -1701,8 +3429,8 @@
         "tags": [
           "Projects"
         ],
-        "summary": "Every document in a project you may open",
-        "description": "By title. `name` narrows to an exact title, which is how a document named in a sentence is found; `ref` to\none document by its id or slug, which is how a page opening one finds it without reading the whole project.",
+        "summary": "The documents in a project you may open, a page at a time",
+        "description": "By title, a page at a time: follow `next` until it is empty. `name` narrows to an exact title, which is how a\ndocument named in a sentence is found; `ref` to one document by its id or slug, which is how a page opening one\nfinds it without reading the whole project. `name` and `meta` narrow each page, so a page may hold fewer.",
         "operationId": "project_documents",
         "security": [
           {
@@ -1759,6 +3487,33 @@
               "title": "Meta"
             },
             "description": "Only documents whose metadata holds every key:value"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "description": "At most this many",
+              "default": 1000,
+              "title": "Limit"
+            },
+            "description": "At most this many"
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 2000,
+              "description": "The previous page's `next`",
+              "default": "",
+              "title": "After"
+            },
+            "description": "The previous page's `next`"
           }
         ],
         "responses": {
@@ -1958,6 +3713,22 @@
             "schema": {
               "type": "string",
               "title": "Slug"
+            }
+          },
+          {
+            "name": "X-DocChain-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Docchain-Actor"
             }
           }
         ],
@@ -2728,6 +4499,22 @@
               "type": "string",
               "title": "Edge Id"
             }
+          },
+          {
+            "name": "X-DocChain-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Docchain-Actor"
+            }
           }
         ],
         "requestBody": {
@@ -3043,6 +4830,22 @@
               "type": "string",
               "title": "Slug"
             }
+          },
+          {
+            "name": "X-DocChain-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Docchain-Actor"
+            }
           }
         ],
         "requestBody": {
@@ -3132,6 +4935,22 @@
             "schema": {
               "type": "string",
               "title": "Slug"
+            }
+          },
+          {
+            "name": "X-DocChain-Actor",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "X-Docchain-Actor"
             }
           }
         ],
@@ -3649,6 +5468,137 @@
         "title": "AccessAsks",
         "description": "The queue waiting on one document."
       },
+      "AccessLogEntry": {
+        "properties": {
+          "identity": {
+            "type": "string",
+            "title": "Identity"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "change": {
+            "type": "string",
+            "title": "Change"
+          },
+          "can": {
+            "type": "string",
+            "title": "Can"
+          },
+          "cause": {
+            "type": "string",
+            "title": "Cause"
+          },
+          "by": {
+            "type": "string",
+            "title": "By"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "identity",
+          "name",
+          "change",
+          "can",
+          "cause",
+          "by",
+          "at"
+        ],
+        "title": "AccessLogEntry"
+      },
+      "AccessRule-Input": {
+        "properties": {
+          "who": {
+            "type": "string",
+            "title": "Who"
+          },
+          "grants": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write",
+              "create"
+            ],
+            "title": "Grants"
+          },
+          "when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Condition-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "who",
+          "grants"
+        ],
+        "title": "AccessRule",
+        "description": "Grants `who` `grants` on the type's documents, those `when` holds for."
+      },
+      "AccessRule-Output": {
+        "properties": {
+          "who": {
+            "type": "string",
+            "title": "Who"
+          },
+          "grants": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write",
+              "create"
+            ],
+            "title": "Grants"
+          },
+          "when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Condition-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "who",
+          "grants"
+        ],
+        "title": "AccessRule",
+        "description": "Grants `who` `grants` on the type's documents, those `when` holds for."
+      },
+      "AddMember": {
+        "properties": {
+          "member": {
+            "type": "string",
+            "maxLength": 320,
+            "minLength": 1,
+            "title": "Member"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "member"
+        ],
+        "title": "AddMember",
+        "description": "Somebody in the organisation by user id or address, or an app by `app:<id>`."
+      },
       "AncestorBreak": {
         "properties": {
           "n": {
@@ -3737,6 +5687,11 @@
           "head_n": {
             "type": "integer",
             "title": "Head N"
+          },
+          "halted": {
+            "type": "string",
+            "title": "Halted",
+            "default": ""
           }
         },
         "type": "object",
@@ -3832,6 +5787,86 @@
         "title": "AppendVersion",
         "description": "One append to a co-authored chain."
       },
+      "ApprovalPolicy": {
+        "properties": {
+          "approvers": {
+            "items": {
+              "$ref": "#/components/schemas/Approver"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Approvers"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "any",
+                  "all"
+                ]
+              },
+              {
+                "$ref": "#/components/schemas/AtLeast"
+              }
+            ],
+            "title": "Rule",
+            "default": "any"
+          },
+          "reasons": {
+            "$ref": "#/components/schemas/Reasons"
+          },
+          "valid_for_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3650.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid For Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "approvers"
+        ],
+        "title": "ApprovalPolicy",
+        "description": "Who decides on a document, and how many must agree."
+      },
+      "Approver": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "enum": [
+              "person",
+              "app",
+              "space",
+              "group"
+            ],
+            "title": "Kind"
+          },
+          "id": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "kind",
+          "id"
+        ],
+        "title": "Approver",
+        "description": "A person (by user id), an app (by app id), an app's end user (`<app id>/<their id>`), or a project group."
+      },
       "AskForAccess": {
         "properties": {
           "identity": {
@@ -3851,6 +5886,98 @@
         "type": "object",
         "title": "AskForAccess",
         "description": "A request to be let in — for yourself, or for a colleague."
+      },
+      "AtLeast": {
+        "properties": {
+          "at_least": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "At Least"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "at_least"
+        ],
+        "title": "AtLeast",
+        "description": "At least `at_least` of the approvers."
+      },
+      "Basis": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "chain_hash": {
+            "type": "string",
+            "title": "Chain Hash"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "n",
+          "chain_hash",
+          "state"
+        ],
+        "title": "Basis",
+        "description": "One input a decision rested on, as the decider saw it."
+      },
+      "Below": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id",
+            "default": ""
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id",
+            "default": ""
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth"
+          },
+          "via": {
+            "type": "string",
+            "title": "Via"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/DecisionState"
+          },
+          "readiness": {
+            "$ref": "#/components/schemas/ReadinessState"
+          }
+        },
+        "type": "object",
+        "required": [
+          "depth",
+          "via",
+          "decision",
+          "readiness"
+        ],
+        "title": "Below",
+        "description": "One document below another: how far down, how it is reached, its decision and its readiness."
       },
       "BindFolder": {
         "properties": {
@@ -3894,6 +6021,54 @@
         ],
         "title": "BindFolder",
         "description": "Join this folder to a project: after a choice, a search, or `/docchain project use <name>`."
+      },
+      "Blocked": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "field": {
+            "type": "string",
+            "title": "Field"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "field",
+          "detail"
+        ],
+        "title": "Blocked",
+        "description": "A document whose current values a definition change would not keep."
+      },
+      "BlockedBy": {
+        "properties": {
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/Upstream"
+            },
+            "type": "array",
+            "title": "Versions"
+          },
+          "hidden": {
+            "type": "integer",
+            "title": "Hidden",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "title": "BlockedBy",
+        "description": "Every undecided or red version above a document, with the path to it."
       },
       "ChainBreak": {
         "properties": {
@@ -3974,6 +6149,16 @@
             },
             "type": "array",
             "title": "Unverified"
+          },
+          "decisions": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -3984,6 +6169,26 @@
         ],
         "title": "ChainReport",
         "description": "One document's chain, walked."
+      },
+      "ChangeType": {
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/TypeDefinition-Input"
+          },
+          "if_version": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "If Version"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "definition",
+          "if_version"
+        ],
+        "title": "ChangeType",
+        "description": "The type's next definition, against the version it was read at."
       },
       "CitedPassage": {
         "properties": {
@@ -4242,6 +6447,216 @@
         ],
         "title": "CommentRow"
       },
+      "Condition-Input": {
+        "properties": {
+          "all": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Condition-Input"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "All"
+          },
+          "any": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Condition-Input"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Any"
+          },
+          "not": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Condition-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "op": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "eq",
+                  "ne",
+                  "in",
+                  "lt",
+                  "lte",
+                  "gt",
+                  "gte",
+                  "is_null"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Op"
+          },
+          "value": {
+            "title": "Value"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "within": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Within"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Condition",
+        "description": "Exactly one of: `all`, `any`, `not`, a field comparison, `state`, or `within`."
+      },
+      "Condition-Output": {
+        "properties": {
+          "all": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Condition-Output"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "All"
+          },
+          "any": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Condition-Output"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Any"
+          },
+          "not": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Condition-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "field": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Field"
+          },
+          "op": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "eq",
+                  "ne",
+                  "in",
+                  "lt",
+                  "lte",
+                  "gt",
+                  "gte",
+                  "is_null"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Op"
+          },
+          "value": {
+            "title": "Value"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "State"
+          },
+          "within": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Within"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Condition",
+        "description": "Exactly one of: `all`, `any`, `not`, a field comparison, `state`, or `within`."
+      },
       "CreateFolder": {
         "properties": {
           "name": {
@@ -4341,6 +6756,205 @@
         ],
         "title": "DecideEdge"
       },
+      "DecisionEntry": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "version_n": {
+            "type": "integer",
+            "title": "Version N"
+          },
+          "actor_kind": {
+            "type": "string",
+            "title": "Actor Kind"
+          },
+          "actor_id": {
+            "type": "string",
+            "title": "Actor Id"
+          },
+          "actor_name": {
+            "type": "string",
+            "title": "Actor Name",
+            "default": ""
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": ""
+          },
+          "basis": {
+            "items": {
+              "$ref": "#/components/schemas/Basis"
+            },
+            "type": "array",
+            "title": "Basis"
+          },
+          "policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalPolicy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "policy_source": {
+            "type": "string",
+            "title": "Policy Source",
+            "default": ""
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "entry_hash": {
+            "type": "string",
+            "title": "Entry Hash"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "kind",
+          "version_n",
+          "actor_kind",
+          "actor_id",
+          "created_at",
+          "entry_hash"
+        ],
+        "title": "DecisionEntry",
+        "description": "One ledger entry as a reader sees it."
+      },
+      "DecisionReason": {
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "DecisionReason",
+        "description": "Why, where the policy asks for a reason."
+      },
+      "DecisionState": {
+        "type": "string",
+        "enum": [
+          "not_required",
+          "pending",
+          "approved",
+          "rejected",
+          "withdrawn",
+          "expired"
+        ],
+        "title": "DecisionState",
+        "description": "A version's decision state."
+      },
+      "DocumentAccessLog": {
+        "properties": {
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/AccessLogEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          }
+        },
+        "type": "object",
+        "title": "DocumentAccessLog"
+      },
+      "DocumentAccessView": {
+        "properties": {
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/WhoHasAccess"
+            },
+            "type": "array",
+            "title": "People"
+          }
+        },
+        "type": "object",
+        "title": "DocumentAccessView"
+      },
+      "DocumentDecisions": {
+        "properties": {
+          "head_n": {
+            "type": "integer",
+            "title": "Head N"
+          },
+          "policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalPolicy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "policy_source": {
+            "type": "string",
+            "title": "Policy Source",
+            "default": ""
+          },
+          "state": {
+            "$ref": "#/components/schemas/DecisionState"
+          },
+          "versions": {
+            "items": {
+              "$ref": "#/components/schemas/VersionDecision"
+            },
+            "type": "array",
+            "title": "Versions"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/DecisionEntry"
+            },
+            "type": "array",
+            "title": "Entries"
+          },
+          "approvers": {
+            "items": {
+              "$ref": "#/components/schemas/NamedApprover"
+            },
+            "type": "array",
+            "title": "Approvers"
+          },
+          "yours": {
+            "$ref": "#/components/schemas/YourDecisions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "head_n",
+          "state"
+        ],
+        "title": "DocumentDecisions",
+        "description": "A document's decisions: its policy, each version's state, and the whole ledger."
+      },
       "DocumentPerson": {
         "properties": {
           "identity": {
@@ -4370,6 +6984,16 @@
           "is_app": {
             "type": "boolean",
             "title": "Is App",
+            "default": false
+          },
+          "is_group": {
+            "type": "boolean",
+            "title": "Is Group",
+            "default": false
+          },
+          "is_space": {
+            "type": "boolean",
+            "title": "Is Space",
             "default": false
           }
         },
@@ -4434,6 +7058,51 @@
         "type": "object",
         "title": "DocumentTree",
         "description": "The folders and the documents in one answer.\n\nBoth together because a tree drawn from two requests is a tree\nthat flickers: the folders arrive, render as empty, and the\ndocuments drop in a moment later."
+      },
+      "DocumentType": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/TypeDefinition-Output"
+          },
+          "updated_by": {
+            "type": "string",
+            "title": "Updated By",
+            "default": ""
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "project_id",
+          "version",
+          "definition"
+        ],
+        "title": "DocumentType",
+        "description": "A project's type, at its current definition."
       },
       "DraftFrame": {
         "description": "The live draft, sent once on joining.",
@@ -4509,6 +7178,82 @@
         "type": "object",
         "title": "DraftState",
         "description": "The edit in progress, as anybody who may read it sees it.\n\n``exists`` is separate from an empty ``content`` on purpose. No\ndraft and a draft somebody has deleted every word from are\ndifferent states: the first means nobody has started, the second\nmeans somebody decided the document should say nothing — and only\nthe second is a thing to publish."
+      },
+      "DueDecision": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "kind": {
+            "$ref": "#/components/schemas/DueKind"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
+          "approvers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Approvers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "slug",
+          "title",
+          "n",
+          "kind"
+        ],
+        "title": "DueDecision",
+        "description": "One head version that needs a decision, now or by a date."
+      },
+      "DueDecisions": {
+        "properties": {
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/DueDecision"
+            },
+            "type": "array",
+            "title": "Rows"
+          }
+        },
+        "type": "object",
+        "title": "DueDecisions",
+        "description": "What is due, the soonest expiry first, then what awaits a decision."
+      },
+      "DueKind": {
+        "type": "string",
+        "enum": [
+          "awaiting",
+          "expires",
+          "expired"
+        ],
+        "title": "DueKind",
+        "description": "Why a version is due."
       },
       "EdgeEvidence": {
         "properties": {
@@ -4590,6 +7335,263 @@
         ],
         "title": "EdgeReview",
         "description": "An advisory verdict on a proposed source, and the two versions it was formed on.\n\nOnly valid for that pair: either side moving makes it a statement\nabout text nobody is looking at, so whoever reads it compares."
+      },
+      "FieldDefinition-Input": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Label",
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Description",
+            "default": ""
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "date",
+              "boolean",
+              "choice",
+              "person",
+              "reference",
+              "link",
+              "list",
+              "table"
+            ],
+            "title": "Type"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required",
+            "default": false
+          },
+          "filterable": {
+            "type": "boolean",
+            "title": "Filterable",
+            "default": false
+          },
+          "default": {
+            "title": "Default"
+          },
+          "multiline": {
+            "type": "boolean",
+            "title": "Multiline",
+            "default": false
+          },
+          "scale": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Scale",
+            "default": 2
+          },
+          "with_time": {
+            "type": "boolean",
+            "title": "With Time",
+            "default": false
+          },
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Choices"
+          },
+          "multiple": {
+            "type": "boolean",
+            "title": "Multiple",
+            "default": false
+          },
+          "system": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "System",
+            "default": ""
+          },
+          "grants": {
+            "type": "string",
+            "enum": [
+              "",
+              "read",
+              "write"
+            ],
+            "title": "Grants",
+            "default": ""
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/FieldDefinition-Input"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Columns"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "type"
+        ],
+        "title": "FieldDefinition",
+        "description": "One field of a type."
+      },
+      "FieldDefinition-Output": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Label",
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Description",
+            "default": ""
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "text",
+              "number",
+              "date",
+              "boolean",
+              "choice",
+              "person",
+              "reference",
+              "link",
+              "list",
+              "table"
+            ],
+            "title": "Type"
+          },
+          "required": {
+            "type": "boolean",
+            "title": "Required",
+            "default": false
+          },
+          "filterable": {
+            "type": "boolean",
+            "title": "Filterable",
+            "default": false
+          },
+          "default": {
+            "title": "Default"
+          },
+          "multiline": {
+            "type": "boolean",
+            "title": "Multiline",
+            "default": false
+          },
+          "scale": {
+            "type": "integer",
+            "maximum": 10.0,
+            "minimum": 0.0,
+            "title": "Scale",
+            "default": 2
+          },
+          "with_time": {
+            "type": "boolean",
+            "title": "With Time",
+            "default": false
+          },
+          "choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Choices"
+          },
+          "multiple": {
+            "type": "boolean",
+            "title": "Multiple",
+            "default": false
+          },
+          "system": {
+            "type": "string",
+            "maxLength": 80,
+            "title": "System",
+            "default": ""
+          },
+          "grants": {
+            "type": "string",
+            "enum": [
+              "",
+              "read",
+              "write"
+            ],
+            "title": "Grants",
+            "default": ""
+          },
+          "columns": {
+            "items": {
+              "$ref": "#/components/schemas/FieldDefinition-Output"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Columns"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "type"
+        ],
+        "title": "FieldDefinition",
+        "description": "One field of a type."
+      },
+      "FieldValue": {
+        "properties": {
+          "field": {
+            "$ref": "#/components/schemas/FieldDefinition-Output"
+          },
+          "value": {
+            "title": "Value"
+          },
+          "missing": {
+            "type": "boolean",
+            "title": "Missing",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "field"
+        ],
+        "title": "FieldValue",
+        "description": "One field of a typed document, with its value."
       },
       "Folder": {
         "properties": {
@@ -4770,6 +7772,134 @@
         "title": "GraphCypherQuery",
         "description": "A read-only query, its parameters, and where it reads."
       },
+      "Group": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "default": ""
+          },
+          "members": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Members"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "project_id",
+          "name"
+        ],
+        "title": "Group",
+        "description": "A project's group and who is in it."
+      },
+      "GroupChange": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "subject": {
+            "type": "string",
+            "title": "Subject"
+          },
+          "by": {
+            "type": "string",
+            "title": "By"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "subject",
+          "by",
+          "at"
+        ],
+        "title": "GroupChange",
+        "description": "One change to a group."
+      },
+      "GroupHistory": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/GroupChange"
+            },
+            "type": "array",
+            "title": "Changes"
+          }
+        },
+        "type": "object",
+        "title": "GroupHistory"
+      },
+      "GroupList": {
+        "properties": {
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/Group"
+            },
+            "type": "array",
+            "title": "Groups"
+          }
+        },
+        "type": "object",
+        "title": "GroupList"
+      },
+      "GroupName": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Label",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "GroupName",
+        "description": "A group's name (lowercase, permanent in nothing but spelling) and label."
+      },
+      "GroupRefusal": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "GroupRefusal"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -4927,6 +8057,86 @@
         ],
         "title": "HoldView",
         "description": "A \"still editing\" hold, as the documents waiting on it show it."
+      },
+      "Impact": {
+        "properties": {
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/Below"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "hidden": {
+            "type": "integer",
+            "title": "Hidden",
+            "default": 0
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "Impact",
+        "description": "Everything that rests on a document, however far down."
+      },
+      "LedgerBreak": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "kind",
+          "detail"
+        ],
+        "title": "LedgerBreak",
+        "description": "The first entry of a ledger that does not hold."
+      },
+      "LedgerReport": {
+        "properties": {
+          "entries": {
+            "type": "integer",
+            "title": "Entries",
+            "default": 0
+          },
+          "head_seq": {
+            "type": "integer",
+            "title": "Head Seq",
+            "default": 0
+          },
+          "head_hash": {
+            "type": "string",
+            "title": "Head Hash",
+            "default": ""
+          },
+          "broken": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LedgerBreak"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "title": "LedgerReport",
+        "description": "One document's ledger, walked."
       },
       "Lineage": {
         "properties": {
@@ -5180,6 +8390,73 @@
         "title": "MetadataSchema",
         "description": "The metadata keys a project's documents carry, and each one's type: text, number, date, boolean or list."
       },
+      "Move": {
+        "properties": {
+          "to": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "To"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "to"
+        ],
+        "title": "Move",
+        "description": "Move a typed document to another of its type's states."
+      },
+      "MoveView": {
+        "properties": {
+          "to": {
+            "type": "string",
+            "title": "To"
+          },
+          "to_label": {
+            "type": "string",
+            "title": "To Label",
+            "default": ""
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "default": ""
+          },
+          "allowed": {
+            "type": "boolean",
+            "title": "Allowed"
+          },
+          "why": {
+            "type": "string",
+            "title": "Why",
+            "default": ""
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason",
+            "default": "optional"
+          },
+          "requires_approval": {
+            "type": "boolean",
+            "title": "Requires Approval",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "to",
+          "allowed"
+        ],
+        "title": "MoveView",
+        "description": "A transition out of the document's current state, and whether the reader may make it."
+      },
       "MovedSource": {
         "properties": {
           "edge_id": {
@@ -5278,6 +8555,35 @@
         "type": "object",
         "title": "Named",
         "description": "A document as a reader is shown it. Blank names for one they may not open."
+      },
+      "NamedApprover": {
+        "properties": {
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "identity": {
+            "type": "string",
+            "title": "Identity"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kind",
+          "id",
+          "identity",
+          "name"
+        ],
+        "title": "NamedApprover",
+        "description": "An approver with the name to show."
       },
       "OccupantView": {
         "description": "One person in a document, as every other person sees them.\n\nBoth a wire frame and a **stored** record: `DocumentRooms` keeps\none of these per tab as JSON in a Redis hash, reads them back to\nbuild the roster, and forwards them unchanged. So this crosses a\nprocess boundary twice and was a dict literal at both ends.\n\nEvery field is defaulted, deliberately. A rolling deploy can have\na worker reading entries another worker wrote, and dropping a\ncolleague from the roster because one field was missing is worse\nthan showing them with an empty name. `at` is absent on purpose:\nit is how the room ages entries out, not anything a reader needs.",
@@ -5596,6 +8902,17 @@
             },
             "type": "array",
             "title": "Documents"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next"
           }
         },
         "type": "object",
@@ -5852,6 +9169,114 @@
         ],
         "title": "ProjectTaken",
         "description": "A 409 body: the name is in use, and this is the project that has it."
+      },
+      "Readiness": {
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/ReadinessState"
+          },
+          "decision": {
+            "$ref": "#/components/schemas/DecisionState"
+          },
+          "head_n": {
+            "type": "integer",
+            "title": "Head N"
+          },
+          "causes": {
+            "items": {
+              "$ref": "#/components/schemas/Upstream"
+            },
+            "type": "array",
+            "title": "Causes"
+          },
+          "blocked_by": {
+            "items": {
+              "$ref": "#/components/schemas/Upstream"
+            },
+            "type": "array",
+            "title": "Blocked By"
+          },
+          "requires_unapproved": {
+            "items": {
+              "$ref": "#/components/schemas/Upstream"
+            },
+            "type": "array",
+            "title": "Requires Unapproved"
+          },
+          "built_on_pending": {
+            "items": {
+              "$ref": "#/components/schemas/Upstream"
+            },
+            "type": "array",
+            "title": "Built On Pending"
+          },
+          "required_by": {
+            "type": "integer",
+            "title": "Required By",
+            "default": 0
+          },
+          "hidden": {
+            "type": "integer",
+            "title": "Hidden",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "state",
+          "decision",
+          "head_n"
+        ],
+        "title": "Readiness",
+        "description": "A document's readiness, and why."
+      },
+      "ReadinessState": {
+        "type": "string",
+        "enum": [
+          "rejected",
+          "halted",
+          "blocked",
+          "pending",
+          "stale",
+          "ready"
+        ],
+        "title": "ReadinessState",
+        "description": "Whether a document is ready to act on, worst first."
+      },
+      "Reasons": {
+        "properties": {
+          "approve": {
+            "type": "string",
+            "enum": [
+              "optional",
+              "required"
+            ],
+            "title": "Approve",
+            "default": "optional"
+          },
+          "reject": {
+            "type": "string",
+            "enum": [
+              "optional",
+              "required"
+            ],
+            "title": "Reject",
+            "default": "required"
+          },
+          "withdraw": {
+            "type": "string",
+            "enum": [
+              "optional",
+              "required"
+            ],
+            "title": "Withdraw",
+            "default": "required"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Reasons",
+        "description": "Whether each kind of decision must give a reason."
       },
       "RelationDecision": {
         "properties": {
@@ -6157,6 +9582,16 @@
             "type": "string",
             "maxLength": 500,
             "title": "Description",
+            "default": ""
+          },
+          "carries_access": {
+            "type": "string",
+            "enum": [
+              "",
+              "read",
+              "write"
+            ],
+            "title": "Carries Access",
             "default": ""
           }
         },
@@ -6470,6 +9905,28 @@
             "maxLength": 64,
             "minLength": 1,
             "title": "Project Id"
+          },
+          "approval_policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApprovalPolicy"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
           }
         },
         "additionalProperties": false,
@@ -6871,6 +10328,73 @@
         "title": "StaleTree",
         "description": "What one document's out-of-date tree looks like, from that document."
       },
+      "StateDefinition": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Label",
+            "default": ""
+          },
+          "initial": {
+            "type": "boolean",
+            "title": "Initial",
+            "default": false
+          },
+          "final": {
+            "type": "boolean",
+            "title": "Final",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "StateDefinition",
+        "description": "One state a document of the type can be in."
+      },
+      "StateView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "title": "Label",
+            "default": ""
+          },
+          "final": {
+            "type": "boolean",
+            "title": "Final",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "StateView",
+        "description": "Where a typed document stands among its type's states."
+      },
       "TransferOwner": {
         "properties": {
           "user_id": {
@@ -6885,6 +10409,304 @@
         ],
         "title": "TransferOwner",
         "description": "Who the document should belong to next."
+      },
+      "TransitionDefinition": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Id"
+          },
+          "from_state": {
+            "type": "string",
+            "title": "From State"
+          },
+          "to_state": {
+            "type": "string",
+            "title": "To State"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Label",
+            "default": ""
+          },
+          "by": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "By"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "optional",
+              "required"
+            ],
+            "title": "Reason",
+            "default": "optional"
+          },
+          "requires_approval": {
+            "type": "boolean",
+            "title": "Requires Approval",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "from_state",
+          "to_state"
+        ],
+        "title": "TransitionDefinition",
+        "description": "A move from one state to another: who may make it, and what it needs."
+      },
+      "TypeChange": {
+        "properties": {
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/TypeDefinition-Output"
+          },
+          "changed_by": {
+            "type": "string",
+            "title": "Changed By"
+          },
+          "changed_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Changed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "version",
+          "definition",
+          "changed_by",
+          "changed_at"
+        ],
+        "title": "TypeChange",
+        "description": "One definition of a type, kept: who changed it to this, and when."
+      },
+      "TypeDefinition-Input": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Label",
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Description",
+            "default": ""
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldDefinition-Input"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Fields"
+          },
+          "states": {
+            "items": {
+              "$ref": "#/components/schemas/StateDefinition"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "States"
+          },
+          "transitions": {
+            "items": {
+              "$ref": "#/components/schemas/TransitionDefinition"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Transitions"
+          },
+          "access": {
+            "items": {
+              "$ref": "#/components/schemas/AccessRule-Input"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Access"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "TypeDefinition",
+        "description": "What a type is: its name, its fields, and the states its documents move through."
+      },
+      "TypeDefinition-Output": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Label",
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Description",
+            "default": ""
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldDefinition-Output"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Fields"
+          },
+          "states": {
+            "items": {
+              "$ref": "#/components/schemas/StateDefinition"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "States"
+          },
+          "transitions": {
+            "items": {
+              "$ref": "#/components/schemas/TransitionDefinition"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Transitions"
+          },
+          "access": {
+            "items": {
+              "$ref": "#/components/schemas/AccessRule-Output"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Access"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "TypeDefinition",
+        "description": "What a type is: its name, its fields, and the states its documents move through."
+      },
+      "TypeHistory": {
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/TypeChange"
+            },
+            "type": "array",
+            "title": "Changes"
+          }
+        },
+        "type": "object",
+        "title": "TypeHistory"
+      },
+      "TypeList": {
+        "properties": {
+          "types": {
+            "items": {
+              "$ref": "#/components/schemas/DocumentType"
+            },
+            "type": "array",
+            "title": "Types"
+          }
+        },
+        "type": "object",
+        "title": "TypeList"
+      },
+      "TypeRefusal": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "blocked": {
+            "items": {
+              "$ref": "#/components/schemas/Blocked"
+            },
+            "type": "array",
+            "title": "Blocked"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail"
+        ],
+        "title": "TypeRefusal"
+      },
+      "TypedFields": {
+        "properties": {
+          "type": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DocumentType"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/FieldValue"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Missing"
+          },
+          "state": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/StateView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/MoveView"
+            },
+            "type": "array",
+            "title": "Moves"
+          }
+        },
+        "type": "object",
+        "title": "TypedFields",
+        "description": "A document's type and its fields' values, at its head; `type` is None for a note."
       },
       "UnverifiedAncestor": {
         "properties": {
@@ -6993,6 +10815,111 @@
         "title": "UpdateFrame",
         "type": "object"
       },
+      "Upstream": {
+        "properties": {
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id",
+            "default": ""
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "visible": {
+            "type": "boolean",
+            "title": "Visible",
+            "default": true
+          },
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "state": {
+            "$ref": "#/components/schemas/DecisionState"
+          },
+          "via": {
+            "type": "string",
+            "title": "Via"
+          },
+          "path": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ],
+              "type": "array",
+              "maxItems": 2,
+              "minItems": 2
+            },
+            "type": "array",
+            "title": "Path"
+          },
+          "depth": {
+            "type": "integer",
+            "title": "Depth",
+            "default": 0
+          },
+          "through_doc_id": {
+            "type": "string",
+            "title": "Through Doc Id",
+            "default": ""
+          },
+          "through_title": {
+            "type": "string",
+            "title": "Through Title",
+            "default": ""
+          },
+          "through_visible": {
+            "type": "boolean",
+            "title": "Through Visible",
+            "default": true
+          },
+          "gating": {
+            "type": "boolean",
+            "title": "Gating"
+          },
+          "moved": {
+            "type": "boolean",
+            "title": "Moved",
+            "default": false
+          },
+          "superseded": {
+            "type": "boolean",
+            "title": "Superseded",
+            "default": false
+          },
+          "behind_moved": {
+            "type": "boolean",
+            "title": "Behind Moved",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "document_id",
+          "n",
+          "state",
+          "via",
+          "gating"
+        ],
+        "title": "Upstream",
+        "description": "One version above the document, how it is reached, and its state."
+      },
       "ValidationError": {
         "properties": {
           "loc": {
@@ -7032,6 +10959,55 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VersionDecision": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "state": {
+            "$ref": "#/components/schemas/DecisionState"
+          },
+          "approved_by": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Approved By"
+          },
+          "withdrawn_by": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Withdrawn By"
+          },
+          "rejected_by": {
+            "type": "string",
+            "title": "Rejected By",
+            "default": ""
+          },
+          "valid_until": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid Until"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "state"
+        ],
+        "title": "VersionDecision",
+        "description": "One version's decision state, and who stands behind it."
       },
       "VersionList": {
         "properties": {
@@ -7104,6 +11080,58 @@
         ],
         "title": "VersionRow"
       },
+      "WhoHasAccess": {
+        "properties": {
+          "identity": {
+            "type": "string",
+            "title": "Identity"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "can": {
+            "type": "string",
+            "title": "Can"
+          },
+          "why": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Why"
+          }
+        },
+        "type": "object",
+        "required": [
+          "identity",
+          "name",
+          "can"
+        ],
+        "title": "WhoHasAccess"
+      },
+      "Within": {
+        "properties": {
+          "relation": {
+            "type": "string",
+            "title": "Relation"
+          },
+          "document": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Document"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "relation",
+          "document"
+        ],
+        "title": "Within",
+        "description": "True of a document that relates by `relation` to `document`, directly or through others."
+      },
       "WriterGrant": {
         "properties": {
           "writers": {
@@ -7118,6 +11146,43 @@
         "additionalProperties": false,
         "type": "object",
         "title": "WriterGrant"
+      },
+      "YourDecisions": {
+        "properties": {
+          "approver": {
+            "type": "boolean",
+            "title": "Approver",
+            "default": false
+          },
+          "wrote_head": {
+            "type": "boolean",
+            "title": "Wrote Head",
+            "default": false
+          },
+          "may_approve": {
+            "type": "boolean",
+            "title": "May Approve",
+            "default": false
+          },
+          "may_reject": {
+            "type": "boolean",
+            "title": "May Reject",
+            "default": false
+          },
+          "may_withdraw": {
+            "type": "boolean",
+            "title": "May Withdraw",
+            "default": false
+          },
+          "may_set_policy": {
+            "type": "boolean",
+            "title": "May Set Policy",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "YourDecisions",
+        "description": "What the reader may do on the head version, so a page offers only that."
       }
     },
     "securitySchemes": {
