@@ -127,7 +127,7 @@ for row in answer.rows:
 ## Consistency
 
 A write is **strong** unless asked otherwise: it is in DocChain's graph, and so decides every read, before its answer
-comes back. A bulk load can be **eventual**: the data is committed at once and the graph follows a moment later.
+comes back. A load can be **eventual**: the data is committed at once and the graph follows a moment later.
 
 ```python
 dc = DocChain.as_app(app, url)                     # strong: the default
@@ -140,6 +140,26 @@ found = await dc.project_documents(project)        # waits until the load is in 
 An eventual write's answer names its change (`dc.last_change`); the client's reads wait for the newest one it was
 given, so it reads its own writes, and come back a few times while the graph catches up. `DocChain(..., consistency=
 'eventual')` makes every write eventual; `reads_wait=False` lets reads go without waiting.
+
+## Bulk
+
+Up to 1,000 documents in one request, and one change: each item is checked and recorded exactly as it would be on its
+own, the graph is written once for them all, and an item refused refuses the request (named by its place,
+`Item 2 (pricing): …`) with nothing of it kept.
+
+```python
+from igni_artifacts_client.models import BulkDocuments, BulkVersions
+
+done = await dc.bulk_documents(project, BulkDocuments.model_validate({'documents': [
+    {'doc_id': 'pricing', 'title': 'Pricing', 'content': '# Pricing\n…', 'writers': ['cy@acme.test']},
+    {'doc_id': 'roadmap', 'title': 'Roadmap', 'type': 'Plan', 'content': '…', 'metadata': {'quarter': 'Q1'}},
+]}))
+await dc.bulk_versions(BulkVersions.model_validate({'versions': [
+    {'slug': d.slug, 'base_n': d.n, 'content': 'Next.'} for d in done.documents
+]}))
+```
+
+`dc.bulk_access` adds readers and sets writers, `dc.bulk_delete` deletes; both their owner's only, as one by one.
 
 ## When the service says no
 

@@ -19,6 +19,14 @@ from igni_artifacts_client.models import (
     AskForAccess,
     BindFolder,
     BlockedBy,
+    BulkAccess,
+    BulkAccessDone,
+    BulkDelete,
+    BulkDeleted,
+    BulkDocuments,
+    BulkDocumentsDone,
+    BulkVersions,
+    BulkVersionsDone,
     ChainReport,
     ChangeType,
     Colleagues,
@@ -581,6 +589,42 @@ class DocChainApi:
             '/v1/docchain/projects/folders',
             body=body,
             answer=FolderProject,
+        )
+
+    async def bulk_access(self, body: BulkAccess) -> BulkAccessDone:
+        """Up to 1,000 documents, as one change."""
+        return await self._call(
+            'PUT',
+            '/v1/docchain/bulk/access',
+            body=body,
+            answer=BulkAccessDone,
+        )
+
+    async def bulk_delete(self, body: BulkDelete) -> BulkDeleted:
+        """Up to 1,000 of the caller's documents, as one change."""
+        return await self._call(
+            'POST',
+            '/v1/docchain/bulk/delete',
+            body=body,
+            answer=BulkDeleted,
+        )
+
+    async def bulk_documents(self, project_id: str, body: BulkDocuments) -> BulkDocumentsDone:
+        """Up to 1,000 documents into one project, as one change."""
+        return await self._call(
+            'POST',
+            f'/v1/docchain/projects/{_segment(project_id)}/bulk/documents',
+            body=body,
+            answer=BulkDocumentsDone,
+        )
+
+    async def bulk_versions(self, body: BulkVersions) -> BulkVersionsDone:
+        """Up to 1,000 versions, as one change: each as a single write would be, against its own `base_n`."""
+        return await self._call(
+            'POST',
+            '/v1/docchain/bulk/versions',
+            body=body,
+            answer=BulkVersionsDone,
         )
 
     async def change_type(self, type_id: str, body: ChangeType) -> DocumentType:

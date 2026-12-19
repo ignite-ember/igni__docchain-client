@@ -197,6 +197,117 @@ class BlockedBy(BaseModel):
     hidden: int = Field(default=0)
 
 
+class BulkAccess(BaseModel):
+    """BulkAccess"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    documents: list[BulkDocumentAccess]
+
+
+class BulkAccessDone(BaseModel):
+    """BulkAccessDone"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    slugs: list[str]
+
+
+class BulkDelete(BaseModel):
+    """BulkDelete"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    slugs: list[str]
+
+
+class BulkDeleted(BaseModel):
+    """BulkDeleted"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    slugs: list[str]
+
+
+class BulkDocument(BaseModel):
+    """One document to publish, and what its first version says, if anything."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    doc_id: str
+    title: str
+    kind: str = Field(default='note')
+    html: str = Field(default='<p></p>')
+    visibility: str = Field(default='private')
+    audience: list[str] = Field(default_factory=list)
+    writers: list[str] | None = Field(default=None)
+    type: str | None = Field(default=None)
+    content: str | None = Field(default=None)
+    metadata: dict[str, Any] | None = Field(default=None)
+    relations: list[RelationDeclaration] | None = Field(default=None)
+
+
+class BulkDocumentAccess(BaseModel):
+    """One document's readers to add and writers to set."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    slug: str
+    readers: list[str] = Field(default_factory=list)
+    writers: list[str] | None = Field(default=None)
+
+
+class BulkDocumentDone(BaseModel):
+    """BulkDocumentDone"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    doc_id: str
+    slug: str
+    n: int = Field(default=0)
+
+
+class BulkDocuments(BaseModel):
+    """BulkDocuments"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    documents: list[BulkDocument]
+
+
+class BulkDocumentsDone(BaseModel):
+    """BulkDocumentsDone"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    documents: list[BulkDocumentDone]
+
+
+class BulkVersion(BaseModel):
+    """The next version of one document."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    slug: str
+    base_n: int
+    content: str
+    metadata: dict[str, Any] | None = Field(default=None)
+    relations: list[RelationDeclaration] | None = Field(default=None)
+
+
+class BulkVersionDone(BaseModel):
+    """BulkVersionDone"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    slug: str
+    n: int
+    head_n: int
+
+
+class BulkVersions(BaseModel):
+    """BulkVersions"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    versions: list[BulkVersion]
+
+
+class BulkVersionsDone(BaseModel):
+    """BulkVersionsDone"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    versions: list[BulkVersionDone]
+
+
 class ChainBreak(BaseModel):
     """The first place a chain does not hold, and what is wrong there."""
 
@@ -1658,6 +1769,19 @@ Below.model_rebuild()
 BindFolder.model_rebuild()
 Blocked.model_rebuild()
 BlockedBy.model_rebuild()
+BulkAccess.model_rebuild()
+BulkAccessDone.model_rebuild()
+BulkDelete.model_rebuild()
+BulkDeleted.model_rebuild()
+BulkDocument.model_rebuild()
+BulkDocumentAccess.model_rebuild()
+BulkDocumentDone.model_rebuild()
+BulkDocuments.model_rebuild()
+BulkDocumentsDone.model_rebuild()
+BulkVersion.model_rebuild()
+BulkVersionDone.model_rebuild()
+BulkVersions.model_rebuild()
+BulkVersionsDone.model_rebuild()
 ChainBreak.model_rebuild()
 ChainReport.model_rebuild()
 ChangeType.model_rebuild()

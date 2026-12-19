@@ -13,6 +13,14 @@ import type {
   AskForAccess,
   BindFolder,
   BlockedBy,
+  BulkAccess,
+  BulkAccessDone,
+  BulkDelete,
+  BulkDeleted,
+  BulkDocuments,
+  BulkDocumentsDone,
+  BulkVersions,
+  BulkVersionsDone,
   ChainReport,
   ChangeType,
   Colleagues,
@@ -367,6 +375,26 @@ export class DocChainApi {
   /** Join this folder to a project */
   bindFolder(body: BindFolder): Promise<FolderProject> {
     return this.call<FolderProject>("PUT", `/v1/docchain/projects/folders`, { body });
+  }
+
+  /** Up to 1,000 documents, as one change. */
+  bulkAccess(body: BulkAccess): Promise<BulkAccessDone> {
+    return this.call<BulkAccessDone>("PUT", `/v1/docchain/bulk/access`, { body });
+  }
+
+  /** Up to 1,000 of the caller's documents, as one change. */
+  bulkDelete(body: BulkDelete): Promise<BulkDeleted> {
+    return this.call<BulkDeleted>("POST", `/v1/docchain/bulk/delete`, { body });
+  }
+
+  /** Up to 1,000 documents into one project, as one change. */
+  bulkDocuments(projectId: string, body: BulkDocuments): Promise<BulkDocumentsDone> {
+    return this.call<BulkDocumentsDone>("POST", `/v1/docchain/projects/${encodeURIComponent(String(projectId))}/bulk/documents`, { body });
+  }
+
+  /** Up to 1,000 versions, as one change: each as a single write would be, against its own `base_n`. */
+  bulkVersions(body: BulkVersions): Promise<BulkVersionsDone> {
+    return this.call<BulkVersionsDone>("POST", `/v1/docchain/bulk/versions`, { body });
   }
 
   /** Add, rename, change or remove fields. */
