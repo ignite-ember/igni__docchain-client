@@ -6,16 +6,21 @@ GENERATED from openapi.json by tools/codegen.py; do not edit.
 from __future__ import annotations
 
 from collections.abc import Awaitable, Callable
+from datetime import datetime
 from typing import Any
 from urllib.parse import quote
 
 from igni_artifacts_client.models import (
     AccessAsks,
+    AddMember,
     AppendAccepted,
     AppendVersion,
+    ApprovalPolicy,
     AskForAccess,
     BindFolder,
+    BlockedBy,
     ChainReport,
+    ChangeType,
     Colleagues,
     CommentList,
     CommentRow,
@@ -23,10 +28,16 @@ from igni_artifacts_client.models import (
     CreateProject,
     CypherAnswer,
     DecideEdge,
+    DecisionReason,
+    DocumentAccessLog,
+    DocumentAccessView,
+    DocumentDecisions,
     DocumentRoster,
     DocumentTree,
+    DocumentType,
     DraftPublished,
     DraftState,
+    DueDecisions,
     EdgeEvidence,
     EdgeReview,
     Folder,
@@ -34,14 +45,20 @@ from igni_artifacts_client.models import (
     FolderRow,
     GrantView,
     GraphCypherQuery,
+    Group,
+    GroupHistory,
+    GroupList,
+    GroupName,
     HoldHistory,
     HoldReleased,
     HoldView,
+    Impact,
     Lineage,
     LineageEdge,
     LockedDocument,
     MentionOptions,
     MetadataSchema,
+    Move,
     OrganisationApps,
     OwnerTransferred,
     Passages,
@@ -55,6 +72,7 @@ from igni_artifacts_client.models import (
     ProjectRelations,
     ProjectRow,
     ProjectStatus,
+    Readiness,
     RelationDecision,
     RelationEdges,
     RelationRow,
@@ -70,6 +88,10 @@ from igni_artifacts_client.models import (
     StaleQueue,
     StaleTree,
     TransferOwner,
+    TypeDefinitionInput,
+    TypedFields,
+    TypeHistory,
+    TypeList,
     UpdateFolder,
     VersionList,
     VersionRow,
@@ -88,6 +110,14 @@ class ChainApi:
     def __init__(self, call: Callable[..., Awaitable[Any]]) -> None:
         self._call = call
 
+    async def access_log(self, slug: str) -> DocumentAccessLog:
+        """Who gained or lost access through a rule, a field or a relation, newest first."""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/shared/{_segment(slug)}/access-log',
+            answer=DocumentAccessLog,
+        )
+
     async def append(self, slug: str, body: AppendVersion) -> AppendAccepted:
         """Append a version to a co-authored document"""
         return await self._call(
@@ -97,6 +127,31 @@ class ChainApi:
             answer=AppendAccepted,
         )
 
+    async def approve(self, slug: str, n: int, body: DecisionReason) -> DocumentDecisions:
+        """Approve one version"""
+        return await self._call(
+            'POST',
+            f'/v1/docchain/shared/{_segment(slug)}/versions/{_segment(n)}/approve',
+            body=body,
+            answer=DocumentDecisions,
+        )
+
+    async def blocked_by(self, slug: str) -> BlockedBy:
+        """Every pending, rejected, withdrawn or expired version above this document"""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/shared/{_segment(slug)}/blocked-by',
+            answer=BlockedBy,
+        )
+
+    async def clear_approval_policy(self, slug: str) -> DocumentDecisions:
+        """This document needs no approval from its next undecided version on"""
+        return await self._call(
+            'DELETE',
+            f'/v1/docchain/shared/{_segment(slug)}/approval-policy',
+            answer=DocumentDecisions,
+        )
+
     async def decide_source(self, edge_id: str, body: DecideEdge) -> LineageEdge:
         """A person saying yes or no to what the agent proposed."""
         return await self._call(
@@ -104,6 +159,14 @@ class ChainApi:
             f'/v1/docchain/shared/edges/{_segment(edge_id)}/decide',
             body=body,
             answer=LineageEdge,
+        )
+
+    async def decisions(self, slug: str) -> DocumentDecisions:
+        """A document's approval policy, each version's decision state, and every decision"""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/shared/{_segment(slug)}/decisions',
+            answer=DocumentDecisions,
         )
 
     async def delete(self, slug: str) -> None:
@@ -124,6 +187,14 @@ class ChainApi:
             kind='none',
         )
 
+    async def fields(self, slug: str) -> TypedFields:
+        """Chain Fields"""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/shared/{_segment(slug)}/fields',
+            answer=TypedFields,
+        )
+
     async def hold(self, slug: str, body: PlaceHold) -> HoldView:
         """Still editing: hold what is built on this document"""
         return await self._call(
@@ -139,6 +210,14 @@ class ChainApi:
             'GET',
             f'/v1/docchain/shared/{_segment(slug)}/hold/history',
             answer=HoldHistory,
+        )
+
+    async def impact(self, slug: str) -> Impact:
+        """Everything that requires this document or was built on it, however far down, with its state"""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/shared/{_segment(slug)}/impact',
+            answer=Impact,
         )
 
     async def keep_source_review(self, edge_id: str, body: EdgeReview) -> EdgeReview:
@@ -157,6 +236,15 @@ class ChainApi:
             f'/v1/docchain/shared/{_segment(slug)}/lineage',
             params={'n': n},
             answer=Lineage,
+        )
+
+    async def move(self, slug: str, body: Move) -> TypedFields:
+        """Along one of its type's transitions, by whoever it names; recorded in the document's ledger."""
+        return await self._call(
+            'POST',
+            f'/v1/docchain/shared/{_segment(slug)}/transitions',
+            body=body,
+            answer=TypedFields,
         )
 
     async def page(self, slug: str) -> str:
@@ -201,6 +289,23 @@ class ChainApi:
             answer=DraftState,
         )
 
+    async def readiness(self, slug: str) -> Readiness:
+        """Whether this document is ready to act on, and why not"""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/shared/{_segment(slug)}/readiness',
+            answer=Readiness,
+        )
+
+    async def reject(self, slug: str, n: int, body: DecisionReason) -> DocumentDecisions:
+        """Reject one version: final for that version"""
+        return await self._call(
+            'POST',
+            f'/v1/docchain/shared/{_segment(slug)}/versions/{_segment(n)}/reject',
+            body=body,
+            answer=DocumentDecisions,
+        )
+
     async def release(self, slug: str) -> HoldReleased:
         """Done editing: offer resolution of what is built on this document"""
         return await self._call(
@@ -229,6 +334,15 @@ class ChainApi:
             body=body,
             answer=None,
             kind='none',
+        )
+
+    async def set_approval_policy(self, slug: str, body: ApprovalPolicy) -> DocumentDecisions:
+        """Set who approves this document, and how many must agree"""
+        return await self._call(
+            'PUT',
+            f'/v1/docchain/shared/{_segment(slug)}/approval-policy',
+            body=body,
+            answer=DocumentDecisions,
         )
 
     async def set_writers(self, slug: str, body: WriterGrant) -> WriterGrant:
@@ -306,6 +420,23 @@ class ChainApi:
             'GET',
             f'/v1/docchain/shared/{_segment(slug)}/versions/{_segment(n)}',
             answer=VersionRow,
+        )
+
+    async def who_has_access(self, slug: str) -> DocumentAccessView:
+        """Everyone with access to the document by name, group, role, field, rule or relation, and why."""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/shared/{_segment(slug)}/who-has-access',
+            answer=DocumentAccessView,
+        )
+
+    async def withdraw(self, slug: str, n: int, body: DecisionReason) -> DocumentDecisions:
+        """Withdraw your approval of one version; it is withdrawn when withdrawals meet the rule"""
+        return await self._call(
+            'POST',
+            f'/v1/docchain/shared/{_segment(slug)}/versions/{_segment(n)}/withdraw',
+            body=body,
+            answer=DocumentDecisions,
         )
 
 
@@ -425,6 +556,15 @@ class DocChainApi:
     ) -> Any:
         raise NotImplementedError
 
+    async def add_group_member(self, group_id: str, body: AddMember) -> Group:
+        """Add Group Member"""
+        return await self._call(
+            'POST',
+            f'/v1/docchain/groups/{_segment(group_id)}/members',
+            body=body,
+            answer=Group,
+        )
+
     async def ask_for_access(self, slug: str, body: AskForAccess) -> LockedDocument:
         """Ask to be let into a document — for yourself or a colleague."""
         return await self._call(
@@ -441,6 +581,15 @@ class DocChainApi:
             '/v1/docchain/projects/folders',
             body=body,
             answer=FolderProject,
+        )
+
+    async def change_type(self, type_id: str, body: ChangeType) -> DocumentType:
+        """Add, rename, change or remove fields."""
+        return await self._call(
+            'PUT',
+            f'/v1/docchain/types/{_segment(type_id)}',
+            body=body,
+            answer=DocumentType,
         )
 
     async def colleagues(self, *, q: str = '') -> Colleagues:
@@ -462,6 +611,15 @@ class DocChainApi:
             answer=FolderRow,
         )
 
+    async def create_group(self, project_id: str, body: GroupName) -> Group:
+        """Create Group"""
+        return await self._call(
+            'POST',
+            f'/v1/docchain/projects/{_segment(project_id)}/groups',
+            body=body,
+            answer=Group,
+        )
+
     async def create_project(self, body: CreateProject) -> ProjectRow:
         """409 with the existing project when the name is taken, case aside: the caller offers to join it."""
         return await self._call(
@@ -471,11 +629,53 @@ class DocChainApi:
             answer=ProjectRow,
         )
 
+    async def create_type(self, project_id: str, body: TypeDefinitionInput) -> DocumentType:
+        """Create Type"""
+        return await self._call(
+            'POST',
+            f'/v1/docchain/projects/{_segment(project_id)}/types',
+            body=body,
+            answer=DocumentType,
+        )
+
+    async def decisions_due(
+        self,
+        *,
+        before: datetime | None = None,
+        project_id: str = '',
+        approver: str = '',
+    ) -> DueDecisions:
+        """What awaits a decision, and approvals that expire, across the documents you may open"""
+        return await self._call(
+            'GET',
+            '/v1/docchain/decisions/due',
+            params={'before': before, 'project_id': project_id, 'approver': approver},
+            answer=DueDecisions,
+        )
+
     async def delete_folder(self, folder_id: str) -> None:
         """Remove a folder."""
         return await self._call(
             'DELETE',
             f'/v1/docchain/shared/folders/{_segment(folder_id)}',
+            answer=None,
+            kind='none',
+        )
+
+    async def delete_group(self, group_id: str) -> None:
+        """Refused while a document of the project or one of its types still names it."""
+        return await self._call(
+            'DELETE',
+            f'/v1/docchain/groups/{_segment(group_id)}',
+            answer=None,
+            kind='none',
+        )
+
+    async def delete_type(self, type_id: str) -> None:
+        """Delete Type"""
+        return await self._call(
+            'DELETE',
+            f'/v1/docchain/types/{_segment(type_id)}',
             answer=None,
             kind='none',
         )
@@ -507,6 +707,14 @@ class DocChainApi:
             kind='none',
         )
 
+    async def group_history(self, group_id: str) -> GroupHistory:
+        """Group History"""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/groups/{_segment(group_id)}/history',
+            answer=GroupHistory,
+        )
+
     async def list_comments(self, slug: str, *, include_resolved: bool = True) -> CommentList:
         """Read the comments on a shared document"""
         return await self._call(
@@ -523,6 +731,22 @@ class DocChainApi:
             '/v1/docchain/shared',
             params={'offset': offset, 'limit': limit},
             answer=SharedDocumentList,
+        )
+
+    async def list_groups(self, project_id: str) -> GroupList:
+        """List Groups"""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/projects/{_segment(project_id)}/groups',
+            answer=GroupList,
+        )
+
+    async def list_types(self, project_id: str) -> TypeList:
+        """List Types"""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/projects/{_segment(project_id)}/types',
+            answer=TypeList,
         )
 
     async def locked_document(self, slug: str) -> LockedDocument:
@@ -576,12 +800,14 @@ class DocChainApi:
         name: str = '',
         ref: str = '',
         meta: list[str] | None = None,
+        limit: int = 1000,
+        after: str = '',
     ) -> ProjectDocuments:
-        """By title."""
+        """By title, a page at a time: follow `next` until it is empty."""
         return await self._call(
             'GET',
             f'/v1/docchain/projects/{_segment(project_id)}/documents',
-            params={'name': name, 'ref': ref, 'meta': meta},
+            params={'name': name, 'ref': ref, 'meta': meta, 'limit': limit, 'after': after},
             answer=ProjectDocuments,
         )
 
@@ -593,12 +819,45 @@ class DocChainApi:
             answer=ProjectStatus,
         )
 
+    async def read_group(self, group_id: str) -> Group:
+        """Read Group"""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/groups/{_segment(group_id)}',
+            answer=Group,
+        )
+
     async def read_project(self, project_id: str) -> ProjectRow:
         """One project"""
         return await self._call(
             'GET',
             f'/v1/docchain/projects/{_segment(project_id)}',
             answer=ProjectRow,
+        )
+
+    async def read_type(self, type_id: str) -> DocumentType:
+        """Read Type"""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/types/{_segment(type_id)}',
+            answer=DocumentType,
+        )
+
+    async def remove_group_member(self, group_id: str, member: str) -> Group:
+        """They lose what the group gave them at once: groups are read on every request."""
+        return await self._call(
+            'DELETE',
+            f'/v1/docchain/groups/{_segment(group_id)}/members/{_segment(member)}',
+            answer=Group,
+        )
+
+    async def rename_group(self, group_id: str, body: GroupName) -> Group:
+        """Rename Group"""
+        return await self._call(
+            'PUT',
+            f'/v1/docchain/groups/{_segment(group_id)}',
+            body=body,
+            answer=Group,
         )
 
     async def reply_to_comment(self, comment_id: str, body: PostReply) -> CommentRow:
@@ -665,6 +924,14 @@ class DocChainApi:
             '/v1/docchain/shared/tree',
             params={'include_archived': include_archived, 'project_id': project_id},
             answer=DocumentTree,
+        )
+
+    async def type_history(self, type_id: str) -> TypeHistory:
+        """Type History"""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/types/{_segment(type_id)}/history',
+            answer=TypeHistory,
         )
 
     async def unbind_folder(self, *, machine_id: str, path: str) -> None:

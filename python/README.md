@@ -124,6 +124,23 @@ for row in answer.rows:
 - **Refused:** writes, procedure calls, `LOAD CSV`, more than one statement, and a parameter the query uses but you did
   not pass. Each is `Invalid` with the reason.
 
+## Consistency
+
+A write is **strong** unless asked otherwise: it is in DocChain's graph, and so decides every read, before its answer
+comes back. A bulk load can be **eventual**: the data is committed at once and the graph follows a moment later.
+
+```python
+dc = DocChain.as_app(app, url)                     # strong: the default
+bulk = dc.with_consistency('eventual')             # the same client, its writes eventual
+for page in pages:
+    await bulk.chain.start(page)
+found = await dc.project_documents(project)        # waits until the load is in the graph
+```
+
+An eventual write's answer names its change (`dc.last_change`); the client's reads wait for the newest one it was
+given, so it reads its own writes, and come back a few times while the graph catches up. `DocChain(..., consistency=
+'eventual')` makes every write eventual; `reads_wait=False` lets reads go without waiting.
+
 ## When the service says no
 
 Each refusal is a `DocChainError` with the service's `status` and `detail`:

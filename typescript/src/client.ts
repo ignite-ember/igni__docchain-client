@@ -5,29 +5,79 @@
  *     const found = await dc.graph.search({ q: "rollback", project_id: project });
  *     const rows = await dc.graph.cypher({ cypher: "MATCH (d:Document) WHERE d.name = $name RETURN d", parameters: { name: "Runbook" } });
  *
+ * Writes are strong unless asked otherwise: in the graph before their answer. A bulk load can be eventual,
+ * and the client's reads still see its own writes (they wait for the newest change it was given):
+ *
+ *     const bulk = dc.withConsistency("eventual");
+ *     for (const page of pages) await bulk.chain.start(page);
+ *     const found = await dc.projectDocuments(project); // waits until the load is in the graph
+ *
  * The calls are generated from the service's own description (`api.ts`).
  * This adds where the token comes from, the one retry after a refused
- * token, the errors and the comment stream.
+ * token, the errors, consistency and the comment stream.
  */
 
 import { DocChainApi } from "./api.js";
 import { errorFor } from "./errors.js";
 import { exchanged, InsideIgni, supplied, type ExchangesTokens, type TokenSource } from "./tokens.js";
 
+/** How a write reaches the graph: `strong`, in it before its answer; `eventual`, a moment after (bulk loads). */
+export type Consistency = "strong" | "eventual";
+
 export interface ClientOptions {
   /** The `fetch` to call with; the global one by default. */
   fetch?: typeof fetch;
+  /** How its writes reach the graph; `strong` by default. */
+  consistency?: Consistency;
+  /** Whether its reads wait for its own eventual writes; on by default. */
+  readsWait?: boolean;
+}
+
+/** How many times a read waiting for the graph comes back before it gives up. */
+const CATCH_UP_TRIES = 3;
+
+/** The newest change an eventual write of this client was given; shared by its views (`withConsistency`). */
+export class Changes {
+  newest = 0;
+
+  saw(seq: string | null): void {
+    if (seq && /^\d+$/.test(seq.trim())) this.newest = Math.max(this.newest, Number(seq));
+  }
 }
 
 /** One caller's way into one DocChain service. */
 export class DocChain extends DocChainApi {
   private url: string | null;
   private readonly fetcher: typeof fetch;
+  readonly consistency: Consistency;
+  private readonly readsWait: boolean;
+  private readonly changes: Changes;
 
-  constructor(url: string | null, private readonly tokens: TokenSource, options: ClientOptions = {}) {
+  constructor(
+    url: string | null,
+    private readonly tokens: TokenSource,
+    private readonly options: ClientOptions = {},
+    changes?: Changes,
+  ) {
     super((method, path, call) => this.send(method, path, call));
     this.url = url ? url.replace(/\/+$/, "") : null;
     this.fetcher = options.fetch ?? fetch;
+    this.consistency = options.consistency ?? "strong";
+    if (this.consistency !== "strong" && this.consistency !== "eventual") {
+      throw new Error(`consistency is 'strong' or 'eventual', not '${String(this.consistency)}'`);
+    }
+    this.readsWait = options.readsWait ?? true;
+    this.changes = changes ?? new Changes();
+  }
+
+  /** This client, its writes `consistency`: the same token and the changes it has been given. */
+  withConsistency(consistency: Consistency): DocChain {
+    return new DocChain(this.url, this.tokens, { ...this.options, consistency }, this.changes);
+  }
+
+  /** The newest change an eventual write of this client was given (0: none); its reads wait for it. */
+  get lastChange(): number {
+    return this.changes.newest;
   }
 
   /** As an app acting as itself: igni-client's `App`. */
@@ -91,6 +141,13 @@ export class DocChain extends DocChainApi {
     }
   }
 
+  private consistencyHeaders(method: string): Record<string, string> {
+    if (method.toUpperCase() === "GET" || method.toUpperCase() === "HEAD") {
+      return this.readsWait && this.changes.newest ? { "X-DocChain-After": String(this.changes.newest) } : {};
+    }
+    return this.consistency === "eventual" ? { "X-DocChain-Consistency": "eventual" } : {};
+  }
+
   private async send<T>(
     method: string,
     path: string,
@@ -100,22 +157,35 @@ export class DocChain extends DocChainApi {
     for (const [name, value] of Object.entries(call.query ?? {})) {
       if (value !== undefined && value !== null) url.searchParams.set(name, String(value));
     }
+    const extra = this.consistencyHeaders(method);
     const attempt = async (fresh: boolean) =>
       this.fetcher(url, {
         method,
         headers: {
           Authorization: `Bearer ${await this.tokens.token(fresh)}`,
           ...(call.body === undefined ? {} : { "Content-Type": "application/json" }),
+          ...extra,
         },
         body: call.body === undefined ? undefined : JSON.stringify(call.body),
       });
     let response = await attempt(false);
     if (response.status === 401) response = await attempt(true);
+    // A read waiting for the graph is told to come back: it does, a few times.
+    for (let tries = 0; tries < CATCH_UP_TRIES && response.status === 503 && "X-DocChain-After" in extra; tries++) {
+      await new Promise((done) => setTimeout(done, retryAfter(response) * 1000));
+      response = await attempt(false);
+    }
     if (!response.ok) throw errorFor(response.status, await detailOf(response));
+    this.changes.saw(response.headers.get("X-DocChain-Seq"));
     if (call.kind === "none" || response.status === 204) return undefined as T;
     if (call.kind === "text") return (await response.text()) as T;
     return (await response.json()) as T;
   }
+}
+
+function retryAfter(response: Response): number {
+  const seconds = Number(response.headers.get("Retry-After") ?? "1");
+  return Number.isFinite(seconds) ? Math.min(Math.max(seconds, 0.05), 5) : 1;
 }
 
 async function detailOf(response: Response): Promise<string> {

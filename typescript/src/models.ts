@@ -20,6 +20,36 @@ export interface AccessAsks {
   asks?: Array<AccessAsk>;
 }
 
+/** AccessLogEntry */
+export interface AccessLogEntry {
+  identity: string;
+  name: string;
+  change: string;
+  can: string;
+  cause: string;
+  by: string;
+  at: string;
+}
+
+/** Grants `who` `grants` on the type's documents, those `when` holds for. */
+export interface AccessRuleInput {
+  who: string;
+  grants: "read" | "write" | "create";
+  when?: ConditionInput | null;
+}
+
+/** Grants `who` `grants` on the type's documents, those `when` holds for. */
+export interface AccessRuleOutput {
+  who: string;
+  grants: "read" | "write" | "create";
+  when?: ConditionOutput | null;
+}
+
+/** Somebody in the organisation by user id or address, or an app by `app:<id>`. */
+export interface AddMember {
+  member: string;
+}
+
 /** A version whose own link holds, written from a version of another document that does not. */
 export interface AncestorBreak {
   n: number;
@@ -42,6 +72,7 @@ export interface AncestorBreak {
 export interface AppendAccepted {
   n: number;
   head_n: number;
+  halted?: string;
 }
 
 /** One append to a co-authored chain. */
@@ -56,10 +87,49 @@ export interface AppendVersion {
   session_id?: string | null;
 }
 
+/** Who decides on a document, and how many must agree. */
+export interface ApprovalPolicy {
+  approvers: Array<Approver>;
+  rule?: "any" | "all" | AtLeast;
+  reasons?: Reasons;
+  valid_for_days?: number | null;
+}
+
+/** A person (by user id), an app (by app id), an app's end user (`<app id>/<their id>`), or a project group. */
+export interface Approver {
+  kind: "person" | "app" | "space" | "group";
+  id: string;
+}
+
 /** A request to be let in — for yourself, or for a colleague. */
 export interface AskForAccess {
   identity?: string;
   note?: string;
+}
+
+/** At least `at_least` of the approvers. */
+export interface AtLeast {
+  at_least: number;
+}
+
+/** One input a decision rested on, as the decider saw it. */
+export interface Basis {
+  document_id: string;
+  n: number;
+  chain_hash: string;
+  state: string;
+}
+
+/** One document below another: how far down, how it is reached, its decision and its readiness. */
+export interface Below {
+  document_id?: string;
+  doc_id?: string;
+  slug?: string;
+  title?: string;
+  depth: number;
+  via: string;
+  decision: DecisionState;
+  readiness: ReadinessState;
 }
 
 /** Join this folder to a project: after a choice, a search, or `/docchain project use <name>`. */
@@ -68,6 +138,20 @@ export interface BindFolder {
   path: string;
   remote?: string | null;
   project_id: string;
+}
+
+/** A document whose current values a definition change would not keep. */
+export interface Blocked {
+  document_id: string;
+  title?: string;
+  field: string;
+  detail: string;
+}
+
+/** Every undecided or red version above a document, with the path to it. */
+export interface BlockedBy {
+  versions?: Array<Upstream>;
+  hidden?: number;
 }
 
 /** The first place a chain does not hold, and what is wrong there. */
@@ -88,6 +172,13 @@ export interface ChainReport {
   broken?: ChainBreak | null;
   ancestry?: AncestorBreak | null;
   unverified?: Array<UnverifiedAncestor>;
+  decisions?: LedgerReport | null;
+}
+
+/** The type's next definition, against the version it was read at. */
+export interface ChangeType {
+  definition: TypeDefinitionInput;
+  if_version: number;
 }
 
 /** One paragraph a write says it drew on. */
@@ -142,6 +233,30 @@ export interface CommentRow {
   updated_at?: string | null;
 }
 
+/** Exactly one of: `all`, `any`, `not`, a field comparison, `state`, or `within`. */
+export interface ConditionInput {
+  all?: Array<ConditionInput> | null;
+  any?: Array<ConditionInput> | null;
+  not?: ConditionInput | null;
+  field?: string | null;
+  op?: "eq" | "ne" | "in" | "lt" | "lte" | "gt" | "gte" | "is_null" | null;
+  value?: unknown;
+  state?: Array<string> | null;
+  within?: Within | null;
+}
+
+/** Exactly one of: `all`, `any`, `not`, a field comparison, `state`, or `within`. */
+export interface ConditionOutput {
+  all?: Array<ConditionOutput> | null;
+  any?: Array<ConditionOutput> | null;
+  not?: ConditionOutput | null;
+  field?: string | null;
+  op?: "eq" | "ne" | "in" | "lt" | "lte" | "gt" | "gte" | "is_null" | null;
+  value?: unknown;
+  state?: Array<string> | null;
+  within?: Within | null;
+}
+
 /** A folder to make, and optionally the id it already has. */
 export interface CreateFolder {
   name: string;
@@ -167,6 +282,55 @@ export interface DecideEdge {
   state: string;
 }
 
+/** One ledger entry as a reader sees it. */
+export interface DecisionEntry {
+  seq: number;
+  kind: string;
+  version_n: number;
+  actor_kind: string;
+  actor_id: string;
+  actor_name?: string;
+  reason?: string;
+  basis?: Array<Basis>;
+  policy?: ApprovalPolicy | null;
+  policy_source?: string;
+  valid_until?: string | null;
+  created_at: string;
+  entry_hash: string;
+}
+
+/** Why, where the policy asks for a reason. */
+export interface DecisionReason {
+  reason?: string;
+}
+
+/** A version's decision state. */
+export interface DecisionState {
+  [key: string]: unknown;
+}
+
+/** DocumentAccessLog */
+export interface DocumentAccessLog {
+  entries?: Array<AccessLogEntry>;
+}
+
+/** DocumentAccessView */
+export interface DocumentAccessView {
+  people?: Array<WhoHasAccess>;
+}
+
+/** A document's decisions: its policy, each version's state, and the whole ledger. */
+export interface DocumentDecisions {
+  head_n: number;
+  policy?: ApprovalPolicy | null;
+  policy_source?: string;
+  state: DecisionState;
+  versions?: Array<VersionDecision>;
+  entries?: Array<DecisionEntry>;
+  approvers?: Array<NamedApprover>;
+  yours?: YourDecisions;
+}
+
 /** One named person on a document, and what they may do. */
 export interface DocumentPerson {
   identity: string;
@@ -175,6 +339,8 @@ export interface DocumentPerson {
   name?: string;
   role?: string;
   is_app?: boolean;
+  is_group?: boolean;
+  is_space?: boolean;
 }
 
 /** Everyone who can open a document, as far as it can be said. */
@@ -190,6 +356,16 @@ export interface DocumentRoster {
 export interface DocumentTree {
   folders?: Array<FolderRow>;
   documents?: Array<SharedDocumentSummary>;
+}
+
+/** A project's type, at its current definition. */
+export interface DocumentType {
+  id: string;
+  project_id: string;
+  version: number;
+  definition: TypeDefinitionOutput;
+  updated_by?: string;
+  updated_at?: string | null;
 }
 
 /** The live draft, sent once on joining. */
@@ -214,6 +390,27 @@ export interface DraftState {
   updated_by?: string;
 }
 
+/** One head version that needs a decision, now or by a date. */
+export interface DueDecision {
+  document_id: string;
+  slug: string;
+  title: string;
+  n: number;
+  kind: DueKind;
+  at?: string | null;
+  approvers?: Array<string>;
+}
+
+/** What is due, the soonest expiry first, then what awaits a decision. */
+export interface DueDecisions {
+  rows?: Array<DueDecision>;
+}
+
+/** Why a version is due. */
+export interface DueKind {
+  [key: string]: unknown;
+}
+
 /** Why an edge is believed, which is not the same as who said so. */
 export interface EdgeEvidence {
   edge_id: string;
@@ -230,6 +427,53 @@ export interface EdgeReview {
   reason?: string;
   dependent_n: number;
   source_n: number;
+}
+
+/** One field of a type. */
+export interface FieldDefinitionInput {
+  id?: string;
+  name: string;
+  label?: string;
+  description?: string;
+  type: "text" | "number" | "date" | "boolean" | "choice" | "person" | "reference" | "link" | "list" | "table";
+  required?: boolean;
+  filterable?: boolean;
+  default?: unknown;
+  multiline?: boolean;
+  scale?: number;
+  with_time?: boolean;
+  choices?: Array<string>;
+  multiple?: boolean;
+  system?: string;
+  grants?: "" | "read" | "write";
+  columns?: Array<FieldDefinitionInput>;
+}
+
+/** One field of a type. */
+export interface FieldDefinitionOutput {
+  id?: string;
+  name: string;
+  label?: string;
+  description?: string;
+  type: "text" | "number" | "date" | "boolean" | "choice" | "person" | "reference" | "link" | "list" | "table";
+  required?: boolean;
+  filterable?: boolean;
+  default?: unknown;
+  multiline?: boolean;
+  scale?: number;
+  with_time?: boolean;
+  choices?: Array<string>;
+  multiple?: boolean;
+  system?: string;
+  grants?: "" | "read" | "write";
+  columns?: Array<FieldDefinitionOutput>;
+}
+
+/** One field of a typed document, with its value. */
+export interface FieldValue {
+  field: FieldDefinitionOutput;
+  value?: unknown;
+  missing?: boolean;
 }
 
 /** One folder on one machine, as igni names it. */
@@ -267,6 +511,44 @@ export interface GraphCypherQuery {
   project_id?: string | null;
   semantic_query?: string;
   max_rows?: number;
+}
+
+/** A project's group and who is in it. */
+export interface Group {
+  id: string;
+  project_id: string;
+  name: string;
+  label?: string;
+  members?: Array<string>;
+}
+
+/** One change to a group. */
+export interface GroupChange {
+  action: string;
+  subject: string;
+  by: string;
+  at: string;
+}
+
+/** GroupHistory */
+export interface GroupHistory {
+  changes?: Array<GroupChange>;
+}
+
+/** GroupList */
+export interface GroupList {
+  groups?: Array<Group>;
+}
+
+/** A group's name (lowercase, permanent in nothing but spelling) and label. */
+export interface GroupName {
+  name: string;
+  label?: string;
+}
+
+/** GroupRefusal */
+export interface GroupRefusal {
+  detail: string;
 }
 
 /** HTTPValidationError */
@@ -310,6 +592,28 @@ export interface HoldView {
   note?: string;
   held_at: string;
   long_held?: boolean;
+}
+
+/** Everything that rests on a document, however far down. */
+export interface Impact {
+  documents?: Array<Below>;
+  hidden?: number;
+  truncated?: boolean;
+}
+
+/** The first entry of a ledger that does not hold. */
+export interface LedgerBreak {
+  seq: number;
+  kind: string;
+  detail: string;
+}
+
+/** One document's ledger, walked. */
+export interface LedgerReport {
+  entries?: number;
+  head_seq?: number;
+  head_hash?: string;
+  broken?: LedgerBreak | null;
 }
 
 /** What a version was built on, and what was built on it. */
@@ -371,6 +675,23 @@ export interface MetadataSchema {
   keys?: Record<string, string>;
 }
 
+/** Move a typed document to another of its type's states. */
+export interface Move {
+  to: string;
+  reason?: string;
+}
+
+/** A transition out of the document's current state, and whether the reader may make it. */
+export interface MoveView {
+  to: string;
+  to_label?: string;
+  label?: string;
+  allowed: boolean;
+  why?: string;
+  reason?: string;
+  requires_approval?: boolean;
+}
+
 /** One source of a document that has moved past the version it was built on. */
 export interface MovedSource {
   edge_id: string;
@@ -395,6 +716,14 @@ export interface Named {
   doc_id?: string;
   title?: string;
   visible?: boolean;
+}
+
+/** An approver with the name to show. */
+export interface NamedApprover {
+  kind: string;
+  id: string;
+  identity: string;
+  name: string;
 }
 
 /** One person in a document, as every other person sees them. */
@@ -473,6 +802,7 @@ export interface PostReply {
 export interface ProjectDocuments {
   project: ProjectRow;
   documents?: Array<SharedDocumentSummary>;
+  next?: string | null;
 }
 
 /** `dependent_doc_id`'s current version was built on `source_doc_id`: a confirmed link. */
@@ -539,6 +869,31 @@ export interface ProjectTaken {
   existing: ProjectRow;
 }
 
+/** A document's readiness, and why. */
+export interface Readiness {
+  state: ReadinessState;
+  decision: DecisionState;
+  head_n: number;
+  causes?: Array<Upstream>;
+  blocked_by?: Array<Upstream>;
+  requires_unapproved?: Array<Upstream>;
+  built_on_pending?: Array<Upstream>;
+  required_by?: number;
+  hidden?: number;
+}
+
+/** Whether a document is ready to act on, worst first. */
+export interface ReadinessState {
+  [key: string]: unknown;
+}
+
+/** Whether each kind of decision must give a reason. */
+export interface Reasons {
+  approve?: "optional" | "required";
+  reject?: "optional" | "required";
+  withdraw?: "optional" | "required";
+}
+
 /** RelationDecision */
 export interface RelationDecision {
   state: string;
@@ -603,6 +958,7 @@ export interface RelationRow {
 /** One relation type of a project's vocabulary, and what it means. */
 export interface RelationType {
   description?: string;
+  carries_access?: "" | "read" | "write";
 }
 
 /** A project's relation types and what each means; empty allows any type. */
@@ -684,6 +1040,8 @@ export interface SharedDocumentPublish {
   visibility?: string;
   audience?: Array<string>;
   project_id: string;
+  approval_policy?: ApprovalPolicy | null;
+  type?: string | null;
 }
 
 /** The publish response — the URL is the whole point of the call. */
@@ -770,9 +1128,92 @@ export interface StaleTree {
   whole?: boolean;
 }
 
+/** One state a document of the type can be in. */
+export interface StateDefinition {
+  id?: string;
+  name: string;
+  label?: string;
+  initial?: boolean;
+  final?: boolean;
+}
+
+/** Where a typed document stands among its type's states. */
+export interface StateView {
+  id: string;
+  name: string;
+  label?: string;
+  final?: boolean;
+}
+
 /** Who the document should belong to next. */
 export interface TransferOwner {
   user_id: string;
+}
+
+/** A move from one state to another: who may make it, and what it needs. */
+export interface TransitionDefinition {
+  id?: string;
+  from_state: string;
+  to_state: string;
+  label?: string;
+  by?: Array<string>;
+  reason?: "optional" | "required";
+  requires_approval?: boolean;
+}
+
+/** One definition of a type, kept: who changed it to this, and when. */
+export interface TypeChange {
+  version: number;
+  definition: TypeDefinitionOutput;
+  changed_by: string;
+  changed_at: string;
+}
+
+/** What a type is: its name, its fields, and the states its documents move through. */
+export interface TypeDefinitionInput {
+  name: string;
+  label?: string;
+  description?: string;
+  fields?: Array<FieldDefinitionInput>;
+  states?: Array<StateDefinition>;
+  transitions?: Array<TransitionDefinition>;
+  access?: Array<AccessRuleInput>;
+}
+
+/** What a type is: its name, its fields, and the states its documents move through. */
+export interface TypeDefinitionOutput {
+  name: string;
+  label?: string;
+  description?: string;
+  fields?: Array<FieldDefinitionOutput>;
+  states?: Array<StateDefinition>;
+  transitions?: Array<TransitionDefinition>;
+  access?: Array<AccessRuleOutput>;
+}
+
+/** TypeHistory */
+export interface TypeHistory {
+  changes?: Array<TypeChange>;
+}
+
+/** TypeList */
+export interface TypeList {
+  types?: Array<DocumentType>;
+}
+
+/** TypeRefusal */
+export interface TypeRefusal {
+  detail: string;
+  blocked?: Array<Blocked>;
+}
+
+/** A document's type and its fields' values, at its head; `type` is None for a note. */
+export interface TypedFields {
+  type?: DocumentType | null;
+  fields?: Array<FieldValue>;
+  missing?: Array<string>;
+  state?: StateView | null;
+  moves?: Array<MoveView>;
 }
 
 /** An ancestor that cannot be checked, said rather than skipped. */
@@ -797,6 +1238,27 @@ export interface UpdateFrame {
   update?: string | null;
 }
 
+/** One version above the document, how it is reached, and its state. */
+export interface Upstream {
+  document_id: string;
+  doc_id?: string;
+  slug?: string;
+  title?: string;
+  visible?: boolean;
+  n: number;
+  state: DecisionState;
+  via: string;
+  path?: Array<Array<unknown>>;
+  depth?: number;
+  through_doc_id?: string;
+  through_title?: string;
+  through_visible?: boolean;
+  gating: boolean;
+  moved?: boolean;
+  superseded?: boolean;
+  behind_moved?: boolean;
+}
+
 /** ValidationError */
 export interface ValidationError {
   loc: Array<string | number>;
@@ -804,6 +1266,16 @@ export interface ValidationError {
   type: string;
   input?: unknown;
   ctx?: Record<string, unknown>;
+}
+
+/** One version's decision state, and who stands behind it. */
+export interface VersionDecision {
+  n: number;
+  state: DecisionState;
+  approved_by?: Array<string>;
+  withdrawn_by?: Array<string>;
+  rejected_by?: string;
+  valid_until?: string | null;
 }
 
 /** VersionList */
@@ -822,7 +1294,31 @@ export interface VersionRow {
   created_at?: string | null;
 }
 
+/** WhoHasAccess */
+export interface WhoHasAccess {
+  identity: string;
+  name: string;
+  can: string;
+  why?: Array<string>;
+}
+
+/** True of a document that relates by `relation` to `document`, directly or through others. */
+export interface Within {
+  relation: string;
+  document: string;
+}
+
 /** WriterGrant */
 export interface WriterGrant {
   writers?: Array<string>;
+}
+
+/** What the reader may do on the head version, so a page offers only that. */
+export interface YourDecisions {
+  approver?: boolean;
+  wrote_head?: boolean;
+  may_approve?: boolean;
+  may_reject?: boolean;
+  may_withdraw?: boolean;
+  may_set_policy?: boolean;
 }

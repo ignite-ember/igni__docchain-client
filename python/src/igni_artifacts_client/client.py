@@ -6,14 +6,23 @@
         GraphCypherQuery(cypher='MATCH (d:Document {name: $name}) RETURN d', parameters={'name': 'Runbook'})
     )
 
+Writes are strong unless asked otherwise: in the graph before their answer. A bulk load can be eventual, and the
+client's reads still see its own writes (they wait for the newest change it was given):
+
+    bulk = dc.with_consistency('eventual')
+    for page in pages:
+        await bulk.chain.start(page)
+    found = await dc.project_documents(project)   # waits until the load is in the graph
+
 The calls are generated from the service's own description
 (`igni_artifacts_client.api`). This adds where the token comes from, the
-one retry after a refused token, the errors, the comment stream and the
-document room.
+one retry after a refused token, the errors, consistency, the comment
+stream and the document room.
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
 from collections.abc import AsyncIterator, Awaitable, Callable
 from typing import Any
@@ -22,12 +31,16 @@ import httpx
 from pydantic import BaseModel, TypeAdapter
 
 from igni_artifacts_client.api import ChainApi, DocChainApi, GraphApi
+from igni_artifacts_client.consistency import AFTER, ASK, SEQ, Changes, Consistency
 from igni_artifacts_client.errors import error_for
 from igni_artifacts_client.room import DocumentRoom
 from igni_artifacts_client.tokens.exchanged import Exchanged, ExchangesTokens
 from igni_artifacts_client.tokens.inside_igni import InsideIgni
 from igni_artifacts_client.tokens.source import TokenSource
 from igni_artifacts_client.tokens.supplied import Supplied
+
+#: How many times a read waiting for the graph comes back before it gives up.
+CATCH_UP_TRIES = 3
 
 
 class DocChain(DocChainApi):
@@ -40,12 +53,22 @@ class DocChain(DocChainApi):
         *,
         http: httpx.AsyncClient | None = None,
         timeout: float = 30.0,
+        consistency: Consistency = 'strong',
+        reads_wait: bool = True,
+        _changes: Changes | None = None,
     ) -> None:
+        """`consistency`: how its writes reach the graph. `reads_wait`: whether its reads wait for its own eventual
+        writes (on by default)."""
+        if consistency not in ('strong', 'eventual'):
+            raise ValueError(f"consistency is 'strong' or 'eventual', not {consistency!r}")
         self._url = url.rstrip('/') if url else None
         self._tokens = tokens
         self._http = http or httpx.AsyncClient(timeout=timeout)
         self._owns_http = http is None
         self._adapters: dict[Any, TypeAdapter[Any]] = {}
+        self.consistency: Consistency = consistency
+        self._reads_wait = reads_wait
+        self._changes = _changes or Changes()
         self.chain = ChainApi(self._call)
         self.graph = GraphApi(self._call)
 
@@ -73,6 +96,24 @@ class DocChain(DocChainApi):
     def with_token(cls, url: str, supply: Callable[[], str | Awaitable[str]], **options: Any) -> DocChain:
         """With a token from `supply`, called before each call."""
         return cls(url, Supplied(supply), **options)
+
+    def with_consistency(self, consistency: Consistency) -> DocChain:
+        """This client, its writes `consistency`: the same connection, token and the changes it has been given."""
+        view = DocChain(
+            self._url,
+            self._tokens,
+            http=self._http,
+            consistency=consistency,
+            reads_wait=self._reads_wait,
+            _changes=self._changes,
+        )
+        view._url = self._url
+        return view
+
+    @property
+    def last_change(self) -> int:
+        """The newest change an eventual write of this client was given (0: none); its reads wait for it."""
+        return self._changes.newest
 
     async def __aenter__(self) -> DocChain:
         return self
@@ -147,12 +188,29 @@ class DocChain(DocChainApi):
 
     async def _send(self, method: str, path: str, **arguments: Any) -> httpx.Response:
         url = f'{await self.base_url()}{path}'
-        response = await self._http.request(method, url, headers=await self._headers(False), **arguments)
+        extra = self._consistency_headers(method)
+        response = await self._http.request(method, url, headers={**await self._headers(False), **extra}, **arguments)
         if response.status_code == 401:
-            response = await self._http.request(method, url, headers=await self._headers(True), **arguments)
+            response = await self._http.request(
+                method, url, headers={**await self._headers(True), **extra}, **arguments
+            )
+        # A read waiting for the graph is told to come back: it does, a few times.
+        for _ in range(CATCH_UP_TRIES):
+            if response.status_code != 503 or AFTER not in extra:
+                break
+            await asyncio.sleep(_retry_after(response))
+            response = await self._http.request(
+                method, url, headers={**await self._headers(False), **extra}, **arguments
+            )
         if response.status_code >= 400:
             raise error_for(response.status_code, _detail(response))
+        self._changes.saw(response.headers.get(SEQ))
         return response
+
+    def _consistency_headers(self, method: str) -> dict[str, str]:
+        if method.upper() in ('GET', 'HEAD'):
+            return {AFTER: str(self._changes.newest)} if self._reads_wait and self._changes.newest else {}
+        return {ASK: 'eventual'} if self.consistency == 'eventual' else {}
 
     async def _headers(self, fresh: bool) -> dict[str, str]:
         return {'Authorization': f'Bearer {await self._tokens.token(fresh=fresh)}'}
@@ -161,6 +219,13 @@ class DocChain(DocChainApi):
         if answer not in self._adapters:
             self._adapters[answer] = TypeAdapter(answer)
         return self._adapters[answer]
+
+
+def _retry_after(response: httpx.Response) -> float:
+    try:
+        return min(max(float(response.headers.get('Retry-After', '1')), 0.05), 5.0)
+    except ValueError:
+        return 1.0
 
 
 def _detail(response: httpx.Response) -> str:

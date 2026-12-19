@@ -6,11 +6,15 @@
 
 import type {
   AccessAsks,
+  AddMember,
   AppendAccepted,
   AppendVersion,
+  ApprovalPolicy,
   AskForAccess,
   BindFolder,
+  BlockedBy,
   ChainReport,
+  ChangeType,
   Colleagues,
   CommentList,
   CommentRow,
@@ -18,10 +22,16 @@ import type {
   CreateProject,
   CypherAnswer,
   DecideEdge,
+  DecisionReason,
+  DocumentAccessLog,
+  DocumentAccessView,
+  DocumentDecisions,
   DocumentRoster,
   DocumentTree,
+  DocumentType,
   DraftPublished,
   DraftState,
+  DueDecisions,
   EdgeEvidence,
   EdgeReview,
   Folder,
@@ -29,14 +39,20 @@ import type {
   FolderRow,
   GrantView,
   GraphCypherQuery,
+  Group,
+  GroupHistory,
+  GroupList,
+  GroupName,
   HoldHistory,
   HoldReleased,
   HoldView,
+  Impact,
   Lineage,
   LineageEdge,
   LockedDocument,
   MentionOptions,
   MetadataSchema,
+  Move,
   OrganisationApps,
   OwnerTransferred,
   Passages,
@@ -50,6 +66,7 @@ import type {
   ProjectRelations,
   ProjectRow,
   ProjectStatus,
+  Readiness,
   RelationDecision,
   RelationEdges,
   RelationRow,
@@ -65,6 +82,10 @@ import type {
   StaleQueue,
   StaleTree,
   TransferOwner,
+  TypeDefinitionInput,
+  TypeHistory,
+  TypeList,
+  TypedFields,
   UpdateFolder,
   VersionList,
   VersionRow,
@@ -82,14 +103,39 @@ export type Call = <T>(
 export class ChainApi {
   constructor(protected readonly call: Call) {}
 
+  /** Who gained or lost access through a rule, a field or a relation, newest first. */
+  accessLog(slug: string): Promise<DocumentAccessLog> {
+    return this.call<DocumentAccessLog>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/access-log`, {});
+  }
+
   /** Append a version to a co-authored document */
   append(slug: string, body: AppendVersion): Promise<AppendAccepted> {
     return this.call<AppendAccepted>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/versions`, { body });
   }
 
+  /** Approve one version */
+  approve(slug: string, n: number, body: DecisionReason): Promise<DocumentDecisions> {
+    return this.call<DocumentDecisions>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/versions/${encodeURIComponent(String(n))}/approve`, { body });
+  }
+
+  /** Every pending, rejected, withdrawn or expired version above this document */
+  blockedBy(slug: string): Promise<BlockedBy> {
+    return this.call<BlockedBy>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/blocked-by`, {});
+  }
+
+  /** This document needs no approval from its next undecided version on */
+  clearApprovalPolicy(slug: string): Promise<DocumentDecisions> {
+    return this.call<DocumentDecisions>("DELETE", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/approval-policy`, {});
+  }
+
   /** A person saying yes or no to what the agent proposed. */
   decideSource(edgeId: string, body: DecideEdge): Promise<LineageEdge> {
     return this.call<LineageEdge>("POST", `/v1/docchain/shared/edges/${encodeURIComponent(String(edgeId))}/decide`, { body });
+  }
+
+  /** A document's approval policy, each version's decision state, and every decision */
+  decisions(slug: string): Promise<DocumentDecisions> {
+    return this.call<DocumentDecisions>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/decisions`, {});
   }
 
   /** Unpublish a shared document. */
@@ -102,6 +148,11 @@ export class ChainApi {
     return this.call<void>("DELETE", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/draft`, { kind: "none" });
   }
 
+  /** Chain Fields */
+  fields(slug: string): Promise<TypedFields> {
+    return this.call<TypedFields>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/fields`, {});
+  }
+
   /** Still editing: hold what is built on this document */
   hold(slug: string, body: PlaceHold): Promise<HoldView> {
     return this.call<HoldView>("PUT", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/hold`, { body });
@@ -112,6 +163,11 @@ export class ChainApi {
     return this.call<HoldHistory>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/hold/history`, {});
   }
 
+  /** Everything that requires this document or was built on it, however far down, with its state */
+  impact(slug: string): Promise<Impact> {
+    return this.call<Impact>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/impact`, {});
+  }
+
   /** The verdict the person's own model gave, so reopening the row shows the same one. */
   keepSourceReview(edgeId: string, body: EdgeReview): Promise<EdgeReview> {
     return this.call<EdgeReview>("PUT", `/v1/docchain/shared/edges/${encodeURIComponent(String(edgeId))}/review`, { body });
@@ -120,6 +176,11 @@ export class ChainApi {
   /** Both directions around one version, plus what it quoted. */
   lineage(slug: string, query: { n?: number } = {}): Promise<Lineage> {
     return this.call<Lineage>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/lineage`, { query });
+  }
+
+  /** Along one of its type's transitions, by whoever it names; recorded in the document's ledger. */
+  move(slug: string, body: Move): Promise<TypedFields> {
+    return this.call<TypedFields>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/transitions`, { body });
   }
 
   /** Read a published document, if you are allowed to. */
@@ -147,6 +208,16 @@ export class ChainApi {
     return this.call<DraftState>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/draft`, {});
   }
 
+  /** Whether this document is ready to act on, and why not */
+  readiness(slug: string): Promise<Readiness> {
+    return this.call<Readiness>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/readiness`, {});
+  }
+
+  /** Reject one version: final for that version */
+  reject(slug: string, n: number, body: DecisionReason): Promise<DocumentDecisions> {
+    return this.call<DocumentDecisions>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/versions/${encodeURIComponent(String(n))}/reject`, { body });
+  }
+
   /** Done editing: offer resolution of what is built on this document */
   release(slug: string): Promise<HoldReleased> {
     return this.call<HoldReleased>("DELETE", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/hold`, {});
@@ -160,6 +231,11 @@ export class ChainApi {
   /** Write the edit in progress. */
   saveDraft(slug: string, body: SaveDraft): Promise<void> {
     return this.call<void>("PUT", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/draft`, { body, kind: "none" });
+  }
+
+  /** Set who approves this document, and how many must agree */
+  setApprovalPolicy(slug: string, body: ApprovalPolicy): Promise<DocumentDecisions> {
+    return this.call<DocumentDecisions>("PUT", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/approval-policy`, { body });
   }
 
   /** Owner only, and a full replacement of the list. */
@@ -205,6 +281,16 @@ export class ChainApi {
   /** One version's text, for whoever may open the document. */
   version(slug: string, n: number): Promise<VersionRow> {
     return this.call<VersionRow>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/versions/${encodeURIComponent(String(n))}`, {});
+  }
+
+  /** Everyone with access to the document by name, group, role, field, rule or relation, and why. */
+  whoHasAccess(slug: string): Promise<DocumentAccessView> {
+    return this.call<DocumentAccessView>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/who-has-access`, {});
+  }
+
+  /** Withdraw your approval of one version; it is withdrawn when withdrawals meet the rule */
+  withdraw(slug: string, n: number, body: DecisionReason): Promise<DocumentDecisions> {
+    return this.call<DocumentDecisions>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/versions/${encodeURIComponent(String(n))}/withdraw`, { body });
   }
 }
 
@@ -268,6 +354,11 @@ export class DocChainApi {
     this.graph = new GraphApi(call);
   }
 
+  /** Add Group Member */
+  addGroupMember(groupId: string, body: AddMember): Promise<Group> {
+    return this.call<Group>("POST", `/v1/docchain/groups/${encodeURIComponent(String(groupId))}/members`, { body });
+  }
+
   /** Ask to be let into a document — for yourself or a colleague. */
   askForAccess(slug: string, body: AskForAccess): Promise<LockedDocument> {
     return this.call<LockedDocument>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/access`, { body });
@@ -276,6 +367,11 @@ export class DocChainApi {
   /** Join this folder to a project */
   bindFolder(body: BindFolder): Promise<FolderProject> {
     return this.call<FolderProject>("PUT", `/v1/docchain/projects/folders`, { body });
+  }
+
+  /** Add, rename, change or remove fields. */
+  changeType(typeId: string, body: ChangeType): Promise<DocumentType> {
+    return this.call<DocumentType>("PUT", `/v1/docchain/types/${encodeURIComponent(String(typeId))}`, { body });
   }
 
   /** People this account could share something with. */
@@ -288,14 +384,39 @@ export class DocChainApi {
     return this.call<FolderRow>("POST", `/v1/docchain/shared/folders`, { query, body });
   }
 
+  /** Create Group */
+  createGroup(projectId: string, body: GroupName): Promise<Group> {
+    return this.call<Group>("POST", `/v1/docchain/projects/${encodeURIComponent(String(projectId))}/groups`, { body });
+  }
+
   /** 409 with the existing project when the name is taken, case aside: the caller offers to join it. */
   createProject(body: CreateProject): Promise<ProjectRow> {
     return this.call<ProjectRow>("POST", `/v1/docchain/projects`, { body });
   }
 
+  /** Create Type */
+  createType(projectId: string, body: TypeDefinitionInput): Promise<DocumentType> {
+    return this.call<DocumentType>("POST", `/v1/docchain/projects/${encodeURIComponent(String(projectId))}/types`, { body });
+  }
+
+  /** What awaits a decision, and approvals that expire, across the documents you may open */
+  decisionsDue(query: { before?: string | null; project_id?: string; approver?: string } = {}): Promise<DueDecisions> {
+    return this.call<DueDecisions>("GET", `/v1/docchain/decisions/due`, { query });
+  }
+
   /** Remove a folder. */
   deleteFolder(folderId: string): Promise<void> {
     return this.call<void>("DELETE", `/v1/docchain/shared/folders/${encodeURIComponent(String(folderId))}`, { kind: "none" });
+  }
+
+  /** Refused while a document of the project or one of its types still names it. */
+  deleteGroup(groupId: string): Promise<void> {
+    return this.call<void>("DELETE", `/v1/docchain/groups/${encodeURIComponent(String(groupId))}`, { kind: "none" });
+  }
+
+  /** Delete Type */
+  deleteType(typeId: string): Promise<void> {
+    return this.call<void>("DELETE", `/v1/docchain/types/${encodeURIComponent(String(typeId))}`, { kind: "none" });
   }
 
   /** Who this document is shared with. */
@@ -313,6 +434,11 @@ export class DocChainApi {
     return this.call<void>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/audience`, { body, kind: "none" });
   }
 
+  /** Group History */
+  groupHistory(groupId: string): Promise<GroupHistory> {
+    return this.call<GroupHistory>("GET", `/v1/docchain/groups/${encodeURIComponent(String(groupId))}/history`, {});
+  }
+
   /** Read the comments on a shared document */
   listComments(slug: string, query: { include_resolved?: boolean } = {}): Promise<CommentList> {
     return this.call<CommentList>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/comments`, { query });
@@ -321,6 +447,16 @@ export class DocChainApi {
   /** List the documents you have published. */
   listDocuments(query: { offset?: number; limit?: number } = {}): Promise<SharedDocumentList> {
     return this.call<SharedDocumentList>("GET", `/v1/docchain/shared`, { query });
+  }
+
+  /** List Groups */
+  listGroups(projectId: string): Promise<GroupList> {
+    return this.call<GroupList>("GET", `/v1/docchain/projects/${encodeURIComponent(String(projectId))}/groups`, {});
+  }
+
+  /** List Types */
+  listTypes(projectId: string): Promise<TypeList> {
+    return this.call<TypeList>("GET", `/v1/docchain/projects/${encodeURIComponent(String(projectId))}/types`, {});
   }
 
   /** What a document is, for somebody who cannot read it. */
@@ -348,8 +484,8 @@ export class DocChainApi {
     return this.call<CommentRow>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/comments`, { body });
   }
 
-  /** By title. */
-  projectDocuments(projectId: string, query: { name?: string; ref?: string; meta?: Array<string> } = {}): Promise<ProjectDocuments> {
+  /** By title, a page at a time: follow `next` until it is empty. */
+  projectDocuments(projectId: string, query: { name?: string; ref?: string; meta?: Array<string>; limit?: number; after?: string } = {}): Promise<ProjectDocuments> {
     return this.call<ProjectDocuments>("GET", `/v1/docchain/projects/${encodeURIComponent(String(projectId))}/documents`, { query });
   }
 
@@ -358,9 +494,29 @@ export class DocChainApi {
     return this.call<ProjectStatus>("GET", `/v1/docchain/projects/${encodeURIComponent(String(projectId))}/status`, {});
   }
 
+  /** Read Group */
+  readGroup(groupId: string): Promise<Group> {
+    return this.call<Group>("GET", `/v1/docchain/groups/${encodeURIComponent(String(groupId))}`, {});
+  }
+
   /** One project */
   readProject(projectId: string): Promise<ProjectRow> {
     return this.call<ProjectRow>("GET", `/v1/docchain/projects/${encodeURIComponent(String(projectId))}`, {});
+  }
+
+  /** Read Type */
+  readType(typeId: string): Promise<DocumentType> {
+    return this.call<DocumentType>("GET", `/v1/docchain/types/${encodeURIComponent(String(typeId))}`, {});
+  }
+
+  /** They lose what the group gave them at once: groups are read on every request. */
+  removeGroupMember(groupId: string, member: string): Promise<Group> {
+    return this.call<Group>("DELETE", `/v1/docchain/groups/${encodeURIComponent(String(groupId))}/members/${encodeURIComponent(String(member))}`, {});
+  }
+
+  /** Rename Group */
+  renameGroup(groupId: string, body: GroupName): Promise<Group> {
+    return this.call<Group>("PUT", `/v1/docchain/groups/${encodeURIComponent(String(groupId))}`, { body });
   }
 
   /** Keyed on the comment, not on the document's slug. */
@@ -396,6 +552,11 @@ export class DocChainApi {
   /** The folders and documents you have, as one tree. */
   tree(query: { include_archived?: boolean; project_id?: string } = {}): Promise<DocumentTree> {
     return this.call<DocumentTree>("GET", `/v1/docchain/shared/tree`, { query });
+  }
+
+  /** Type History */
+  typeHistory(typeId: string): Promise<TypeHistory> {
+    return this.call<TypeHistory>("GET", `/v1/docchain/types/${encodeURIComponent(String(typeId))}/history`, {});
   }
 
   /** Leave the project this folder is in */
