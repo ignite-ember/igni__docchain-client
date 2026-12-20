@@ -10,6 +10,8 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
+from igni_artifacts_client.refs import Ref, Slug, Subject
+
 
 class AccessAsk(BaseModel):
     """One request, as the owner sees it."""
@@ -48,7 +50,7 @@ class AccessRuleInput(BaseModel):
     """Grants `who` `grants` on the type's documents, those `when` holds for."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
-    who: str
+    who: Subject
     grants: Literal['read', 'write', 'create']
     when: ConditionInput | None = Field(default=None)
 
@@ -66,7 +68,7 @@ class AddMember(BaseModel):
     """Somebody in the organisation by user id or address, or an app by `app:<id>`."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
-    member: str
+    member: Subject
 
 
 class AncestorBreak(BaseModel):
@@ -127,7 +129,7 @@ class Approver(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     kind: Literal['person', 'app', 'space', 'group']
-    id: str
+    id: Ref
 
 
 class AskForAccess(BaseModel):
@@ -184,7 +186,7 @@ class BindFolder(BaseModel):
     machine_id: str
     path: str
     remote: str | None = Field(default=None)
-    project_id: str
+    project_id: Ref
 
 
 class Blocked(BaseModel):
@@ -223,7 +225,7 @@ class BulkDelete(BaseModel):
     """BulkDelete"""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
-    slugs: list[str]
+    slugs: list[Slug]
 
 
 class BulkDeleted(BaseModel):
@@ -242,8 +244,8 @@ class BulkDocument(BaseModel):
     kind: str = Field(default='note')
     html: str = Field(default='<p></p>')
     visibility: str = Field(default='private')
-    audience: list[str] = Field(default_factory=list)
-    writers: list[str] | None = Field(default=None)
+    audience: list[Subject] = Field(default_factory=list)
+    writers: list[Subject] | None = Field(default=None)
     type: str | None = Field(default=None)
     content: str | None = Field(default=None)
     metadata: dict[str, Any] | None = Field(default=None)
@@ -254,9 +256,9 @@ class BulkDocumentAccess(BaseModel):
     """One document's readers to add and writers to set."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
-    slug: str
-    readers: list[str] = Field(default_factory=list)
-    writers: list[str] | None = Field(default=None)
+    slug: Slug
+    readers: list[Subject] = Field(default_factory=list)
+    writers: list[Subject] | None = Field(default=None)
 
 
 class BulkDocumentDone(BaseModel):
@@ -286,7 +288,7 @@ class BulkVersion(BaseModel):
     """The next version of one document."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
-    slug: str
+    slug: Slug
     base_n: int
     content: str
     metadata: dict[str, Any] | None = Field(default=None)
@@ -446,8 +448,8 @@ class CreateFolder(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     name: str
-    parent_id: str | None = Field(default=None)
-    folder_id: str = Field(default='')
+    parent_id: Ref | None = Field(default=None)
+    folder_id: Ref = Field(default='')
 
 
 class CreateProject(BaseModel):
@@ -769,7 +771,7 @@ class GraphCypherBatch(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     queries: list[BatchedQuery]
-    project_id: str | None = Field(default=None)
+    project_id: Ref | None = Field(default=None)
     max_rows: int = Field(default=1000)
 
 
@@ -779,7 +781,7 @@ class GraphCypherQuery(BaseModel):
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     cypher: str
     parameters: dict[str, Any] = Field(default_factory=dict)
-    project_id: str | None = Field(default=None)
+    project_id: Ref | None = Field(default=None)
     semantic_query: str = Field(default='')
     max_rows: int = Field(default=1000)
 
@@ -1056,13 +1058,13 @@ class NewWatch(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     name: str
-    project_id: str | None = Field(default=None)
-    type_id: str | None = Field(default=None)
-    document_ids: list[str] = Field(default_factory=list)
+    project_id: Ref | None = Field(default=None)
+    type_id: Ref | None = Field(default=None)
+    document_ids: list[Ref] = Field(default_factory=list)
     condition: ConditionInput | None = Field(default=None)
     fires: Literal['entering', 'leaving', 'both'] = Field(default='entering')
     due: DueMoment | None = Field(default=None)
-    notify: list[str] = Field(default_factory=list)
+    notify: list[Subject] = Field(default_factory=list)
 
 
 class OccupantView(BaseModel):
@@ -1124,7 +1126,7 @@ class PlaceDocument(BaseModel):
     """Where a document sits, and whether it is put away."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
-    parent_id: str | None = Field(default=None)
+    parent_id: Ref | None = Field(default=None)
     to_top: bool = Field(default=False)
     archived: bool | None = Field(default=None)
 
@@ -1146,7 +1148,7 @@ class PostComment(BaseModel):
     quote_start: int | None = Field(default=None)
     quote_end: int | None = Field(default=None)
     suggested_text: str | None = Field(default=None)
-    parent_id: str | None = Field(default=None)
+    parent_id: Ref | None = Field(default=None)
 
 
 class PostReply(BaseModel):
@@ -1306,7 +1308,7 @@ class RelationDeclaration(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     type: str
-    target: str
+    target: Slug
     target_n: int | None = Field(default=None)
     weight: float | None = Field(default=None)
     rationale: str = Field(default='')
@@ -1471,8 +1473,8 @@ class SharedDocumentPublish(BaseModel):
     exported_at: datetime | None = Field(default=None)
     author: str | None = Field(default=None)
     visibility: str = Field(default='private')
-    audience: list[str] = Field(default_factory=list)
-    project_id: str
+    audience: list[Subject] = Field(default_factory=list)
+    project_id: Ref
     approval_policy: ApprovalPolicy | None = Field(default=None)
     type: str | None = Field(default=None)
 
@@ -1600,7 +1602,7 @@ class TransferOwner(BaseModel):
     """Who the document should belong to next."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
-    user_id: str
+    user_id: Ref
 
 
 class TransitionDefinition(BaseModel):
@@ -1611,7 +1613,7 @@ class TransitionDefinition(BaseModel):
     from_state: str
     to_state: str
     label: str = Field(default='')
-    by: list[str] = Field(default_factory=list)
+    by: list[Subject] = Field(default_factory=list)
     reason: Literal['optional', 'required'] = Field(default='optional')
     requires_approval: bool = Field(default=False)
 
@@ -1700,7 +1702,7 @@ class UpdateFolder(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     name: str | None = Field(default=None)
-    parent_id: str | None = Field(default=None)
+    parent_id: Ref | None = Field(default=None)
     to_top: bool = Field(default=False)
     archived: bool | None = Field(default=None)
 
@@ -1787,7 +1789,7 @@ class WatchChange(BaseModel):
     name: str | None = Field(default=None)
     condition: ConditionInput | None = Field(default=None)
     fires: Literal['entering', 'leaving', 'both'] | None = Field(default=None)
-    notify: list[str] | None = Field(default=None)
+    notify: list[Subject] | None = Field(default=None)
 
 
 class WatchEventView(BaseModel):
@@ -1900,7 +1902,7 @@ class WriterGrant(BaseModel):
     """WriterGrant"""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
-    writers: list[str] = Field(default_factory=list)
+    writers: list[Subject] = Field(default_factory=list)
 
 
 class YourDecisions(BaseModel):

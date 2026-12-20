@@ -9,6 +9,11 @@ from igni_artifacts_client import DocChain
 dc = DocChain.as_app(app, 'https://docchain.acme.example')        # or as_person / as_space / inside_igni
 ```
 
+**Pass the thing, not its id.** Wherever a request takes an id, it also takes the thing the service answered:
+`type_id=risk`, `dc.add_group_member(committee, …)`, `notify=[committee, ana]`, `slug=document`. The client sends the
+id (`risk.id`, a project's `project_id`), a group as `group:<id>`, a person by user id, an app as `app:<id>`, a
+document by its slug. A string is still sent as it is.
+
 ## Who may open what: types, groups and access rules
 
 Access is data. A document type carries its rules; a group is a list of people and apps. The service applies
@@ -21,8 +26,8 @@ from igni_artifacts_client.models import (
 )
 
 committee = await dc.create_group(register, GroupName(name='risk-committee', label='Risk committee'))
-await dc.add_group_member(committee.id, AddMember(member='ana@acme.example'))
-await dc.add_group_member(committee.id, AddMember(member='app:intake-bot'))
+await dc.add_group_member(committee, AddMember(member='ana@acme.example'))
+await dc.add_group_member(committee, AddMember(member='app:intake-bot'))
 
 definition = TypeDefinitionInput(
     name='risk',
@@ -32,12 +37,12 @@ definition = TypeDefinitionInput(
         FieldDefinitionInput(name='owner', type='person', grants='write'),   # whoever is named here may edit it
     ],
     states=[StateDefinition(name='open', initial=True), StateDefinition(name='closed', final=True)],
-    transitions=[TransitionDefinition(from_state='open', to_state='closed', by=[f'group:{committee.id}'])],
+    transitions=[TransitionDefinition(from_state='open', to_state='closed', by=[committee])],
     access=[
         AccessRuleInput(who='role:admin', grants='write'),
         # The committee reads every risk once it is high, open or closed.
         AccessRuleInput(
-            who=f'group:{committee.id}', grants='read',
+            who=committee, grants='read',
             when=ConditionInput(field='impact', op='gte', value=4),
         ),
     ],
@@ -46,9 +51,9 @@ risk = await dc.create_type(register, definition)
 
 # A type changes as a whole, against the version you read, so two admins never overwrite each other.
 auditors = await dc.create_group(register, GroupName(name='auditors'))
-definition.access.append(AccessRuleInput(who=f'group:{auditors.id}', grants='read'))
-current = await dc.read_type(risk.id)
-await dc.change_type(risk.id, ChangeType(definition=definition, if_version=current.version))
+definition.access.append(AccessRuleInput(who=auditors, grants='read'))
+current = await dc.read_type(risk)
+await dc.change_type(risk, ChangeType(definition=definition, if_version=current.version))
 ```
 
 `who` is `group:<id>`, `role:<role>` or `space:<app id>/<their id>`; a `person` field with `grants` adds whoever
@@ -86,13 +91,13 @@ from igni_artifacts_client.models import ConditionInput, NewWatch, WatchChange
 watch = await dc.watches.create(NewWatch(
     name='High risks opened',
     project_id=register,
-    type_id=risk.id,
+    type_id=risk,
     condition=ConditionInput(all=[
         ConditionInput(field='impact', op='gte', value=4),
         ConditionInput(state=['open']),
     ]),
     fires='entering',                                     # or 'leaving', 'both'
-    notify=[f'group:{committee.id}', 'field:owner'],      # the same subjects as access rules, plus person fields
+    notify=[committee, 'field:owner'],                    # the same subjects as access rules, plus person fields
 ))
 
 # Follow it live: what is waiting first, then again each time the service says so. Keep `next` to resume.
@@ -105,9 +110,9 @@ async for batch in dc.follow_watches(after=saved_cursor):
 # Or pull on your own schedule.
 batch = await dc.watches.events(after=saved_cursor)
 
-await dc.watches.update(watch.id, WatchChange(if_version=watch.version, notify=[f'group:{committee.id}']))
-await dc.watches.pause(watch.id)
-await dc.watches.resume(watch.id)                         # what meets it now is recorded, not announced
+await dc.watches.update(watch, WatchChange(if_version=watch.version, notify=[committee]))
+await dc.watches.pause(watch)
+await dc.watches.resume(watch)                            # what meets it now is recorded, not announced
 ```
 
 A person is told only of documents they may read; an event never reaches someone the rules keep out.
@@ -122,7 +127,7 @@ from igni_artifacts_client.models import DueMoment
 # Thirty days before a risk's review date, while it is still open.
 await dc.watches.create(NewWatch(
     name='Reviews due in 30 days',
-    type_id=risk.id,
+    type_id=risk,
     condition=ConditionInput(state=['open']),
     due=DueMoment(of='field:review', days=-30),           # or DueMoment(of='state', days=14): 14 days in its state
     notify=['field:owner'],
@@ -135,7 +140,7 @@ await dc.watches.create(NewWatch(
 from igni_artifacts_client import WebhookRejected, verify_webhook
 from igni_artifacts_client.models import WebhookSet
 
-hook = await dc.watches.set_webhook(watch.id, WebhookSet(url='https://backend.acme.example/docchain'))
+hook = await dc.watches.set_webhook(watch, WebhookSet(url='https://backend.acme.example/docchain'))
 store_secret(hook.secret)                                 # shown this once; setting the webhook again makes a new one
 
 # In your endpoint, with the raw body and the X-DocChain-Signature header:
@@ -153,7 +158,7 @@ for event in batch.events:
 return 200
 
 # How sending goes: 'ok' or 'failing', how far it got, and the last error.
-print((await dc.watches.get(watch.id)).webhook)
+print((await dc.watches.get(watch)).webhook)
 ```
 
 ### The organisation's window
