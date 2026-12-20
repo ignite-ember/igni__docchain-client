@@ -9,8 +9,8 @@ import json
 
 import httpx
 
-from igni_artifacts_client import DocChain
-from igni_artifacts_client.models import BulkAccess, BulkDelete, BulkDocuments, BulkVersions
+from doc_chain import DocChain
+from doc_chain.models import BulkAccess, BulkDelete, BulkDocuments, BulkVersions
 
 URL = 'https://docchain.test'
 

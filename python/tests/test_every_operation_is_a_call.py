@@ -6,7 +6,7 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from igni_artifacts_client.api import BiApi, ChainApi, DocChainApi, GraphApi, WatchesApi
+from doc_chain.api import BiApi, ChainApi, DocChainApi, GraphApi, WatchesApi
 
 DOCUMENT = Path(__file__).resolve().parents[2] / 'openapi.json'
 

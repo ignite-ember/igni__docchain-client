@@ -15,7 +15,7 @@ client's reads still see its own writes (they wait for the newest change it was 
     found = await doc_chain.project_documents(project)   # waits until the load is in the graph
 
 The calls are generated from the service's own description
-(`igni_artifacts_client.api`). This adds where the token comes from, the
+(`doc_chain.api`). This adds where the token comes from, the
 one retry after a refused token, the errors, consistency, the comment
 stream and the document room.
 """
@@ -30,15 +30,15 @@ from typing import Any
 import httpx
 from pydantic import BaseModel, TypeAdapter
 
-from igni_artifacts_client.api import BiApi, ChainApi, DocChainApi, GraphApi, WatchesApi
-from igni_artifacts_client.consistency import AFTER, ASK, SEQ, Changes, Consistency
-from igni_artifacts_client.errors import error_for
-from igni_artifacts_client.models import WatchEventsView
-from igni_artifacts_client.room import DocumentRoom
-from igni_artifacts_client.tokens.exchanged import Exchanged, ExchangesTokens
-from igni_artifacts_client.tokens.inside_igni import InsideIgni
-from igni_artifacts_client.tokens.source import TokenSource
-from igni_artifacts_client.tokens.supplied import Supplied
+from doc_chain.api import BiApi, ChainApi, DocChainApi, GraphApi, WatchesApi
+from doc_chain.consistency import AFTER, ASK, SEQ, Changes, Consistency
+from doc_chain.errors import error_for
+from doc_chain.models import WatchEventsView
+from doc_chain.room import DocumentRoom
+from doc_chain.tokens.exchanged import Exchanged, ExchangesTokens
+from doc_chain.tokens.inside_igni import InsideIgni
+from doc_chain.tokens.source import TokenSource
+from doc_chain.tokens.supplied import Supplied
 
 #: How many times a read waiting for the graph comes back before it gives up.
 CATCH_UP_TRIES = 3

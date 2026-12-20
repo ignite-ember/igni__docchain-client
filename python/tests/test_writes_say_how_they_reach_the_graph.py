@@ -8,8 +8,8 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from igni_artifacts_client import DocChain, ServiceUnavailable
-from igni_artifacts_client.models import WriterGrant
+from doc_chain import DocChain, ServiceUnavailable
+from doc_chain.models import WriterGrant
 
 URL = 'https://docchain.test'
 VERSIONS = {'versions': [], 'head_n': 0}

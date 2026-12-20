@@ -10,8 +10,8 @@ import json
 import httpx
 import pytest
 
-from igni_artifacts_client import Busy, DocChain
-from igni_artifacts_client.models import GraphCypherBatch, GraphCypherQuery
+from doc_chain import Busy, DocChain
+from doc_chain.models import GraphCypherBatch, GraphCypherQuery
 
 URL = 'https://docchain.test'
 ANSWER = {'columns': ['n'], 'rows': [{'n': 3}], 'truncated': False, 'error': '', 'retry_after': None}

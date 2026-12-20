@@ -9,7 +9,7 @@ from datetime import datetime
 
 from pydantic import BaseModel, ConfigDict
 
-from igni_artifacts_client.models import Recipient
+from doc_chain.models import Recipient
 
 #: How old a signed call may be, in seconds, before it is taken for a replay.
 TOLERANCE = 300

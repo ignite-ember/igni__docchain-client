@@ -546,6 +546,12 @@ export const DecisionState = {
 } as const;
 export type DecisionState = (typeof DecisionState)[keyof typeof DecisionState];
 
+/** A type as `define` left it, and what that took. */
+export interface DefinedType {
+  type: DocumentType;
+  outcome: "created" | "unchanged" | "changed";
+}
+
 /** DocumentAccessLog */
 export interface DocumentAccessLog {
   entries?: Array<AccessLogEntry>;

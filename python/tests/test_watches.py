@@ -9,8 +9,8 @@ import json
 
 import httpx
 
-from igni_artifacts_client import DocChain
-from igni_artifacts_client.models import NewWatch
+from doc_chain import DocChain
+from doc_chain.models import NewWatch
 
 URL = 'https://docchain.test'
 WATCH = {
