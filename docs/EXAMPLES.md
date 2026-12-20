@@ -15,31 +15,40 @@ Access is data. A document type carries its rules; a group is a list of people a
 the rules on every read, so nothing is copied onto documents and a changed rule is in force at once.
 
 ```python
-from igni_artifacts_client.models import AddMember, ChangeType, GroupName, TypeDefinitionInput
+from igni_artifacts_client.models import (
+    AccessRuleInput, AddMember, ChangeType, ConditionInput, FieldDefinitionInput, GroupName, StateDefinition,
+    TransitionDefinition, TypeDefinitionInput,
+)
 
 committee = await dc.create_group(register, GroupName(name='risk-committee', label='Risk committee'))
 await dc.add_group_member(committee.id, AddMember(member='ana@acme.example'))
 await dc.add_group_member(committee.id, AddMember(member='app:intake-bot'))
 
-risk = await dc.create_type(register, TypeDefinitionInput.model_validate({
-    'name': 'risk',
-    'fields': [
-        {'name': 'impact', 'type': 'number', 'filterable': True},
-        {'name': 'review', 'type': 'date'},
-        {'name': 'owner', 'type': 'person', 'grants': 'write'},      # whoever is named here may edit it
+definition = TypeDefinitionInput(
+    name='risk',
+    fields=[
+        FieldDefinitionInput(name='impact', type='number', filterable=True),
+        FieldDefinitionInput(name='review', type='date'),
+        FieldDefinitionInput(name='owner', type='person', grants='write'),   # whoever is named here may edit it
     ],
-    'states': [{'name': 'open', 'initial': True}, {'name': 'closed', 'final': True}],
-    'transitions': [{'from_state': 'open', 'to_state': 'closed', 'by': [f'group:{committee.id}']}],
-    'access': [
-        {'who': 'role:admin', 'grants': 'write'},
+    states=[StateDefinition(name='open', initial=True), StateDefinition(name='closed', final=True)],
+    transitions=[TransitionDefinition(from_state='open', to_state='closed', by=[f'group:{committee.id}'])],
+    access=[
+        AccessRuleInput(who='role:admin', grants='write'),
         # The committee reads every risk once it is high, open or closed.
-        {'who': f'group:{committee.id}', 'grants': 'read', 'when': {'field': 'impact', 'op': 'gte', 'value': 4}},
+        AccessRuleInput(
+            who=f'group:{committee.id}', grants='read',
+            when=ConditionInput(field='impact', op='gte', value=4),
+        ),
     ],
-}))
+)
+risk = await dc.create_type(register, definition)
 
-# A rule changes against the version you read, so two admins never overwrite each other.
+# A type changes as a whole, against the version you read, so two admins never overwrite each other.
+auditors = await dc.create_group(register, GroupName(name='auditors'))
+definition.access.append(AccessRuleInput(who=f'group:{auditors.id}', grants='read'))
 current = await dc.read_type(risk.id)
-await dc.change_type(risk.id, ChangeType(definition=next_definition, if_version=current.version))
+await dc.change_type(risk.id, ChangeType(definition=definition, if_version=current.version))
 ```
 
 `who` is `group:<id>`, `role:<role>` or `space:<app id>/<their id>`; a `person` field with `grants` adds whoever
@@ -72,16 +81,19 @@ A watch is a condition over documents. DocChain tells you when a document starts
 nothing more: the event names the document, and you read it as you may. What you do next is yours.
 
 ```python
-from igni_artifacts_client.models import NewWatch, WatchChange
+from igni_artifacts_client.models import ConditionInput, NewWatch, WatchChange
 
-watch = await dc.watches.create(NewWatch.model_validate({
-    'name': 'High risks opened',
-    'project_id': register,
-    'type_id': risk.id,
-    'condition': {'all': [{'field': 'impact', 'op': 'gte', 'value': 4}, {'state': ['open']}]},
-    'fires': 'entering',                                  # or 'leaving', 'both'
-    'notify': [f'group:{committee.id}', 'field:owner'],   # the same subjects as access rules, plus person fields
-}))
+watch = await dc.watches.create(NewWatch(
+    name='High risks opened',
+    project_id=register,
+    type_id=risk.id,
+    condition=ConditionInput(all=[
+        ConditionInput(field='impact', op='gte', value=4),
+        ConditionInput(state=['open']),
+    ]),
+    fires='entering',                                     # or 'leaving', 'both'
+    notify=[f'group:{committee.id}', 'field:owner'],      # the same subjects as access rules, plus person fields
+))
 
 # Follow it live: what is waiting first, then again each time the service says so. Keep `next` to resume.
 async for batch in dc.follow_watches(after=saved_cursor):
@@ -105,14 +117,16 @@ to name.
 ### A moment in time
 
 ```python
+from igni_artifacts_client.models import DueMoment
+
 # Thirty days before a risk's review date, while it is still open.
-await dc.watches.create(NewWatch.model_validate({
-    'name': 'Reviews due in 30 days',
-    'type_id': risk.id,
-    'condition': {'state': ['open']},
-    'due': {'of': 'field:review', 'days': -30},           # or {'of': 'state', 'days': 14}: 14 days in its state
-    'notify': ['field:owner'],
-}))
+await dc.watches.create(NewWatch(
+    name='Reviews due in 30 days',
+    type_id=risk.id,
+    condition=ConditionInput(state=['open']),
+    due=DueMoment(of='field:review', days=-30),           # or DueMoment(of='state', days=14): 14 days in its state
+    notify=['field:owner'],
+))
 ```
 
 ### A webhook instead of a connection
