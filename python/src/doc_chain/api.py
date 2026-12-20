@@ -10,7 +10,7 @@ from datetime import datetime
 from typing import Any
 from urllib.parse import quote
 
-from igni_artifacts_client.models import (
+from doc_chain.models import (
     AccessAsks,
     AddMember,
     AppendAccepted,
@@ -40,6 +40,7 @@ from igni_artifacts_client.models import (
     CypherAnswer,
     DecideEdge,
     DecisionReason,
+    DefinedType,
     DocumentAccessLog,
     DocumentAccessView,
     DocumentDecisions,
@@ -135,7 +136,7 @@ from igni_artifacts_client.models import (
     WebhookSet,
     WriterGrant,
 )
-from igni_artifacts_client.refs import Ref, Slug, Subject, id_of, slug_of, subject_of
+from doc_chain.refs import Ref, Slug, Subject, id_of, slug_of, subject_of
 
 
 def _segment(value: object) -> str:
@@ -935,6 +936,15 @@ class DocChainApi:
             '/v1/docchain/decisions/due',
             params={'before': before, 'project_id': id_of(project_id, 'project_id'), 'approver': approver},
             answer=DueDecisions,
+        )
+
+    async def define_type(self, project_id: Ref, name: str, body: TypeDefinitionInput) -> DefinedType:
+        """Safe to send every time (from code that defines its types, say)."""
+        return await self._call(
+            'PUT',
+            f'/v1/docchain/projects/{_segment(id_of(project_id, "project_id"))}/types/{_segment(name)}',
+            body=body,
+            answer=DefinedType,
         )
 
     async def delete_folder(self, folder_id: Ref) -> None:

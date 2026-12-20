@@ -12,8 +12,8 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from igni_artifacts_client import DocChain
-from igni_artifacts_client.models import (
+from doc_chain import DocChain
+from doc_chain.models import (
     AccessRuleInput,
     AddMember,
     ApprovalStageInput,
@@ -49,7 +49,7 @@ from igni_artifacts_client.models import (
     WatchEventView,
     WatchView,
 )
-from igni_artifacts_client.refs import id_of, slug_of, subject_of
+from doc_chain.refs import id_of, slug_of, subject_of
 
 URL = 'https://docchain.test'
 COMMITTEE = Group(id='g-1', project_id='p-1', name='committee')

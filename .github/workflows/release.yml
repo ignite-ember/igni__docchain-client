@@ -2,8 +2,8 @@ name: Release
 
 # Publishes DocChain's open clients to the public registries:
 #
-#   PyPI    igni-artifacts-client
-#   npmjs   @ignite-ember/artifacts-client
+#   PyPI    igni-doc-chain
+#   npmjs   @ignite-ember/doc-chain
 #
 # Pushing `v<version>` (say `v0.3.0`) publishes that version and attaches
 # the wheel, sdist, tarball, SBOM and provenance to the GitHub Release for
@@ -151,7 +151,7 @@ jobs:
         run: |
           uv export --frozen --directory python --no-dev --all-extras \
             --format cyclonedx1.5 --preview-features sbom-export \
-            -o "$PWD/dist/clients/sbom/igni-artifacts-client-$VERSION.cdx.json"
+            -o "$PWD/dist/clients/sbom/igni-doc-chain-$VERSION.cdx.json"
 
       - name: Checksums
         run: |
@@ -176,7 +176,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: testpypi
-      url: https://test.pypi.org/project/igni-artifacts-client/
+      url: https://test.pypi.org/project/igni-doc-chain/
     permissions:
       id-token: write  # trusted publishing
     steps:
@@ -226,7 +226,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: pypi
-      url: https://pypi.org/project/igni-artifacts-client/
+      url: https://pypi.org/project/igni-doc-chain/
     permissions:
       id-token: write  # trusted publishing
     steps:
@@ -249,7 +249,7 @@ jobs:
     runs-on: ubuntu-latest
     environment:
       name: npm
-      url: https://www.npmjs.com/package/@ignite-ember/artifacts-client
+      url: https://www.npmjs.com/package/@ignite-ember/doc-chain
     permissions:
       id-token: write  # trusted publishing, and provenance
     steps:
@@ -309,7 +309,7 @@ jobs:
         env:
           VERSION: ${{ needs.resolve.outputs.version }}
           BUNDLE: ${{ steps.attest.outputs.bundle-path }}
-        run: cp "$BUNDLE" "dist/clients/igni-artifacts-client-$VERSION.provenance.sigstore.json"
+        run: cp "$BUNDLE" "dist/clients/igni-doc-chain-$VERSION.provenance.sigstore.json"
 
       - name: Create or update the release
         env:
@@ -325,7 +325,7 @@ jobs:
             if [ "$PRERELEASE" = "true" ]; then flags+=(--prerelease); fi
             gh release create "$TAG" --repo "$REPO" --verify-tag "${flags[@]}" \
               --title "DocChain clients $VERSION" \
-              --notes "igni-artifacts-client $VERSION on PyPI and @ignite-ember/artifacts-client $VERSION on npmjs, generated from DocChain $VERSION's client API. The files below are the same bytes; SHA256SUMS lists their digests, every file has GitHub build provenance, and the *.cdx.json file is a CycloneDX SBOM."
+              --notes "igni-doc-chain $VERSION on PyPI and @ignite-ember/doc-chain $VERSION on npmjs, generated from DocChain $VERSION's client API. The files below are the same bytes; SHA256SUMS lists their digests, every file has GitHub build provenance, and the *.cdx.json file is a CycloneDX SBOM."
           fi
           gh release upload "$TAG" --repo "$REPO" --clobber \
             dist/clients/python/* dist/clients/npm/*.tgz dist/clients/sbom/*.cdx.json \

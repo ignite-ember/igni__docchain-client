@@ -11,7 +11,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from igni_artifacts_client.refs import Ref, Slug, Subject
+from doc_chain.refs import Ref, Slug, Subject
 
 
 class ApproverKind(StrEnum):
@@ -741,6 +741,14 @@ class DecisionReason(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     reason: str = Field(default='')
+
+
+class DefinedType(BaseModel):
+    """A type as `define` left it, and what that took."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    type: DocumentType
+    outcome: Literal['created', 'unchanged', 'changed']
 
 
 class DocumentAccessLog(BaseModel):
@@ -2409,6 +2417,7 @@ CypherAnswer.model_rebuild()
 DecideEdge.model_rebuild()
 DecisionEntry.model_rebuild()
 DecisionReason.model_rebuild()
+DefinedType.model_rebuild()
 DocumentAccessLog.model_rebuild()
 DocumentAccessView.model_rebuild()
 DocumentDecisions.model_rebuild()

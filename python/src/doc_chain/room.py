@@ -23,7 +23,7 @@ class DocumentRoom:
         try:
             from websockets.asyncio.client import connect
         except ImportError as exc:  # pragma: no cover - the extra is the fix
-            raise ImportError('the room needs the extra: pip install "igni-artifacts-client[room]"') from exc
+            raise ImportError('the room needs the extra: pip install "igni-doc-chain[room]"') from exc
         socket = await connect(url)
         await socket.send(json.dumps({'token': token}))
         return cls(socket)

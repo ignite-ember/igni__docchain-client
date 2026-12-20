@@ -1,10 +1,10 @@
-# igni-artifacts-client
+# igni-doc-chain
 
 Every call of igni DocChain from your own Python code: as a person, as an app, or as one of an app's spaces.
 
 ```sh
-pip install igni-artifacts-client            # the calls
-pip install "igni-artifacts-client[room]"    # and a document's live room
+pip install igni-doc-chain            # the calls
+pip install "igni-doc-chain[room]"    # and a document's live room
 ```
 
 The client's version is the DocChain version it was generated from. Client `0.3.0` speaks to DocChain `0.3.0` and later.
@@ -25,7 +25,7 @@ DocChain takes the token igni server gives an identity for DocChain's own URL. T
 
 ```python
 from igni_client import App
-from igni_artifacts_client import DocChain
+from doc_chain import DocChain
 
 app = App.from_environment()
 async with DocChain.as_app(app, 'https://docchain.example.com') as doc_chain:
@@ -42,7 +42,7 @@ An app never opens a document shared with an email domain, nor anything in anoth
 
 ## The calls
 
-One async method per operation of the service, with its models in `igni_artifacts_client.models`. Every operation is
+One async method per operation of the service, with its models in `doc_chain.models`. Every operation is
 described in [`openapi.json`](https://github.com/ignite-ember/igni__docchain-client/blob/main/openapi.json). They sit in three places:
 
 **Pass the thing, not its id.** Wherever a request takes an id, it also takes what the service answered:
@@ -84,7 +84,7 @@ optional `weight`: zero or more, up to 1,000,000,000. Search and project listing
 `meta=key:value`.
 
 ```python
-from igni_artifacts_client.models import AppendVersion, PostComment
+from doc_chain.models import AppendVersion, PostComment
 
 found = await doc_chain.graph.search(q='rollback plan', project_id=project)
 slug = found.hits[0].slug
@@ -100,7 +100,7 @@ documents the caller may open: the service rewrites the query to that before it 
 leave it out to read every project the caller may see.
 
 ```python
-from igni_artifacts_client.models import GraphCypherQuery
+from doc_chain.models import GraphCypherQuery
 
 answer = await doc_chain.graph.cypher(
     GraphCypherQuery(
@@ -136,7 +136,7 @@ still run. In a batch, name every column (`RETURN a.name AS name`), and drop rep
 `UNION` (`UNION ALL` is fine).
 
 ```python
-from igni_artifacts_client.models import BatchedQuery, GraphCypherBatch
+from doc_chain.models import BatchedQuery, GraphCypherBatch
 
 answers = await doc_chain.graph.cypher_many(GraphCypherBatch(project_id=project, queries=[
     BatchedQuery(cypher='MATCH (r:Risk) RETURN r.state AS state, count(*) AS n'),
@@ -172,7 +172,7 @@ own, the graph is written once for them all, and an item refused refuses the req
 `Item 2 (pricing): …`) with nothing of it kept.
 
 ```python
-from igni_artifacts_client.models import BulkDocument, BulkDocuments, BulkVersion, BulkVersions
+from doc_chain.models import BulkDocument, BulkDocuments, BulkVersion, BulkVersions
 
 done = await doc_chain.bulk_documents(project, BulkDocuments(documents=[
     BulkDocument(doc_id='pricing', title='Pricing', content='# Pricing\n…', writers=['cy@acme.test']),

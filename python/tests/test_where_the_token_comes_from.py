@@ -10,8 +10,8 @@ from __future__ import annotations
 import httpx
 import pytest
 
-from igni_artifacts_client import DocChain, NotSignedIn
-from igni_artifacts_client.tokens.inside_igni import InsideIgni
+from doc_chain import DocChain, NotSignedIn
+from doc_chain.tokens.inside_igni import InsideIgni
 
 URL = 'https://docchain.test'
 DOOR = 'http://127.0.0.1:7100/token'

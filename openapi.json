@@ -1383,6 +1383,73 @@
         }
       }
     },
+    "/v1/docchain/projects/{project_id}/types/{name}": {
+      "put": {
+        "tags": [
+          "Types"
+        ],
+        "summary": "Define a type by name: made if new, left as it is if the same, changed otherwise",
+        "description": "Safe to send every time (from code that defines its types, say). A field or state given without an id keeps\nthe id of the one of that name, so its documents' values stay theirs.",
+        "operationId": "define_type",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TypeDefinition-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DefinedType"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/docchain/types/{type_id}": {
       "get": {
         "tags": [
@@ -9573,6 +9640,29 @@
         ],
         "title": "DecisionState",
         "description": "A version's decision state."
+      },
+      "DefinedType": {
+        "properties": {
+          "type": {
+            "$ref": "#/components/schemas/DocumentType"
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "created",
+              "unchanged",
+              "changed"
+            ],
+            "title": "Outcome"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "outcome"
+        ],
+        "title": "DefinedType",
+        "description": "A type as `define` left it, and what that took."
       },
       "DocumentAccessLog": {
         "properties": {

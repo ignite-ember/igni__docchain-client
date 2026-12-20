@@ -1,9 +1,9 @@
-# @ignite-ember/artifacts-client
+# @ignite-ember/doc-chain
 
 Every call of igni DocChain from your own TypeScript or JavaScript code: as a person, as an app, or as one of an app's spaces.
 
 ```sh
-npm install @ignite-ember/artifacts-client
+npm install @ignite-ember/doc-chain
 ```
 
 The client's version is the DocChain version it was generated from. Client `0.3.0` speaks to DocChain `0.3.0` and later.
@@ -24,7 +24,7 @@ DocChain takes the token igni server gives an identity for DocChain's own URL. T
 
 ```ts
 import { App } from "@ignite-ember/igni-client";
-import { DocChain } from "@ignite-ember/artifacts-client";
+import { DocChain } from "@ignite-ember/doc-chain";
 
 const app = App.fromEnvironment();
 const docChain = DocChain.asApp(app, "https://docchain.example.com");

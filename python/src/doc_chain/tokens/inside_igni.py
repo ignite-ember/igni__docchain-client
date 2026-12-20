@@ -8,7 +8,7 @@ import time
 import httpx
 from pydantic import BaseModel
 
-from igni_artifacts_client.errors import NotSignedIn
+from doc_chain.errors import NotSignedIn
 
 
 class _Issued(BaseModel):

@@ -13,8 +13,8 @@ import httpx
 import pytest
 from pydantic import ValidationError
 
-from igni_artifacts_client import Conflict, DocChain, Invalid, NotAllowed, NotSignedIn, ServiceUnavailable
-from igni_artifacts_client.models import GrantView, PostComment, SearchResults
+from doc_chain import Conflict, DocChain, Invalid, NotAllowed, NotSignedIn, ServiceUnavailable
+from doc_chain.models import GrantView, PostComment, SearchResults
 
 URL = 'https://docchain.test'
 

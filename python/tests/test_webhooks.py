@@ -8,7 +8,7 @@ import json
 
 import pytest
 
-from igni_artifacts_client import WebhookRejected, verify_webhook
+from doc_chain import WebhookRejected, verify_webhook
 
 SECRET = 'a-secret'
 BODY = json.dumps(

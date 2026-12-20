@@ -2,8 +2,8 @@
 
 | Registry | Package |
 |---|---|
-| PyPI | `igni-artifacts-client` |
-| npmjs | `@ignite-ember/artifacts-client` |
+| PyPI | `igni-doc-chain` |
+| npmjs | `@ignite-ember/doc-chain` |
 
 Both carry the version of the DocChain service they were generated from, which is `info.version` in `openapi.json`.
 
@@ -21,7 +21,7 @@ The workflow stores no publishing credential. The registries trust it through tr
 
 1. **GitHub environments.** Create `pypi`, `testpypi` and `npm`. Give `pypi` and `npm` the same required reviewer, so one approval releases both, and let them deploy only from `v*` tags.
 2. **PyPI.** At pypi.org → Your account → Publishing, add a pending publisher:
-   - project `igni-artifacts-client`;
+   - project `igni-doc-chain`;
    - owner `ignite-ember`;
    - repository `igni__docchain-client`;
    - workflow `release.yml`;

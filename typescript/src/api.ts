@@ -34,6 +34,7 @@ import type {
   CypherAnswer,
   DecideEdge,
   DecisionReason,
+  DefinedType,
   DocumentAccessLog,
   DocumentAccessView,
   DocumentDecisions,
@@ -629,6 +630,11 @@ export class DocChainApi {
   /** What awaits a decision, and approvals that expire, across the documents you may open */
   decisionsDue(query: { before?: string | null; project_id?: Ref; approver?: string } = {}): Promise<DueDecisions> {
     return this.call<DueDecisions>("GET", `/v1/docchain/decisions/due`, { query: resolve(SHAPES, "?decisions_due", query) as Record<string, unknown> });
+  }
+
+  /** Safe to send every time (from code that defines its types, say). */
+  defineType(projectId: Ref, name: string, body: TypeDefinitionInput): Promise<DefinedType> {
+    return this.call<DefinedType>("PUT", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/types/${encodeURIComponent(String(name))}`, { body: resolve(SHAPES, "TypeDefinitionInput", body) });
   }
 
   /** Remove a folder. */

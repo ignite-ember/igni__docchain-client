@@ -3,7 +3,7 @@
     python tools/codegen.py          # write them
     python tools/codegen.py --check  # exit 1 when any is stale
 
-Python (`python/src/igni_artifacts_client/{models,api}.py`): a
+Python (`python/src/doc_chain/{models,api}.py`): a
 Pydantic model per schema, and a `DocChainApi` with one async method per
 operation. TypeScript (`typescript/src/{models,api}.ts`): an
 interface per schema, and a `DocChainApi` with one method per operation.
@@ -26,7 +26,7 @@ from typing import Any
 
 ROOT = Path(__file__).resolve().parents[1]
 DOCUMENT = ROOT / 'openapi.json'
-PYTHON = ROOT / 'python' / 'src' / 'igni_artifacts_client'
+PYTHON = ROOT / 'python' / 'src' / 'doc_chain'
 TYPESCRIPT = ROOT / 'typescript' / 'src'
 BANNER = 'GENERATED from openapi.json by tools/codegen.py; do not edit.'
 #: Operations whose answer is not one JSON value: hand-written in each client.
@@ -284,7 +284,7 @@ class PythonClient:
             head.append(f'from typing import {", ".join(sorted(types.typing))}')
         head += ['', 'from pydantic import BaseModel, ConfigDict, Field']
         if self.references:
-            head += ['', f'from igni_artifacts_client.refs import {", ".join(sorted(self.references))}']
+            head += ['', f'from doc_chain.refs import {", ".join(sorted(self.references))}']
         return '\n'.join(head + body) + '\n'
 
     def _model(self, name: str, schema: dict[str, Any], types: PythonTypes) -> list[str]:
@@ -356,14 +356,14 @@ class PythonClient:
         typing = sorted(types.typing | {'Any'})
         head += [f'from typing import {", ".join(typing)}', 'from urllib.parse import quote', '']
         if used:
-            head += imports('igni_artifacts_client.models', used)
+            head += imports('doc_chain.models', used)
         helpers = sorted(
             name
             for name in ('Ref', 'Slug', 'Subject', 'id_of', 'slug_of', 'subject_of')
             if re.search(rf'\b{name}\b', '\n'.join(methods))
         )
         if helpers:
-            head.append(f'from igni_artifacts_client.refs import {", ".join(helpers)}')
+            head.append(f'from doc_chain.refs import {", ".join(helpers)}')
         head += [
             '',
             '',

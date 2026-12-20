@@ -4,7 +4,7 @@ Python first; the TypeScript client has the same calls in camelCase (`doc_chain.
 Every call acts as the caller: a person, a space or an app, and sees only what that caller may open.
 
 ```python
-from igni_artifacts_client import DocChain
+from doc_chain import DocChain
 
 doc_chain = DocChain.as_app(app, 'https://docchain.acme.example')        # or as_person / as_space / inside_igni
 ```
@@ -20,7 +20,7 @@ Access is data. A document type carries its rules; a group is a list of people a
 the rules on every read, so nothing is copied onto documents and a changed rule is in force at once.
 
 ```python
-from igni_artifacts_client.models import (
+from doc_chain.models import (
     AccessRuleInput, AddMember, ChangeType, ConditionInput, FieldDefinitionInput, FieldType, GroupName, StateDefinition, TransitionDefinition, TypeDefinitionInput,
 )
 
@@ -63,7 +63,7 @@ comparison, `state`, or `within` (related to a document, directly or through oth
 ## What a caller can see, and why
 
 ```python
-from igni_artifacts_client.models import GraphCypherQuery
+from doc_chain.models import GraphCypherQuery
 
 # Every list, search and query returns only documents the caller may open.
 found = await doc_chain.graph.cypher(GraphCypherQuery(
@@ -85,7 +85,7 @@ A watch is a condition over documents. DocChain tells you when a document starts
 nothing more: the event names the document, and you read it as you may. What you do next is yours.
 
 ```python
-from igni_artifacts_client.models import ConditionInput, NewWatch, WatchChange, WatchFires
+from doc_chain.models import ConditionInput, NewWatch, WatchChange, WatchFires
 
 watch = await doc_chain.watches.create(NewWatch(
     name='High risks opened',
@@ -121,7 +121,7 @@ to name.
 ### A moment in time
 
 ```python
-from igni_artifacts_client.models import DueMoment
+from doc_chain.models import DueMoment
 
 # Thirty days before a risk's review date, while it is still open.
 await doc_chain.watches.create(NewWatch(
@@ -136,8 +136,8 @@ await doc_chain.watches.create(NewWatch(
 ### A webhook instead of a connection
 
 ```python
-from igni_artifacts_client import WebhookRejected, verify_webhook
-from igni_artifacts_client.models import WebhookSet
+from doc_chain import WebhookRejected, verify_webhook
+from doc_chain.models import WebhookSet
 
 hook = await doc_chain.watches.set_webhook(watch, WebhookSet(url='https://backend.acme.example/docchain'))
 store_secret(hook.secret)                                 # shown this once; setting the webhook again makes a new one
@@ -165,7 +165,7 @@ print((await doc_chain.watches.get(watch)).webhook)
 Events are kept for a replay window, 7 days unless an admin changes it:
 
 ```python
-from igni_artifacts_client.models import WatchSettingsChange
+from doc_chain.models import WatchSettingsChange
 
 await doc_chain.watches.set_settings(WatchSettingsChange(retention_days=30))   # an organisation admin's to set
 ```
@@ -178,7 +178,7 @@ One type, using every building block. Everything below is optional on a field or
 behaves as before.
 
 ```python
-from igni_artifacts_client.models import (
+from doc_chain.models import (
     ChoiceDetailInput, ComputedResult, FieldDefinitionInput, FieldType, StateDefinition, TransitionDefinition, TypeDefinitionInput,
 )
 
@@ -225,10 +225,26 @@ A person writes `impact` and `likelihood`; `score` and `priority` are worked out
 set it. Giving a computed field or someone else's field a value of your own, or choosing `legacy`, is refused with a
 sentence that says so (`DocChainError.status == 422`).
 
+## Defining a type from code, every time it runs
+
+```python
+from doc_chain.models import FieldDefinitionInput, FieldType, TypeDefinitionInput
+
+ASSET = TypeDefinitionInput(name='asset', fields=[
+    FieldDefinitionInput(name='owner_team', type=FieldType.TEXT),
+    FieldDefinitionInput(name='impact', type=FieldType.NUMBER, scale=0),
+])
+defined = await doc_chain.define_type(register, 'asset', ASSET)
+print(defined.outcome)    # created the first time, unchanged after, changed when ASSET changes
+```
+
+Fields sent without ids keep the ids of those with the same names, so documents keep their values across versions of
+the definition. A field dropped from it is gone from new versions; older versions keep its values.
+
 ## A field the project defines once
 
 ```python
-from igni_artifacts_client.models import FieldDefinitionInput, FieldType, LibraryFieldChange
+from doc_chain.models import FieldDefinitionInput, FieldType, LibraryFieldChange
 
 await doc_chain.save_library_field(register, 'data_classification', LibraryFieldChange(
     definition=FieldDefinitionInput(name='data_classification', type=FieldType.CHOICE,
@@ -245,7 +261,7 @@ Changing it changes every type using it, or none: the answer names the documents
 ## Approval in stages
 
 ```python
-from igni_artifacts_client.models import (
+from doc_chain.models import (
     ApprovalPolicyInput, ApprovalStageInput, Approver, ApproverKind, AtLeast,
 )
 
@@ -259,7 +275,7 @@ await doc_chain.chain.set_approval_policy(document, ApprovalPolicyInput(stages=[
 ## Watches: changes, repeats, and not telling the one who did it
 
 ```python
-from igni_artifacts_client.models import ConditionInput, DueMoment, NewWatch, WatchFires
+from doc_chain.models import ConditionInput, DueMoment, NewWatch, WatchFires
 
 # Each new version of an open risk that changes its impact, likelihood or owner; not to whoever wrote it.
 await doc_chain.watches.create(NewWatch(
@@ -277,7 +293,7 @@ await doc_chain.watches.create(NewWatch(
 ## Imports and syncs: send everything, every time
 
 ```python
-from igni_artifacts_client.models import BulkDocument, BulkDocuments
+from doc_chain.models import BulkDocument, BulkDocuments
 
 done = await doc_chain.bulk_documents(register, BulkDocuments(documents=[
     BulkDocument(doc_id=row['external_id'], title=row['name'], type='risk', content=row['notes'],
@@ -293,7 +309,7 @@ The whole request is one transaction: if one item is refused, nothing of it is k
 ## Metrics defined once: saved queries
 
 ```python
-from igni_artifacts_client.models import RunSavedQuery, SavedQuery
+from doc_chain.models import RunSavedQuery, SavedQuery
 
 await doc_chain.graph.save_query(register, 'top_risks', SavedQuery(
     description='Open risks by score, highest first',
@@ -308,7 +324,7 @@ top = await doc_chain.graph.run_query(register, 'top_risks', RunSavedQuery(param
 ## A reference to a deleted document
 
 ```python
-from igni_artifacts_client.models import ResolveDocuments
+from doc_chain.models import ResolveDocuments
 
 for d in (await doc_chain.resolve_documents(ResolveDocuments(ids=control_ids))).documents:
     print(d.id, d.status)    # live (slug, title), removed (when, last hash), or unknown
@@ -317,7 +333,7 @@ for d in (await doc_chain.resolve_documents(ResolveDocuments(ids=control_ids))).
 ## The BI export's configuration
 
 ```python
-from igni_artifacts_client.models import (
+from doc_chain.models import (
     BiColumnName, BiConfigChange, BiConfigInput, BiRelationColumn, BiTypeConfigInput, RelationDirection,
 )
 
@@ -336,7 +352,7 @@ print(await doc_chain.bi.status())    # how current the tables are: building, an
 ## A library for other organisations
 
 ```python
-from igni_artifacts_client.models import NewLibrary, NewRelease
+from doc_chain.models import NewLibrary, NewRelease
 
 # In the publishing organisation, by an admin:
 library = await doc_chain.publish_library(controls_project, NewLibrary(name='Acme control library'))

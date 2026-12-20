@@ -4,14 +4,14 @@ Every call of [igni DocChain](https://igni.sh/docs/docchain) from your own code:
 
 | Language | Package | Install | Docs |
 |---|---|---|---|
-| Python | [`igni-artifacts-client`](https://pypi.org/project/igni-artifacts-client/) | `pip install igni-artifacts-client` | [python/README.md](python/README.md) |
-| TypeScript | [`@ignite-ember/artifacts-client`](https://www.npmjs.com/package/@ignite-ember/artifacts-client) | `npm install @ignite-ember/artifacts-client` | [typescript/README.md](typescript/README.md) |
+| Python | [`igni-doc-chain`](https://pypi.org/project/igni-doc-chain/) | `pip install igni-doc-chain` | [python/README.md](python/README.md) |
+| TypeScript | [`@ignite-ember/doc-chain`](https://www.npmjs.com/package/@ignite-ember/doc-chain) | `npm install @ignite-ember/doc-chain` | [typescript/README.md](typescript/README.md) |
 
 A client's version is the DocChain version it was generated from. Client `0.3.0` speaks to DocChain `0.3.0` and later.
 
 ```python
-from igni_artifacts_client import DocChain
-from igni_artifacts_client.models import GraphCypherQuery
+from doc_chain import DocChain
+from doc_chain.models import GraphCypherQuery
 
 async with DocChain.as_space(space, 'https://docchain.example.com') as doc_chain:
     found = await doc_chain.graph.search(q='MFA', project_id=vendor)

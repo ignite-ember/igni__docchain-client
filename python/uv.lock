@@ -157,7 +157,7 @@ wheels = [
 ]
 
 [[package]]
-name = "igni-artifacts-client"
+name = "igni-doc-chain"
 version = "0.3.0"
 source = { editable = "." }
 dependencies = [
@@ -172,7 +172,7 @@ room = [
 
 [package.dev-dependencies]
 dev = [
-    { name = "igni-artifacts-client", extra = ["room"] },
+    { name = "igni-doc-chain", extra = ["room"] },
     { name = "mypy" },
     { name = "pytest" },
     { name = "pytest-asyncio" },
@@ -189,7 +189,7 @@ provides-extras = ["room"]
 
 [package.metadata.requires-dev]
 dev = [
-    { name = "igni-artifacts-client", extras = ["room"] },
+    { name = "igni-doc-chain", extras = ["room"] },
     { name = "mypy", specifier = ">=1.19" },
     { name = "pytest", specifier = ">=9.0.2" },
     { name = "pytest-asyncio", specifier = ">=1.3.0" },
