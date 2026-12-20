@@ -45,6 +45,11 @@ An app never opens a document shared with an email domain, nor anything in anoth
 One async method per operation of the service, with its models in `igni_artifacts_client.models`. Every operation is
 described in [`openapi.json`](https://github.com/ignite-ember/igni__docchain-client/blob/main/openapi.json). They sit in three places:
 
+**Pass the thing, not its id.** Wherever a request takes an id, it also takes what the service answered:
+`type_id=risk`, `dc.add_group_member(committee, …)`, `dc.watches.pause(watch)`, `notify=[committee, ana]`,
+`slug=document`. The client sends the id (a project's `project_id`), a group as `group:<id>`, a person by user id, an
+app as `app:<id>`, a document by its slug; a string is sent as it is.
+
 - **`dc.chain`**: one document's chain, its versions and what they were built on;
 - **`dc.graph`**: the documents graph, across documents;
 - **`dc`** itself: documents, folders, projects, sharing and comments.

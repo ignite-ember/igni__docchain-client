@@ -4,6 +4,8 @@
  * GENERATED from openapi.json by tools/codegen.py; do not edit.
  */
 
+import type { Ref, Slug, Subject } from "./refs.js";
+
 /** One request, as the owner sees it. */
 export interface AccessAsk {
   id: string;
@@ -33,7 +35,7 @@ export interface AccessLogEntry {
 
 /** Grants `who` `grants` on the type's documents, those `when` holds for. */
 export interface AccessRuleInput {
-  who: string;
+  who: Subject;
   grants: "read" | "write" | "create";
   when?: ConditionInput | null;
 }
@@ -47,7 +49,7 @@ export interface AccessRuleOutput {
 
 /** Somebody in the organisation by user id or address, or an app by `app:<id>`. */
 export interface AddMember {
-  member: string;
+  member: Subject;
 }
 
 /** A version whose own link holds, written from a version of another document that does not. */
@@ -98,7 +100,7 @@ export interface ApprovalPolicy {
 /** A person (by user id), an app (by app id), an app's end user (`<app id>/<their id>`), or a project group. */
 export interface Approver {
   kind: "person" | "app" | "space" | "group";
-  id: string;
+  id: Ref;
 }
 
 /** A request to be let in — for yourself, or for a colleague. */
@@ -143,7 +145,7 @@ export interface BindFolder {
   machine_id: string;
   path: string;
   remote?: string | null;
-  project_id: string;
+  project_id: Ref;
 }
 
 /** A document whose current values a definition change would not keep. */
@@ -172,7 +174,7 @@ export interface BulkAccessDone {
 
 /** BulkDelete */
 export interface BulkDelete {
-  slugs: Array<string>;
+  slugs: Array<Slug>;
 }
 
 /** BulkDeleted */
@@ -187,8 +189,8 @@ export interface BulkDocument {
   kind?: string;
   html?: string;
   visibility?: string;
-  audience?: Array<string>;
-  writers?: Array<string> | null;
+  audience?: Array<Subject>;
+  writers?: Array<Subject> | null;
   type?: string | null;
   content?: string | null;
   metadata?: Record<string, unknown> | null;
@@ -197,9 +199,9 @@ export interface BulkDocument {
 
 /** One document's readers to add and writers to set. */
 export interface BulkDocumentAccess {
-  slug: string;
-  readers?: Array<string>;
-  writers?: Array<string> | null;
+  slug: Slug;
+  readers?: Array<Subject>;
+  writers?: Array<Subject> | null;
 }
 
 /** BulkDocumentDone */
@@ -221,7 +223,7 @@ export interface BulkDocumentsDone {
 
 /** The next version of one document. */
 export interface BulkVersion {
-  slug: string;
+  slug: Slug;
   base_n: number;
   content: string;
   metadata?: Record<string, unknown> | null;
@@ -351,8 +353,8 @@ export interface ConditionOutput {
 /** A folder to make, and optionally the id it already has. */
 export interface CreateFolder {
   name: string;
-  parent_id?: string | null;
-  folder_id?: string;
+  parent_id?: Ref | null;
+  folder_id?: Ref;
 }
 
 /** A name somebody typed. */
@@ -610,7 +612,7 @@ export interface GraphCypherAnswers {
 /** Several queries answered as one, from one reading of what the caller may see: a dashboard's widgets. */
 export interface GraphCypherBatch {
   queries: Array<BatchedQuery>;
-  project_id?: string | null;
+  project_id?: Ref | null;
   max_rows?: number;
 }
 
@@ -618,7 +620,7 @@ export interface GraphCypherBatch {
 export interface GraphCypherQuery {
   cypher: string;
   parameters?: Record<string, unknown>;
-  project_id?: string | null;
+  project_id?: Ref | null;
   semantic_query?: string;
   max_rows?: number;
 }
@@ -839,13 +841,13 @@ export interface NamedApprover {
 /** A condition over documents, and who is told when a document starts or stops meeting it. */
 export interface NewWatch {
   name: string;
-  project_id?: string | null;
-  type_id?: string | null;
-  document_ids?: Array<string>;
+  project_id?: Ref | null;
+  type_id?: Ref | null;
+  document_ids?: Array<Ref>;
   condition?: ConditionInput | null;
   fires?: "entering" | "leaving" | "both";
   due?: DueMoment | null;
-  notify?: Array<string>;
+  notify?: Array<Subject>;
 }
 
 /** One person in a document, as every other person sees them. */
@@ -893,7 +895,7 @@ export interface Passages {
 
 /** Where a document sits, and whether it is put away. */
 export interface PlaceDocument {
-  parent_id?: string | null;
+  parent_id?: Ref | null;
   to_top?: boolean;
   archived?: boolean | null;
 }
@@ -911,7 +913,7 @@ export interface PostComment {
   quote_start?: number | null;
   quote_end?: number | null;
   suggested_text?: string | null;
-  parent_id?: string | null;
+  parent_id?: Ref | null;
 }
 
 /** A reply in an existing thread. */
@@ -1037,7 +1039,7 @@ export interface RelationDecision {
 /** One relation a version declares: to the target document (its slug), at its head unless `target_n` says. */
 export interface RelationDeclaration {
   type: string;
-  target: string;
+  target: Slug;
   target_n?: number | null;
   weight?: number | null;
   rationale?: string;
@@ -1172,8 +1174,8 @@ export interface SharedDocumentPublish {
   exported_at?: string | null;
   author?: string | null;
   visibility?: string;
-  audience?: Array<string>;
-  project_id: string;
+  audience?: Array<Subject>;
+  project_id: Ref;
   approval_policy?: ApprovalPolicy | null;
   type?: string | null;
 }
@@ -1281,7 +1283,7 @@ export interface StateView {
 
 /** Who the document should belong to next. */
 export interface TransferOwner {
-  user_id: string;
+  user_id: Ref;
 }
 
 /** A move from one state to another: who may make it, and what it needs. */
@@ -1290,7 +1292,7 @@ export interface TransitionDefinition {
   from_state: string;
   to_state: string;
   label?: string;
-  by?: Array<string>;
+  by?: Array<Subject>;
   reason?: "optional" | "required";
   requires_approval?: boolean;
 }
@@ -1361,7 +1363,7 @@ export interface UnverifiedAncestor {
 /** A rename, a move, an archive, or any combination. */
 export interface UpdateFolder {
   name?: string | null;
-  parent_id?: string | null;
+  parent_id?: Ref | null;
   to_top?: boolean;
   archived?: boolean | null;
 }
@@ -1434,7 +1436,7 @@ export interface WatchChange {
   name?: string | null;
   condition?: ConditionInput | null;
   fires?: "entering" | "leaving" | "both" | null;
-  notify?: Array<string> | null;
+  notify?: Array<Subject> | null;
 }
 
 /** One event: ids only. */
@@ -1523,7 +1525,7 @@ export interface Within {
 
 /** WriterGrant */
 export interface WriterGrant {
-  writers?: Array<string>;
+  writers?: Array<Subject>;
 }
 
 /** What the reader may do on the head version, so a page offers only that. */

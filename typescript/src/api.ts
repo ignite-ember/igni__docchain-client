@@ -111,6 +111,44 @@ import type {
   WebhookSet,
   WriterGrant,
 } from "./models.js";
+import { idOf, resolve, slugOf, subjectOf } from "./refs.js";
+import type { Ref, Slug, Subject, Shape } from "./refs.js";
+
+/** The request shapes whose fields may name things, and how (`refs.resolve`). */
+const SHAPES: Record<string, Shape> = {
+  "?create_folder": { project_id: "ref" },
+  "?decisions_due": { project_id: "ref" },
+  "?search": { project_id: "ref" },
+  "?tree": { project_id: "ref" },
+  "AccessRuleInput": { who: "subject" },
+  "AddMember": { member: "subject" },
+  "AppendVersion": { relations: { shape: "RelationDeclaration" } },
+  "ApprovalPolicy": { approvers: { shape: "Approver" } },
+  "Approver": { id: "ref" },
+  "BindFolder": { project_id: "ref" },
+  "BulkAccess": { documents: { shape: "BulkDocumentAccess" } },
+  "BulkDelete": { slugs: "slug" },
+  "BulkDocument": { audience: "subject", writers: "subject", relations: { shape: "RelationDeclaration" } },
+  "BulkDocumentAccess": { slug: "slug", readers: "subject", writers: "subject" },
+  "BulkDocuments": { documents: { shape: "BulkDocument" } },
+  "BulkVersion": { slug: "slug", relations: { shape: "RelationDeclaration" } },
+  "BulkVersions": { versions: { shape: "BulkVersion" } },
+  "ChangeType": { definition: { shape: "TypeDefinitionInput" } },
+  "CreateFolder": { parent_id: "ref", folder_id: "ref" },
+  "GraphCypherBatch": { project_id: "ref" },
+  "GraphCypherQuery": { project_id: "ref" },
+  "NewWatch": { project_id: "ref", type_id: "ref", document_ids: "ref", notify: "subject" },
+  "PlaceDocument": { parent_id: "ref" },
+  "PostComment": { parent_id: "ref" },
+  "RelationDeclaration": { target: "slug" },
+  "SharedDocumentPublish": { audience: "subject", project_id: "ref", approval_policy: { shape: "ApprovalPolicy" } },
+  "TransferOwner": { user_id: "ref" },
+  "TransitionDefinition": { by: "subject" },
+  "TypeDefinitionInput": { transitions: { shape: "TransitionDefinition" }, access: { shape: "AccessRuleInput" } },
+  "UpdateFolder": { parent_id: "ref" },
+  "WatchChange": { notify: "subject" },
+  "WriterGrant": { writers: "subject" },
+};
 
 /** How the client sends one call; the transport it is built with provides it. */
 export type Call = <T>(
@@ -124,153 +162,153 @@ export class ChainApi {
   constructor(protected readonly call: Call) {}
 
   /** Who gained or lost access through a rule, a field or a relation, newest first. */
-  accessLog(slug: string): Promise<DocumentAccessLog> {
-    return this.call<DocumentAccessLog>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/access-log`, {});
+  accessLog(slug: Slug): Promise<DocumentAccessLog> {
+    return this.call<DocumentAccessLog>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/access-log`, {});
   }
 
   /** Append a version to a co-authored document */
-  append(slug: string, body: AppendVersion): Promise<AppendAccepted> {
-    return this.call<AppendAccepted>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/versions`, { body });
+  append(slug: Slug, body: AppendVersion): Promise<AppendAccepted> {
+    return this.call<AppendAccepted>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/versions`, { body: resolve(SHAPES, "AppendVersion", body) });
   }
 
   /** Approve one version */
-  approve(slug: string, n: number, body: DecisionReason): Promise<DocumentDecisions> {
-    return this.call<DocumentDecisions>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/versions/${encodeURIComponent(String(n))}/approve`, { body });
+  approve(slug: Slug, n: number, body: DecisionReason): Promise<DocumentDecisions> {
+    return this.call<DocumentDecisions>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/versions/${encodeURIComponent(String(n))}/approve`, { body });
   }
 
   /** Every pending, rejected, withdrawn or expired version above this document */
-  blockedBy(slug: string): Promise<BlockedBy> {
-    return this.call<BlockedBy>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/blocked-by`, {});
+  blockedBy(slug: Slug): Promise<BlockedBy> {
+    return this.call<BlockedBy>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/blocked-by`, {});
   }
 
   /** This document needs no approval from its next undecided version on */
-  clearApprovalPolicy(slug: string): Promise<DocumentDecisions> {
-    return this.call<DocumentDecisions>("DELETE", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/approval-policy`, {});
+  clearApprovalPolicy(slug: Slug): Promise<DocumentDecisions> {
+    return this.call<DocumentDecisions>("DELETE", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/approval-policy`, {});
   }
 
   /** A person saying yes or no to what the agent proposed. */
-  decideSource(edgeId: string, body: DecideEdge): Promise<LineageEdge> {
-    return this.call<LineageEdge>("POST", `/v1/docchain/shared/edges/${encodeURIComponent(String(edgeId))}/decide`, { body });
+  decideSource(edgeId: Ref, body: DecideEdge): Promise<LineageEdge> {
+    return this.call<LineageEdge>("POST", `/v1/docchain/shared/edges/${encodeURIComponent(String(idOf(edgeId, "edge_id")))}/decide`, { body });
   }
 
   /** A document's approval policy, each version's decision state, and every decision */
-  decisions(slug: string): Promise<DocumentDecisions> {
-    return this.call<DocumentDecisions>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/decisions`, {});
+  decisions(slug: Slug): Promise<DocumentDecisions> {
+    return this.call<DocumentDecisions>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/decisions`, {});
   }
 
   /** Unpublish a shared document. */
-  delete(slug: string): Promise<void> {
-    return this.call<void>("DELETE", `/v1/docchain/shared/${encodeURIComponent(String(slug))}`, { kind: "none" });
+  delete(slug: Slug): Promise<void> {
+    return this.call<void>("DELETE", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}`, { kind: "none" });
   }
 
   /** Throw the edit in progress away: its text was written as a version another way. */
-  dropDraft(slug: string): Promise<void> {
-    return this.call<void>("DELETE", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/draft`, { kind: "none" });
+  dropDraft(slug: Slug): Promise<void> {
+    return this.call<void>("DELETE", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/draft`, { kind: "none" });
   }
 
   /** Chain Fields */
-  fields(slug: string): Promise<TypedFields> {
-    return this.call<TypedFields>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/fields`, {});
+  fields(slug: Slug): Promise<TypedFields> {
+    return this.call<TypedFields>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/fields`, {});
   }
 
   /** Still editing: hold what is built on this document */
-  hold(slug: string, body: PlaceHold): Promise<HoldView> {
-    return this.call<HoldView>("PUT", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/hold`, { body });
+  hold(slug: Slug, body: PlaceHold): Promise<HoldView> {
+    return this.call<HoldView>("PUT", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/hold`, { body });
   }
 
   /** Every hold and release on this document */
-  holds(slug: string): Promise<HoldHistory> {
-    return this.call<HoldHistory>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/hold/history`, {});
+  holds(slug: Slug): Promise<HoldHistory> {
+    return this.call<HoldHistory>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/hold/history`, {});
   }
 
   /** Everything that requires this document or was built on it, however far down, with its state */
-  impact(slug: string): Promise<Impact> {
-    return this.call<Impact>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/impact`, {});
+  impact(slug: Slug): Promise<Impact> {
+    return this.call<Impact>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/impact`, {});
   }
 
   /** The verdict the person's own model gave, so reopening the row shows the same one. */
-  keepSourceReview(edgeId: string, body: EdgeReview): Promise<EdgeReview> {
-    return this.call<EdgeReview>("PUT", `/v1/docchain/shared/edges/${encodeURIComponent(String(edgeId))}/review`, { body });
+  keepSourceReview(edgeId: Ref, body: EdgeReview): Promise<EdgeReview> {
+    return this.call<EdgeReview>("PUT", `/v1/docchain/shared/edges/${encodeURIComponent(String(idOf(edgeId, "edge_id")))}/review`, { body });
   }
 
   /** Both directions around one version, plus what it quoted. */
-  lineage(slug: string, query: { n?: number } = {}): Promise<Lineage> {
-    return this.call<Lineage>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/lineage`, { query });
+  lineage(slug: Slug, query: { n?: number } = {}): Promise<Lineage> {
+    return this.call<Lineage>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/lineage`, { query });
   }
 
   /** Along one of its type's transitions, by whoever it names; recorded in the document's ledger. */
-  move(slug: string, body: Move): Promise<TypedFields> {
-    return this.call<TypedFields>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/transitions`, { body });
+  move(slug: Slug, body: Move): Promise<TypedFields> {
+    return this.call<TypedFields>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/transitions`, { body });
   }
 
   /** Read a published document, if you are allowed to. */
-  page(slug: string): Promise<string> {
-    return this.call<string>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}`, { kind: "text" });
+  page(slug: Slug): Promise<string> {
+    return this.call<string>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}`, { kind: "text" });
   }
 
   /** The head version's passages, with the ids search would show for them. */
-  passages(slug: string): Promise<Passages> {
-    return this.call<Passages>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/passages`, {});
+  passages(slug: Slug): Promise<Passages> {
+    return this.call<Passages>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/passages`, {});
   }
 
   /** Turn the draft into a version. */
-  publishDraft(slug: string): Promise<DraftPublished> {
-    return this.call<DraftPublished>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/draft/publish`, {});
+  publishDraft(slug: Slug): Promise<DraftPublished> {
+    return this.call<DraftPublished>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/draft/publish`, {});
   }
 
   /** Pull a co-authored chain */
-  read(slug: string, query: { after?: number } = {}): Promise<VersionList> {
-    return this.call<VersionList>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/versions`, { query });
+  read(slug: Slug, query: { after?: number } = {}): Promise<VersionList> {
+    return this.call<VersionList>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/versions`, { query });
   }
 
   /** The unsaved edit in progress, if there is one. */
-  readDraft(slug: string): Promise<DraftState> {
-    return this.call<DraftState>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/draft`, {});
+  readDraft(slug: Slug): Promise<DraftState> {
+    return this.call<DraftState>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/draft`, {});
   }
 
   /** Whether this document is ready to act on, and why not */
-  readiness(slug: string): Promise<Readiness> {
-    return this.call<Readiness>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/readiness`, {});
+  readiness(slug: Slug): Promise<Readiness> {
+    return this.call<Readiness>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/readiness`, {});
   }
 
   /** Reject one version: final for that version */
-  reject(slug: string, n: number, body: DecisionReason): Promise<DocumentDecisions> {
-    return this.call<DocumentDecisions>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/versions/${encodeURIComponent(String(n))}/reject`, { body });
+  reject(slug: Slug, n: number, body: DecisionReason): Promise<DocumentDecisions> {
+    return this.call<DocumentDecisions>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/versions/${encodeURIComponent(String(n))}/reject`, { body });
   }
 
   /** Done editing: offer resolution of what is built on this document */
-  release(slug: string): Promise<HoldReleased> {
-    return this.call<HoldReleased>("DELETE", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/hold`, {});
+  release(slug: Slug): Promise<HoldReleased> {
+    return this.call<HoldReleased>("DELETE", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/hold`, {});
   }
 
   /** "I have read the change and it is still true." The only thing that takes a document out of the stale queue, and deliberately not automatic when a source is appended to — that would assert somebody had checked when nobody had. */
-  repinSource(edgeId: string, body: Repin): Promise<LineageEdge> {
-    return this.call<LineageEdge>("POST", `/v1/docchain/shared/edges/${encodeURIComponent(String(edgeId))}/repin`, { body });
+  repinSource(edgeId: Ref, body: Repin): Promise<LineageEdge> {
+    return this.call<LineageEdge>("POST", `/v1/docchain/shared/edges/${encodeURIComponent(String(idOf(edgeId, "edge_id")))}/repin`, { body });
   }
 
   /** Write the edit in progress. */
-  saveDraft(slug: string, body: SaveDraft): Promise<void> {
-    return this.call<void>("PUT", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/draft`, { body, kind: "none" });
+  saveDraft(slug: Slug, body: SaveDraft): Promise<void> {
+    return this.call<void>("PUT", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/draft`, { body, kind: "none" });
   }
 
   /** Set who approves this document, and how many must agree */
-  setApprovalPolicy(slug: string, body: ApprovalPolicy): Promise<DocumentDecisions> {
-    return this.call<DocumentDecisions>("PUT", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/approval-policy`, { body });
+  setApprovalPolicy(slug: Slug, body: ApprovalPolicy): Promise<DocumentDecisions> {
+    return this.call<DocumentDecisions>("PUT", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/approval-policy`, { body: resolve(SHAPES, "ApprovalPolicy", body) });
   }
 
   /** Owner only, and a full replacement of the list. */
-  setWriters(slug: string, body: WriterGrant): Promise<WriterGrant> {
-    return this.call<WriterGrant>("PUT", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/writers`, { body });
+  setWriters(slug: Slug, body: WriterGrant): Promise<WriterGrant> {
+    return this.call<WriterGrant>("PUT", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/writers`, { body: resolve(SHAPES, "WriterGrant", body) });
   }
 
   /** What this edge is believed *on*, rather than who believed it. */
-  sourceEvidence(edgeId: string): Promise<EdgeEvidence> {
-    return this.call<EdgeEvidence>("GET", `/v1/docchain/shared/edges/${encodeURIComponent(String(edgeId))}/evidence`, {});
+  sourceEvidence(edgeId: Ref): Promise<EdgeEvidence> {
+    return this.call<EdgeEvidence>("GET", `/v1/docchain/shared/edges/${encodeURIComponent(String(idOf(edgeId, "edge_id")))}/evidence`, {});
   }
 
   /** `null` when nobody has asked. */
-  sourceReview(edgeId: string): Promise<EdgeReview | null> {
-    return this.call<EdgeReview | null>("GET", `/v1/docchain/shared/edges/${encodeURIComponent(String(edgeId))}/review`, {});
+  sourceReview(edgeId: Ref): Promise<EdgeReview | null> {
+    return this.call<EdgeReview | null>("GET", `/v1/docchain/shared/edges/${encodeURIComponent(String(idOf(edgeId, "edge_id")))}/review`, {});
   }
 
   /** One person's work queue, furthest behind first. */
@@ -279,38 +317,38 @@ export class ChainApi {
   }
 
   /** With `whole`, every tree joined to this document's: the chain a whole-tree run fixes, in one read. */
-  staleness(slug: string, query: { whole?: boolean } = {}): Promise<StaleTree> {
-    return this.call<StaleTree>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/staleness`, { query });
+  staleness(slug: Slug, query: { whole?: boolean } = {}): Promise<StaleTree> {
+    return this.call<StaleTree>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/staleness`, { query });
   }
 
   /** Publish a rendered document snapshot and get its shareable URL. */
   start(body: SharedDocumentPublish): Promise<SharedDocumentPublished> {
-    return this.call<SharedDocumentPublished>("POST", `/v1/docchain/shared`, { body });
+    return this.call<SharedDocumentPublished>("POST", `/v1/docchain/shared`, { body: resolve(SHAPES, "SharedDocumentPublish", body) });
   }
 
   /** Hand a document to somebody else in its organisation. */
-  transfer(slug: string, body: TransferOwner): Promise<OwnerTransferred> {
-    return this.call<OwnerTransferred>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/owner`, { body });
+  transfer(slug: Slug, body: TransferOwner): Promise<OwnerTransferred> {
+    return this.call<OwnerTransferred>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/owner`, { body: resolve(SHAPES, "TransferOwner", body) });
   }
 
   /** Verify a document's version history against its hash chain */
-  verify(slug: string): Promise<ChainReport> {
-    return this.call<ChainReport>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/chain`, {});
+  verify(slug: Slug): Promise<ChainReport> {
+    return this.call<ChainReport>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/chain`, {});
   }
 
   /** One version's text, for whoever may open the document. */
-  version(slug: string, n: number): Promise<VersionRow> {
-    return this.call<VersionRow>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/versions/${encodeURIComponent(String(n))}`, {});
+  version(slug: Slug, n: number): Promise<VersionRow> {
+    return this.call<VersionRow>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/versions/${encodeURIComponent(String(n))}`, {});
   }
 
   /** Everyone with access to the document by name, group, role, field, rule or relation, and why. */
-  whoHasAccess(slug: string): Promise<DocumentAccessView> {
-    return this.call<DocumentAccessView>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/who-has-access`, {});
+  whoHasAccess(slug: Slug): Promise<DocumentAccessView> {
+    return this.call<DocumentAccessView>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/who-has-access`, {});
   }
 
   /** Withdraw your approval of one version; it is withdrawn when withdrawals meet the rule */
-  withdraw(slug: string, n: number, body: DecisionReason): Promise<DocumentDecisions> {
-    return this.call<DocumentDecisions>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/versions/${encodeURIComponent(String(n))}/withdraw`, { body });
+  withdraw(slug: Slug, n: number, body: DecisionReason): Promise<DocumentDecisions> {
+    return this.call<DocumentDecisions>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/versions/${encodeURIComponent(String(n))}/withdraw`, { body });
   }
 }
 
@@ -320,17 +358,17 @@ export class GraphApi {
 
   /** Run your own read-only Cypher over the documents you may open, in one project or all of them */
   cypher(body: GraphCypherQuery): Promise<CypherAnswer> {
-    return this.call<CypherAnswer>("POST", `/v1/docchain/graph/cypher`, { body });
+    return this.call<CypherAnswer>("POST", `/v1/docchain/graph/cypher`, { body: resolve(SHAPES, "GraphCypherQuery", body) });
   }
 
   /** What a dashboard asks: each query as `graph_cypher` would answer it, but what the caller may see is worked out once for all of them, in one transaction. */
   cypherMany(body: GraphCypherBatch): Promise<GraphCypherAnswers> {
-    return this.call<GraphCypherAnswers>("POST", `/v1/docchain/graph/cypher/many`, { body });
+    return this.call<GraphCypherAnswers>("POST", `/v1/docchain/graph/cypher/many`, { body: resolve(SHAPES, "GraphCypherBatch", body) });
   }
 
   /** By whoever may write its source document; outside the version's hash, as a derivation edge's judgement is. */
-  decideRelation(relationId: string, body: RelationDecision): Promise<RelationRow> {
-    return this.call<RelationRow>("POST", `/v1/docchain/relations/${encodeURIComponent(String(relationId))}/decision`, { body });
+  decideRelation(relationId: Ref, body: RelationDecision): Promise<RelationRow> {
+    return this.call<RelationRow>("POST", `/v1/docchain/relations/${encodeURIComponent(String(idOf(relationId, "relation_id")))}/decision`, { body });
   }
 
   /** The chain of fewest relations between two documents (weighed routes: Cypher over RELATES) */
@@ -339,33 +377,33 @@ export class GraphApi {
   }
 
   /** What each document's current version was built on: the project's graph without one read per document. */
-  projectLinks(projectId: string): Promise<ProjectLinks> {
-    return this.call<ProjectLinks>("GET", `/v1/docchain/projects/${encodeURIComponent(String(projectId))}/links`, {});
+  projectLinks(projectId: Ref): Promise<ProjectLinks> {
+    return this.call<ProjectLinks>("GET", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/links`, {});
   }
 
   /** What each document's head declares, proposed ones included: the project's graph without one read per document. */
-  projectRelations(projectId: string): Promise<ProjectRelations> {
-    return this.call<ProjectRelations>("GET", `/v1/docchain/projects/${encodeURIComponent(String(projectId))}/relations`, {});
+  projectRelations(projectId: Ref): Promise<ProjectRelations> {
+    return this.call<ProjectRelations>("GET", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/relations`, {});
   }
 
   /** A document's typed relations, walked by type and depth */
-  relations(slug: string, query: { type?: Array<string>; depth?: number; direction?: string; include_candidates?: boolean } = {}): Promise<RelationEdges> {
-    return this.call<RelationEdges>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/relations`, { query });
+  relations(slug: Slug, query: { type?: Array<string>; depth?: number; direction?: string; include_candidates?: boolean } = {}): Promise<RelationEdges> {
+    return this.call<RelationEdges>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/relations`, { query });
   }
 
   /** Find passages by meaning across the documents you can open. */
-  search(query: { q: string; limit?: number; project_id: string; meta?: Array<string> }): Promise<SearchResults> {
-    return this.call<SearchResults>("GET", `/v1/docchain/shared/search`, { query });
+  search(query: { q: string; limit?: number; project_id: Ref; meta?: Array<string> }): Promise<SearchResults> {
+    return this.call<SearchResults>("GET", `/v1/docchain/shared/search`, { query: resolve(SHAPES, "?search", query) as Record<string, unknown> });
   }
 
   /** By the project's creator or an organisation's admin: the types bind everybody who files in it. */
-  setRelationTypes(projectId: string, body: RelationVocabulary): Promise<ProjectRow> {
-    return this.call<ProjectRow>("PUT", `/v1/docchain/projects/${encodeURIComponent(String(projectId))}/relation-types`, { body });
+  setRelationTypes(projectId: Ref, body: RelationVocabulary): Promise<ProjectRow> {
+    return this.call<ProjectRow>("PUT", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/relation-types`, { body });
   }
 
   /** Documents closest in meaning to this one, among those you can open. */
-  similar(slug: string, query: { limit?: number } = {}): Promise<SearchResults> {
-    return this.call<SearchResults>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/similar`, { query });
+  similar(slug: Slug, query: { limit?: number } = {}): Promise<SearchResults> {
+    return this.call<SearchResults>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/similar`, { query });
   }
 }
 
@@ -375,12 +413,12 @@ export class WatchesApi {
 
   /** It fires from now on: the documents that already meet it are recorded, not announced. */
   create(body: NewWatch): Promise<WatchView> {
-    return this.call<WatchView>("POST", `/v1/docchain/watches`, { body });
+    return this.call<WatchView>("POST", `/v1/docchain/watches`, { body: resolve(SHAPES, "NewWatch", body) });
   }
 
   /** Remove a watch */
-  delete(watchId: string): Promise<void> {
-    return this.call<void>("DELETE", `/v1/docchain/watches/${encodeURIComponent(String(watchId))}`, { kind: "none" });
+  delete(watchId: Ref): Promise<void> {
+    return this.call<void>("DELETE", `/v1/docchain/watches/${encodeURIComponent(String(idOf(watchId, "watch_id")))}`, { kind: "none" });
   }
 
   /** The events after your cursor that name you — you, a group you are in now, your role, or anyone with access — on a document you may read now; oldest first. */
@@ -389,8 +427,8 @@ export class WatchesApi {
   }
 
   /** One of your watches */
-  get(watchId: string): Promise<WatchView> {
-    return this.call<WatchView>("GET", `/v1/docchain/watches/${encodeURIComponent(String(watchId))}`, {});
+  get(watchId: Ref): Promise<WatchView> {
+    return this.call<WatchView>("GET", `/v1/docchain/watches/${encodeURIComponent(String(idOf(watchId, "watch_id")))}`, {});
   }
 
   /** Your watches */
@@ -399,23 +437,23 @@ export class WatchesApi {
   }
 
   /** Stop a watch firing */
-  pause(watchId: string): Promise<WatchView> {
-    return this.call<WatchView>("POST", `/v1/docchain/watches/${encodeURIComponent(String(watchId))}/pause`, {});
+  pause(watchId: Ref): Promise<WatchView> {
+    return this.call<WatchView>("POST", `/v1/docchain/watches/${encodeURIComponent(String(idOf(watchId, "watch_id")))}/pause`, {});
   }
 
   /** For an event whose webhook said `recipients_more`: the people it tells now, in user id order. */
-  recipients(watchId: string, seq: number, query: { after?: string; limit?: number } = {}): Promise<Recipients> {
-    return this.call<Recipients>("GET", `/v1/docchain/watches/${encodeURIComponent(String(watchId))}/events/${encodeURIComponent(String(seq))}/recipients`, { query });
+  recipients(watchId: Ref, seq: number, query: { after?: string; limit?: number } = {}): Promise<Recipients> {
+    return this.call<Recipients>("GET", `/v1/docchain/watches/${encodeURIComponent(String(idOf(watchId, "watch_id")))}/events/${encodeURIComponent(String(seq))}/recipients`, { query });
   }
 
   /** Stop sending a watch's events to a URL */
-  removeWebhook(watchId: string): Promise<void> {
-    return this.call<void>("DELETE", `/v1/docchain/watches/${encodeURIComponent(String(watchId))}/webhook`, { kind: "none" });
+  removeWebhook(watchId: Ref): Promise<void> {
+    return this.call<void>("DELETE", `/v1/docchain/watches/${encodeURIComponent(String(idOf(watchId, "watch_id")))}/webhook`, { kind: "none" });
   }
 
   /** It fires from now on: what changed while it was paused is recorded, not announced. */
-  resume(watchId: string): Promise<WatchView> {
-    return this.call<WatchView>("POST", `/v1/docchain/watches/${encodeURIComponent(String(watchId))}/resume`, {});
+  resume(watchId: Ref): Promise<WatchView> {
+    return this.call<WatchView>("POST", `/v1/docchain/watches/${encodeURIComponent(String(idOf(watchId, "watch_id")))}/resume`, {});
   }
 
   /** An organisation admin's to set. */
@@ -424,8 +462,8 @@ export class WatchesApi {
   }
 
   /** Signed batches of its events, sent after the writes that made them, retried until taken. */
-  setWebhook(watchId: string, body: WebhookSet): Promise<WebhookSecret> {
-    return this.call<WebhookSecret>("PUT", `/v1/docchain/watches/${encodeURIComponent(String(watchId))}/webhook`, { body });
+  setWebhook(watchId: Ref, body: WebhookSet): Promise<WebhookSecret> {
+    return this.call<WebhookSecret>("PUT", `/v1/docchain/watches/${encodeURIComponent(String(idOf(watchId, "watch_id")))}/webhook`, { body });
   }
 
   /** The organisation's settings for watches */
@@ -434,8 +472,8 @@ export class WatchesApi {
   }
 
   /** A changed condition fires from now on, as a new watch does: what meets it is recorded, not announced. */
-  update(watchId: string, body: WatchChange): Promise<WatchView> {
-    return this.call<WatchView>("PATCH", `/v1/docchain/watches/${encodeURIComponent(String(watchId))}`, { body });
+  update(watchId: Ref, body: WatchChange): Promise<WatchView> {
+    return this.call<WatchView>("PATCH", `/v1/docchain/watches/${encodeURIComponent(String(idOf(watchId, "watch_id")))}`, { body: resolve(SHAPES, "WatchChange", body) });
   }
 }
 
@@ -452,43 +490,43 @@ export class DocChainApi {
   }
 
   /** Add Group Member */
-  addGroupMember(groupId: string, body: AddMember): Promise<Group> {
-    return this.call<Group>("POST", `/v1/docchain/groups/${encodeURIComponent(String(groupId))}/members`, { body });
+  addGroupMember(groupId: Ref, body: AddMember): Promise<Group> {
+    return this.call<Group>("POST", `/v1/docchain/groups/${encodeURIComponent(String(idOf(groupId, "group_id")))}/members`, { body: resolve(SHAPES, "AddMember", body) });
   }
 
   /** Ask to be let into a document — for yourself or a colleague. */
-  askForAccess(slug: string, body: AskForAccess): Promise<LockedDocument> {
-    return this.call<LockedDocument>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/access`, { body });
+  askForAccess(slug: Slug, body: AskForAccess): Promise<LockedDocument> {
+    return this.call<LockedDocument>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/access`, { body });
   }
 
   /** Join this folder to a project */
   bindFolder(body: BindFolder): Promise<FolderProject> {
-    return this.call<FolderProject>("PUT", `/v1/docchain/projects/folders`, { body });
+    return this.call<FolderProject>("PUT", `/v1/docchain/projects/folders`, { body: resolve(SHAPES, "BindFolder", body) });
   }
 
   /** Up to 1,000 documents, as one change. */
   bulkAccess(body: BulkAccess): Promise<BulkAccessDone> {
-    return this.call<BulkAccessDone>("PUT", `/v1/docchain/bulk/access`, { body });
+    return this.call<BulkAccessDone>("PUT", `/v1/docchain/bulk/access`, { body: resolve(SHAPES, "BulkAccess", body) });
   }
 
   /** Up to 1,000 of the caller's documents, as one change. */
   bulkDelete(body: BulkDelete): Promise<BulkDeleted> {
-    return this.call<BulkDeleted>("POST", `/v1/docchain/bulk/delete`, { body });
+    return this.call<BulkDeleted>("POST", `/v1/docchain/bulk/delete`, { body: resolve(SHAPES, "BulkDelete", body) });
   }
 
   /** Up to 1,000 documents into one project, as one change. */
-  bulkDocuments(projectId: string, body: BulkDocuments): Promise<BulkDocumentsDone> {
-    return this.call<BulkDocumentsDone>("POST", `/v1/docchain/projects/${encodeURIComponent(String(projectId))}/bulk/documents`, { body });
+  bulkDocuments(projectId: Ref, body: BulkDocuments): Promise<BulkDocumentsDone> {
+    return this.call<BulkDocumentsDone>("POST", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/bulk/documents`, { body: resolve(SHAPES, "BulkDocuments", body) });
   }
 
   /** Up to 1,000 versions, as one change: each as a single write would be, against its own `base_n`. */
   bulkVersions(body: BulkVersions): Promise<BulkVersionsDone> {
-    return this.call<BulkVersionsDone>("POST", `/v1/docchain/bulk/versions`, { body });
+    return this.call<BulkVersionsDone>("POST", `/v1/docchain/bulk/versions`, { body: resolve(SHAPES, "BulkVersions", body) });
   }
 
   /** Add, rename, change or remove fields. */
-  changeType(typeId: string, body: ChangeType): Promise<DocumentType> {
-    return this.call<DocumentType>("PUT", `/v1/docchain/types/${encodeURIComponent(String(typeId))}`, { body });
+  changeType(typeId: Ref, body: ChangeType): Promise<DocumentType> {
+    return this.call<DocumentType>("PUT", `/v1/docchain/types/${encodeURIComponent(String(idOf(typeId, "type_id")))}`, { body: resolve(SHAPES, "ChangeType", body) });
   }
 
   /** People this account could share something with. */
@@ -497,13 +535,13 @@ export class DocChainApi {
   }
 
   /** Make a folder, at top level or inside a folder or document. */
-  createFolder(body: CreateFolder, query: { project_id?: string } = {}): Promise<FolderRow> {
-    return this.call<FolderRow>("POST", `/v1/docchain/shared/folders`, { query, body });
+  createFolder(body: CreateFolder, query: { project_id?: Ref } = {}): Promise<FolderRow> {
+    return this.call<FolderRow>("POST", `/v1/docchain/shared/folders`, { query: resolve(SHAPES, "?create_folder", query) as Record<string, unknown>, body: resolve(SHAPES, "CreateFolder", body) });
   }
 
   /** Create Group */
-  createGroup(projectId: string, body: GroupName): Promise<Group> {
-    return this.call<Group>("POST", `/v1/docchain/projects/${encodeURIComponent(String(projectId))}/groups`, { body });
+  createGroup(projectId: Ref, body: GroupName): Promise<Group> {
+    return this.call<Group>("POST", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/groups`, { body });
   }
 
   /** 409 with the existing project when the name is taken, case aside: the caller offers to join it. */
@@ -512,33 +550,33 @@ export class DocChainApi {
   }
 
   /** Create Type */
-  createType(projectId: string, body: TypeDefinitionInput): Promise<DocumentType> {
-    return this.call<DocumentType>("POST", `/v1/docchain/projects/${encodeURIComponent(String(projectId))}/types`, { body });
+  createType(projectId: Ref, body: TypeDefinitionInput): Promise<DocumentType> {
+    return this.call<DocumentType>("POST", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/types`, { body: resolve(SHAPES, "TypeDefinitionInput", body) });
   }
 
   /** What awaits a decision, and approvals that expire, across the documents you may open */
-  decisionsDue(query: { before?: string | null; project_id?: string; approver?: string } = {}): Promise<DueDecisions> {
-    return this.call<DueDecisions>("GET", `/v1/docchain/decisions/due`, { query });
+  decisionsDue(query: { before?: string | null; project_id?: Ref; approver?: string } = {}): Promise<DueDecisions> {
+    return this.call<DueDecisions>("GET", `/v1/docchain/decisions/due`, { query: resolve(SHAPES, "?decisions_due", query) as Record<string, unknown> });
   }
 
   /** Remove a folder. */
-  deleteFolder(folderId: string): Promise<void> {
-    return this.call<void>("DELETE", `/v1/docchain/shared/folders/${encodeURIComponent(String(folderId))}`, { kind: "none" });
+  deleteFolder(folderId: Ref): Promise<void> {
+    return this.call<void>("DELETE", `/v1/docchain/shared/folders/${encodeURIComponent(String(idOf(folderId, "folder_id")))}`, { kind: "none" });
   }
 
   /** Refused while a document of the project or one of its types still names it. */
-  deleteGroup(groupId: string): Promise<void> {
-    return this.call<void>("DELETE", `/v1/docchain/groups/${encodeURIComponent(String(groupId))}`, { kind: "none" });
+  deleteGroup(groupId: Ref): Promise<void> {
+    return this.call<void>("DELETE", `/v1/docchain/groups/${encodeURIComponent(String(idOf(groupId, "group_id")))}`, { kind: "none" });
   }
 
   /** Delete Type */
-  deleteType(typeId: string): Promise<void> {
-    return this.call<void>("DELETE", `/v1/docchain/types/${encodeURIComponent(String(typeId))}`, { kind: "none" });
+  deleteType(typeId: Ref): Promise<void> {
+    return this.call<void>("DELETE", `/v1/docchain/types/${encodeURIComponent(String(idOf(typeId, "type_id")))}`, { kind: "none" });
   }
 
   /** Who this document is shared with. */
-  documentRoster(slug: string): Promise<DocumentRoster> {
-    return this.call<DocumentRoster>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/people`, {});
+  documentRoster(slug: Slug): Promise<DocumentRoster> {
+    return this.call<DocumentRoster>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/people`, {});
   }
 
   /** The organisation's projects, by name */
@@ -547,18 +585,18 @@ export class DocChainApi {
   }
 
   /** Let one more person read this document. */
-  grantView(slug: string, body: GrantView): Promise<void> {
-    return this.call<void>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/audience`, { body, kind: "none" });
+  grantView(slug: Slug, body: GrantView): Promise<void> {
+    return this.call<void>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/audience`, { body, kind: "none" });
   }
 
   /** Group History */
-  groupHistory(groupId: string): Promise<GroupHistory> {
-    return this.call<GroupHistory>("GET", `/v1/docchain/groups/${encodeURIComponent(String(groupId))}/history`, {});
+  groupHistory(groupId: Ref): Promise<GroupHistory> {
+    return this.call<GroupHistory>("GET", `/v1/docchain/groups/${encodeURIComponent(String(idOf(groupId, "group_id")))}/history`, {});
   }
 
   /** Read the comments on a shared document */
-  listComments(slug: string, query: { include_resolved?: boolean } = {}): Promise<CommentList> {
-    return this.call<CommentList>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/comments`, { query });
+  listComments(slug: Slug, query: { include_resolved?: boolean } = {}): Promise<CommentList> {
+    return this.call<CommentList>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/comments`, { query });
   }
 
   /** List the documents you have published. */
@@ -567,23 +605,23 @@ export class DocChainApi {
   }
 
   /** List Groups */
-  listGroups(projectId: string): Promise<GroupList> {
-    return this.call<GroupList>("GET", `/v1/docchain/projects/${encodeURIComponent(String(projectId))}/groups`, {});
+  listGroups(projectId: Ref): Promise<GroupList> {
+    return this.call<GroupList>("GET", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/groups`, {});
   }
 
   /** List Types */
-  listTypes(projectId: string): Promise<TypeList> {
-    return this.call<TypeList>("GET", `/v1/docchain/projects/${encodeURIComponent(String(projectId))}/types`, {});
+  listTypes(projectId: Ref): Promise<TypeList> {
+    return this.call<TypeList>("GET", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/types`, {});
   }
 
   /** What a document is, for somebody who cannot read it. */
-  lockedDocument(slug: string): Promise<LockedDocument> {
-    return this.call<LockedDocument>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/access`, {});
+  lockedDocument(slug: Slug): Promise<LockedDocument> {
+    return this.call<LockedDocument>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/access`, {});
   }
 
   /** People a comment on this document could name. */
-  mentionOptions(slug: string, query: { q?: string } = {}): Promise<MentionOptions> {
-    return this.call<MentionOptions>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/mentions`, { query });
+  mentionOptions(slug: Slug, query: { q?: string } = {}): Promise<MentionOptions> {
+    return this.call<MentionOptions>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/mentions`, { query });
   }
 
   /** The organisation's apps a document could be shared with. */
@@ -592,58 +630,58 @@ export class DocChainApi {
   }
 
   /** File a document under a folder or another document, or put it away. */
-  placeDocument(slug: string, body: PlaceDocument): Promise<void> {
-    return this.call<void>("PATCH", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/place`, { body, kind: "none" });
+  placeDocument(slug: Slug, body: PlaceDocument): Promise<void> {
+    return this.call<void>("PATCH", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/place`, { body: resolve(SHAPES, "PlaceDocument", body), kind: "none" });
   }
 
   /** Comment on a version of a shared document */
-  postComment(slug: string, body: PostComment): Promise<CommentRow> {
-    return this.call<CommentRow>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/comments`, { body });
+  postComment(slug: Slug, body: PostComment): Promise<CommentRow> {
+    return this.call<CommentRow>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/comments`, { body: resolve(SHAPES, "PostComment", body) });
   }
 
   /** By title, a page at a time: follow `next` until it is empty. */
-  projectDocuments(projectId: string, query: { name?: string; ref?: string; meta?: Array<string>; limit?: number; after?: string } = {}): Promise<ProjectDocuments> {
-    return this.call<ProjectDocuments>("GET", `/v1/docchain/projects/${encodeURIComponent(String(projectId))}/documents`, { query });
+  projectDocuments(projectId: Ref, query: { name?: string; ref?: string; meta?: Array<string>; limit?: number; after?: string } = {}): Promise<ProjectDocuments> {
+    return this.call<ProjectDocuments>("GET", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/documents`, { query });
   }
 
   /** A project's header */
-  projectStatus(projectId: string): Promise<ProjectStatus> {
-    return this.call<ProjectStatus>("GET", `/v1/docchain/projects/${encodeURIComponent(String(projectId))}/status`, {});
+  projectStatus(projectId: Ref): Promise<ProjectStatus> {
+    return this.call<ProjectStatus>("GET", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/status`, {});
   }
 
   /** Read Group */
-  readGroup(groupId: string): Promise<Group> {
-    return this.call<Group>("GET", `/v1/docchain/groups/${encodeURIComponent(String(groupId))}`, {});
+  readGroup(groupId: Ref): Promise<Group> {
+    return this.call<Group>("GET", `/v1/docchain/groups/${encodeURIComponent(String(idOf(groupId, "group_id")))}`, {});
   }
 
   /** One project */
-  readProject(projectId: string): Promise<ProjectRow> {
-    return this.call<ProjectRow>("GET", `/v1/docchain/projects/${encodeURIComponent(String(projectId))}`, {});
+  readProject(projectId: Ref): Promise<ProjectRow> {
+    return this.call<ProjectRow>("GET", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}`, {});
   }
 
   /** Read Type */
-  readType(typeId: string): Promise<DocumentType> {
-    return this.call<DocumentType>("GET", `/v1/docchain/types/${encodeURIComponent(String(typeId))}`, {});
+  readType(typeId: Ref): Promise<DocumentType> {
+    return this.call<DocumentType>("GET", `/v1/docchain/types/${encodeURIComponent(String(idOf(typeId, "type_id")))}`, {});
   }
 
   /** They lose what the group gave them at once: groups are read on every request. */
-  removeGroupMember(groupId: string, member: string): Promise<Group> {
-    return this.call<Group>("DELETE", `/v1/docchain/groups/${encodeURIComponent(String(groupId))}/members/${encodeURIComponent(String(member))}`, {});
+  removeGroupMember(groupId: Ref, member: Subject): Promise<Group> {
+    return this.call<Group>("DELETE", `/v1/docchain/groups/${encodeURIComponent(String(idOf(groupId, "group_id")))}/members/${encodeURIComponent(String(subjectOf(member)))}`, {});
   }
 
   /** Rename Group */
-  renameGroup(groupId: string, body: GroupName): Promise<Group> {
-    return this.call<Group>("PUT", `/v1/docchain/groups/${encodeURIComponent(String(groupId))}`, { body });
+  renameGroup(groupId: Ref, body: GroupName): Promise<Group> {
+    return this.call<Group>("PUT", `/v1/docchain/groups/${encodeURIComponent(String(idOf(groupId, "group_id")))}`, { body });
   }
 
   /** Keyed on the comment, not on the document's slug. */
-  replyToComment(commentId: string, body: PostReply): Promise<CommentRow> {
-    return this.call<CommentRow>("POST", `/v1/docchain/comments/${encodeURIComponent(String(commentId))}/replies`, { body });
+  replyToComment(commentId: Ref, body: PostReply): Promise<CommentRow> {
+    return this.call<CommentRow>("POST", `/v1/docchain/comments/${encodeURIComponent(String(idOf(commentId, "comment_id")))}/replies`, { body });
   }
 
   /** Owner only — adjudicating a comment is the owner's call. */
-  resolveComment(commentId: string, body: ResolveComment): Promise<CommentRow> {
-    return this.call<CommentRow>("PATCH", `/v1/docchain/comments/${encodeURIComponent(String(commentId))}`, { body });
+  resolveComment(commentId: Ref, body: ResolveComment): Promise<CommentRow> {
+    return this.call<CommentRow>("PATCH", `/v1/docchain/comments/${encodeURIComponent(String(idOf(commentId, "comment_id")))}`, { body });
   }
 
   /** `bound`, `joined` (its remote is bound to exactly one project, so it is now too), `choose` or `unbound`. */
@@ -652,13 +690,13 @@ export class DocChainApi {
   }
 
   /** By the project's creator or an organisation's admin: the keys bind everybody who files in it. */
-  setMetadataSchema(projectId: string, body: MetadataSchema): Promise<ProjectRow> {
-    return this.call<ProjectRow>("PUT", `/v1/docchain/projects/${encodeURIComponent(String(projectId))}/metadata-schema`, { body });
+  setMetadataSchema(projectId: Ref, body: MetadataSchema): Promise<ProjectRow> {
+    return this.call<ProjectRow>("PUT", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/metadata-schema`, { body });
   }
 
   /** Let them in, or do not. */
-  settleAsk(slug: string, requestId: string, body: SettleAsk): Promise<void> {
-    return this.call<void>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/access-requests/${encodeURIComponent(String(requestId))}`, { body, kind: "none" });
+  settleAsk(slug: Slug, requestId: Ref, body: SettleAsk): Promise<void> {
+    return this.call<void>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/access-requests/${encodeURIComponent(String(idOf(requestId, "request_id")))}`, { body, kind: "none" });
   }
 
   /** The local client's pull, for projecting comments into its graph. */
@@ -667,13 +705,13 @@ export class DocChainApi {
   }
 
   /** The folders and documents you have, as one tree. */
-  tree(query: { include_archived?: boolean; project_id?: string } = {}): Promise<DocumentTree> {
-    return this.call<DocumentTree>("GET", `/v1/docchain/shared/tree`, { query });
+  tree(query: { include_archived?: boolean; project_id?: Ref } = {}): Promise<DocumentTree> {
+    return this.call<DocumentTree>("GET", `/v1/docchain/shared/tree`, { query: resolve(SHAPES, "?tree", query) as Record<string, unknown> });
   }
 
   /** Type History */
-  typeHistory(typeId: string): Promise<TypeHistory> {
-    return this.call<TypeHistory>("GET", `/v1/docchain/types/${encodeURIComponent(String(typeId))}/history`, {});
+  typeHistory(typeId: Ref): Promise<TypeHistory> {
+    return this.call<TypeHistory>("GET", `/v1/docchain/types/${encodeURIComponent(String(idOf(typeId, "type_id")))}/history`, {});
   }
 
   /** Leave the project this folder is in */
@@ -682,12 +720,12 @@ export class DocChainApi {
   }
 
   /** Rename, move or archive a folder. */
-  updateFolder(folderId: string, body: UpdateFolder): Promise<FolderRow> {
-    return this.call<FolderRow>("PATCH", `/v1/docchain/shared/folders/${encodeURIComponent(String(folderId))}`, { body });
+  updateFolder(folderId: Ref, body: UpdateFolder): Promise<FolderRow> {
+    return this.call<FolderRow>("PATCH", `/v1/docchain/shared/folders/${encodeURIComponent(String(idOf(folderId, "folder_id")))}`, { body: resolve(SHAPES, "UpdateFolder", body) });
   }
 
   /** Who is waiting to be let into this document. */
-  waitingOn(slug: string): Promise<AccessAsks> {
-    return this.call<AccessAsks>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slug))}/access-requests`, {});
+  waitingOn(slug: Slug): Promise<AccessAsks> {
+    return this.call<AccessAsks>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/access-requests`, {});
   }
 }

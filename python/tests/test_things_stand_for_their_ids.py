@@ -1,0 +1,175 @@
+"""A request takes the thing where it takes its id: a group, a type, a project, a person, an app, a document.
+
+What goes on the wire is the id, the slug or the subject, exactly as if the string had been passed. Answers keep their
+strings. Driven against a stand-in for the service (`httpx.MockTransport`), so the wire is what is checked.
+"""
+
+from __future__ import annotations
+
+import json
+
+import httpx
+import pytest
+from pydantic import ValidationError
+
+from igni_artifacts_client import DocChain
+from igni_artifacts_client.models import (
+    AccessRuleInput,
+    AddMember,
+    Approver,
+    BulkDelete,
+    BulkDocumentAccess,
+    Colleague,
+    ConditionInput,
+    DocumentType,
+    Group,
+    GroupName,
+    NewWatch,
+    OrganisationApp,
+    ProjectRow,
+    RelationDeclaration,
+    SharedDocumentPublished,
+    TransitionDefinition,
+    WatchEventView,
+    WatchView,
+)
+from igni_artifacts_client.refs import id_of, slug_of, subject_of
+
+URL = 'https://docchain.test'
+COMMITTEE = Group(id='g-1', project_id='p-1', name='committee')
+RISK = DocumentType.model_construct(id='t-1', project_id='p-1')
+REGISTER = ProjectRow.model_construct(project_id='p-1', name='Register')
+ANA = Colleague(user_id='u-ana', email='ana@acme.test', name='Ana')
+BOT = OrganisationApp(identity='app:intake', app_id='intake', name='Intake bot')
+DOC = SharedDocumentPublished(url='https://docchain.test/d/s-1', slug='s-1', version=1)
+WATCH = {
+    'id': 'w-1',
+    'name': 'High and open',
+    'project_id': 'p-1',
+    'type_id': 't-1',
+    'document_ids': [],
+    'condition': None,
+    'fires': 'entering',
+    'notify': ['group:g-1'],
+    'state': 'active',
+    'version': 1,
+    'created_at': '2026-12-20T09:00:00Z',
+}
+
+
+class Service:
+    def __init__(self, answer: dict | None = None) -> None:
+        self.answer = answer or {}
+        self.seen: list[httpx.Request] = []
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.seen.append(request)
+        return httpx.Response(200, json=self.answer)
+
+    def client(self) -> DocChain:
+        return DocChain.with_token(URL, lambda: 'token-1', http=httpx.AsyncClient(transport=httpx.MockTransport(self)))
+
+
+class TestInABody:
+    async def test_a_watch_names_its_type_project_and_whom_it_tells_by_the_things(self):
+        service = Service(WATCH)
+
+        await service.client().watches.create(
+            NewWatch(
+                name='High and open',
+                project_id=REGISTER,
+                type_id=RISK,
+                condition=ConditionInput(state=['open']),
+                notify=[COMMITTEE, ANA, BOT, 'field:owner'],
+            )
+        )
+
+        sent = json.loads(service.seen[0].content)
+        assert (sent['project_id'], sent['type_id']) == ('p-1', 't-1')
+        assert sent['notify'] == ['group:g-1', 'u-ana', 'app:intake', 'field:owner']
+
+    def test_a_rule_a_member_a_transition_and_an_approver_take_them_too(self):
+        assert AccessRuleInput(who=COMMITTEE, grants='read').who == 'group:g-1'
+        assert AddMember(member=BOT).member == 'app:intake'
+        assert AddMember(member=ANA).member == 'u-ana'
+        assert TransitionDefinition(from_state='a' * 32, to_state='b' * 32, by=[COMMITTEE]).by == ['group:g-1']
+        assert Approver(kind='group', id=COMMITTEE).id == 'g-1'
+        assert Approver(kind='person', id=ANA).id == 'u-ana'
+        assert Approver(kind='app', id=BOT).id == 'intake'
+
+    def test_documents_are_sent_by_their_slugs(self):
+        assert BulkDelete(slugs=[DOC, 's-2']).slugs == ['s-1', 's-2']
+        assert RelationDeclaration(type='mitigates', target=DOC).target == 's-1'
+        access = BulkDocumentAccess(slug=DOC, readers=[COMMITTEE], writers=[ANA])
+        assert (access.slug, access.readers, access.writers) == ('s-1', ['group:g-1'], ['u-ana'])
+
+    def test_a_watch_s_documents_are_named_by_what_carries_their_id(self):
+        event = WatchEventView(
+            seq=1, at='2026-12-20T09:00:00Z', watch_id='w-1', event='entering', document_id='d-9', slug='s-9', n=1
+        )
+
+        assert NewWatch(name='x', document_ids=[event, 'd-2']).document_ids == ['d-9', 'd-2']
+
+    def test_a_string_is_sent_as_it_is(self):
+        watch = NewWatch(name='x', project_id='p-9', type_id='t-9', notify=['group:g-9', 'role:admin'])
+
+        assert (watch.project_id, watch.type_id, watch.notify) == ('p-9', 't-9', ['group:g-9', 'role:admin'])
+
+    def test_a_thing_with_no_id_is_refused_as_a_validation_error(self):
+        with pytest.raises(ValidationError, match='has no type_id or id'):
+            NewWatch(name='x', type_id=object())
+        with pytest.raises(ValidationError, match='names nobody'):
+            AccessRuleInput(who=object(), grants='read')
+
+    def test_an_answer_keeps_its_strings(self):
+        assert WatchView.model_validate(WATCH).type_id == 't-1'
+
+
+class TestInAPath:
+    async def test_a_group_a_type_a_project_and_a_watch_stand_for_their_ids(self):
+        service = Service({'id': 'g-1', 'project_id': 'p-1', 'name': 'committee', 'members': []})
+        dc = service.client()
+
+        await dc.add_group_member(COMMITTEE, AddMember(member=ANA))
+        await dc.remove_group_member(COMMITTEE, BOT)
+        await dc.create_group(REGISTER, GroupName(name='reviewers'))
+        service.answer = {'types': []}
+        await dc.list_types(REGISTER)
+        service.answer = WATCH
+        await dc.watches.pause(WatchView.model_validate(WATCH))
+
+        assert [r.url.path for r in service.seen] == [
+            '/v1/docchain/groups/g-1/members',
+            '/v1/docchain/groups/g-1/members/app:intake',
+            '/v1/docchain/projects/p-1/groups',
+            '/v1/docchain/projects/p-1/types',
+            '/v1/docchain/watches/w-1/pause',
+        ]
+        assert json.loads(service.seen[0].content) == {'member': 'u-ana'}
+
+    async def test_a_document_stands_for_its_slug(self):
+        service = Service({'people': []})
+
+        await service.client().chain.who_has_access(DOC)
+
+        assert service.seen[0].url.path == '/v1/docchain/shared/s-1/who-has-access'
+
+    async def test_in_a_query_too(self):
+        service = Service({'hits': []})
+
+        await service.client().graph.search(q='rollback', project_id=REGISTER)
+
+        assert service.seen[0].url.params['project_id'] == 'p-1'
+
+
+class TestTheHelpers:
+    def test_each_takes_a_string_or_a_thing(self):
+        assert id_of(RISK, 'type_id') == 't-1'
+        assert id_of(REGISTER, 'project_id') == 'p-1'
+        assert id_of('p-2', 'project_id') == 'p-2'
+        assert slug_of(DOC) == 's-1'
+        assert subject_of(COMMITTEE) == 'group:g-1'
+
+    def test_each_says_what_is_missing(self):
+        with pytest.raises(TypeError, match='has no slug'):
+            slug_of(COMMITTEE)

@@ -32,6 +32,48 @@ BANNER = 'GENERATED from openapi.json by tools/codegen.py; do not edit.'
 #: Operations whose answer is not one JSON value: hand-written in each client.
 HAND_WRITTEN = frozenset({'stream_comments', 'watches_stream'})
 _REF = '#/components/schemas/'
+#: Fields of a request that name somebody: each also takes a group, a person or an app (`refs.subject_of`).
+SUBJECTS = frozenset({'who', 'notify', 'by', 'member', 'audience', 'readers', 'writers'})
+#: Fields of a request that name a document by its slug: each also takes the document (`refs.slug_of`).
+SLUGS = frozenset({'slug', 'slugs', 'target'})
+#: Ids a caller makes up or holds itself, never another thing's: sent as given.
+OWN_IDS = frozenset({'doc_id', 'session_id', 'machine_id'})
+
+
+def reference(name: str, model: str = '') -> str | None:
+    """What a request's field or parameter takes besides a string: `Ref`, `Slug`, `Subject`, or None."""
+    if name in SUBJECTS:
+        return 'Subject'
+    if name in SLUGS:
+        return 'Slug'
+    if name in OWN_IDS:
+        return None
+    if name.endswith(('_id', '_ids')) or (name == 'id' and model == 'Approver'):
+        return 'Ref'
+    return None
+
+
+def requested(document: dict[str, Any]) -> set[str]:
+    """The schemas a request sends, however deep: only these take things for their ids."""
+    schemas = document['components']['schemas']
+    found: set[str] = set()
+
+    def walk(node: Any) -> None:
+        if isinstance(node, dict):
+            name = ref_name(node)
+            if name and name not in found:
+                found.add(name)
+                walk(schemas[name])
+            for value in node.values():
+                walk(value)
+        elif isinstance(node, list):
+            for value in node:
+                walk(value)
+
+    for methods in document['paths'].values():
+        for spec in methods.values():
+            walk(spec.get('requestBody', {}))
+    return found
 #: Operation-name prefixes that are namespaces of the client, and what each holds.
 NAMESPACES = {
     'chain': ('ChainApi', "A document's chain: its versions, sources, holds, drafts and staleness."),
@@ -206,6 +248,8 @@ class PythonClient:
     def __init__(self, document: dict[str, Any]) -> None:
         self.document = document
         self.schemas: dict[str, Any] = document['components']['schemas']
+        self.requested = requested(document)
+        self.references: set[str] = set()
 
     def models(self) -> str:
         types = PythonTypes()
@@ -224,6 +268,8 @@ class PythonClient:
         if types.typing:
             head.append(f'from typing import {", ".join(sorted(types.typing))}')
         head += ['', 'from pydantic import BaseModel, ConfigDict, Field']
+        if self.references:
+            head += ['', f'from igni_artifacts_client.refs import {", ".join(sorted(self.references))}']
         return '\n'.join(head + body) + '\n'
 
     def _model(self, name: str, schema: dict[str, Any], types: PythonTypes) -> list[str]:
@@ -234,6 +280,11 @@ class PythonClient:
         required = set(schema.get('required', []))
         for prop, spec in schema.get('properties', {}).items():
             annotation = types.of(spec)
+            kind = reference(prop, name) if name in self.requested else None
+            if kind and re.search(r'\bstr\b', annotation):
+                # Takes the thing as well as its id: a group, a type, a project, a document.
+                annotation = re.sub(r'\bstr\b', kind, annotation)
+                self.references.add(kind)
             attribute = python_name(prop)
             alias = f'alias={prop!r}' if attribute != prop else ''
             if prop in required:
@@ -273,6 +324,13 @@ class PythonClient:
         head += [f'from typing import {", ".join(typing)}', 'from urllib.parse import quote', '']
         if used:
             head += imports('igni_artifacts_client.models', used)
+        helpers = sorted(
+            name
+            for name in ('Ref', 'Slug', 'Subject', 'id_of', 'slug_of', 'subject_of')
+            if re.search(rf'\b{name}\b', '\n'.join(methods))
+        )
+        if helpers:
+            head.append(f'from igni_artifacts_client.refs import {", ".join(helpers)}')
         head += [
             '',
             '',
@@ -313,14 +371,38 @@ class PythonClient:
         ]
         return '\n'.join(head + grouped['']) + '\n'
 
+    def _annotation(self, parameter: dict[str, Any], types: PythonTypes) -> str:
+        annotation = types.of(parameter['schema'])
+        kind = reference(parameter['name'])
+        if kind and re.search(r'\bstr\b', annotation):
+            self.references.add(kind)
+            return re.sub(r'\bstr\b', kind, annotation)
+        return annotation
+
+    @staticmethod
+    def _sent(parameter: dict[str, Any], quote: str = "'") -> str:
+        """The expression that sends a parameter: its id, slug or subject when it may be the thing itself.
+
+        `quote` is `"` inside an f-string, whose own quotes are `'`.
+        """
+        attribute = python_name(parameter['name'])
+        kind = reference(parameter['name'])
+        if kind == 'Ref':
+            return f'id_of({attribute}, {quote}{parameter["name"]}{quote})'
+        if kind == 'Slug':
+            return f'slug_of({attribute})'
+        if kind == 'Subject':
+            return f'subject_of({attribute})'
+        return attribute
+
     def _method(self, operation: Operation, types: PythonTypes) -> list[str]:
-        positional = [f'{python_name(p["name"])}: {types.of(p["schema"])}' for p in operation.in_path]
+        positional = [f'{python_name(p["name"])}: {self._annotation(p, types)}' for p in operation.in_path]
         if operation.body is not None:
             body_type = types.of(operation.body)
             positional.append(f'body: {body_type}' if operation.body_required else f'body: {body_type} | None = None')
         keywords = []
         for parameter in sorted(operation.in_query, key=lambda p: not p.get('required')):
-            annotation = types.of(parameter['schema'])
+            annotation = self._annotation(parameter, types)
             attribute = python_name(parameter['name'])
             if parameter.get('required'):
                 keywords.append(f'{attribute}: {annotation}')
@@ -342,7 +424,7 @@ class PythonClient:
             returns, answer = 'None', 'None'
         path = operation.path
         for parameter in operation.in_path:
-            path = path.replace('{' + parameter['name'] + '}', '{_segment(' + python_name(parameter['name']) + ')}')
+            path = path.replace('{' + parameter['name'] + '}', '{_segment(' + self._sent(parameter, '"') + ')}')
         spelled = f'f{path!r}' if operation.in_path else repr(path)
         lines = [f'    async def {operation.method_name}({", ".join(signature)}) -> {returns}:']
         if len(lines[0]) > 120:
@@ -354,8 +436,17 @@ class PythonClient:
             ]
         lines += docstring(operation.summary, '        ')
         call = [f"            {operation.method!r},", f"            {spelled},"]
+        if len(call[1]) > 120:
+            # Two f-strings side by side, split at a slash, as the formatter would leave them.
+            cut = path.rindex('/', 0, path.index('}') + 1 + (len(path) - path.index('}') - 1) // 2)
+            call[1:2] = [
+                '            (',
+                f'                f{path[:cut]!r}',
+                f'                f{path[cut:]!r}',
+                '            ),',
+            ]
         if operation.in_query:
-            pairs = [f'{p["name"]!r}: {python_name(p["name"])}' for p in operation.in_query]
+            pairs = [f'{p["name"]!r}: {self._sent(p)}' for p in operation.in_query]
             one_line = f'            params={{{", ".join(pairs)}}},'
             if len(one_line) <= 120:
                 call.append(one_line)
@@ -377,9 +468,35 @@ class TypeScriptClient:
         self.document = document
         self.schemas: dict[str, Any] = document['components']['schemas']
         self.types = TsTypes()
+        self.requested = requested(document)
+        self.shapes = self._shapes()
+        #: What each operation's query names, keyed `?<method>`; filled as the methods are written.
+        self.queries: dict[str, dict[str, str]] = {}
+
+    def _shapes(self) -> dict[str, dict[str, str]]:
+        """Each request shape that names things, however deep: its fields that do, and how (`refs.resolve`)."""
+        shapes: dict[str, dict[str, str]] = {}
+        changed = True
+        while changed:
+            changed = False
+            for name in sorted(self.requested):
+                fields = {}
+                for prop, spec in self.schemas[name].get('properties', {}).items():
+                    kind = reference(prop, name)
+                    if kind and 'string' in json.dumps(spec):
+                        fields[prop] = json.dumps({'Ref': 'ref', 'Slug': 'slug', 'Subject': 'subject'}[kind])
+                        continue
+                    nested = [n for n in re.findall(r'"#/components/schemas/(\w+)"', json.dumps(spec)) if n in shapes]
+                    if nested:
+                        fields[prop] = f'{{ shape: {json.dumps(nested[0])} }}'
+                if fields and shapes.get(name) != fields:
+                    shapes[name] = fields
+                    changed = True
+        return shapes
 
     def models(self) -> str:
         lines = [f'/**\n * Every shape the client API sends or answers.\n *\n * {BANNER}\n */']
+        lines += ['', 'import type { Ref, Slug, Subject } from "./refs.js";']
         for name in sorted(self.schemas):
             schema = self.schemas[name]
             required = set(schema.get('required', []))
@@ -388,7 +505,12 @@ class TypeScriptClient:
             for prop, spec in schema.get('properties', {}).items():
                 optional = '' if prop in required else '?'
                 key = prop if re.fullmatch(r'[A-Za-z_$][\w$]*', prop) else json.dumps(prop)
-                lines.append(f'  {key}{optional}: {self.types.of(spec)};')
+                annotation = self.types.of(spec)
+                kind = reference(prop, name) if name in self.requested else None
+                if kind:
+                    # Takes the thing as well as its id: a group, a type, a project, a document.
+                    annotation = re.sub(r'\bstring\b', kind, annotation)
+                lines.append(f'  {key}{optional}: {annotation};')
             if not schema.get('properties'):
                 lines.append('  [key: string]: unknown;')
             lines.append('}')
@@ -402,7 +524,21 @@ class TypeScriptClient:
         used = sorted(set(re.findall(r'\b([A-Z]\w+)\b', '\n'.join(methods))) & set(self.schemas))
         head = [f'/**\n * Every operation of the client API, one method each.\n *\n * {BANNER}\n */', '']
         if used:
-            head += ['import type {', *[f'  {name},' for name in used], '} from "./models.js";', '']
+            head += ['import type {', *[f'  {name},' for name in used], '} from "./models.js";']
+        text = '\n'.join(methods)
+        helpers = [n for n in ('idOf', 'resolve', 'slugOf', 'subjectOf') if re.search(rf'\b{n}\(', text)]
+        kinds = [n for n in ('Ref', 'Slug', 'Subject') if re.search(rf'\b{n}\b', text)]
+        if helpers:
+            head.append(f'import {{ {", ".join(helpers)} }} from "./refs.js";')
+        if kinds or 'SHAPES' in text:
+            head.append(f'import type {{ {", ".join([*kinds, "Shape"])} }} from "./refs.js";')
+        head.append('')
+        if 'SHAPES' in text:
+            head += ['/** The request shapes whose fields may name things, and how (`refs.resolve`). */']
+            head.append('const SHAPES: Record<string, Shape> = {')
+            for shape, fields in sorted({**self.shapes, **self.queries}.items()):
+                head.append(f'  {json.dumps(shape)}: {{ {", ".join(f"{k}: {v}" for k, v in fields.items())} }},')
+            head += ['};', '']
         head += [
             '/** How the client sends one call; the transport it is built with provides it. */',
             'export type Call = <T>(',
@@ -432,15 +568,19 @@ class TypeScriptClient:
         ]
         return '\n'.join(head + grouped[''] + ['}']) + '\n'
 
+    def _typed(self, parameter: dict[str, Any]) -> str:
+        annotation = self.types.of(parameter['schema'])
+        kind = reference(parameter['name'])
+        return re.sub(r'\bstring\b', kind, annotation) if kind else annotation
+
     def _method(self, operation: Operation) -> list[str]:
-        parameters = [f'{camel(p["name"])}: {self.types.of(p["schema"])}' for p in operation.in_path]
+        parameters = [f'{camel(p["name"])}: {self._typed(p)}' for p in operation.in_path]
         if operation.body is not None:
             body_type = self.types.of(operation.body)
             parameters.append(f'body: {body_type}' if operation.body_required else f'body?: {body_type}')
         if operation.in_query:
             fields = '; '.join(
-                f'{p["name"]}{"" if p.get("required") else "?"}: {self.types.of(p["schema"])}'
-                for p in operation.in_query
+                f'{p["name"]}{"" if p.get("required") else "?"}: {self._typed(p)}' for p in operation.in_query
             )
             optional = '' if any(p.get('required') for p in operation.in_query) else ' = {}'
             parameters.append(f'query: {{ {fields} }}{optional}')
@@ -452,14 +592,30 @@ class TypeScriptClient:
             returns = 'void'
         path = operation.path
         for parameter in operation.in_path:
-            path = path.replace(
-                '{' + parameter['name'] + '}', '${encodeURIComponent(String(' + camel(parameter['name']) + '))}'
-            )
+            sent = camel(parameter['name'])
+            kind = reference(parameter['name'])
+            if kind == 'Ref':
+                sent = f'idOf({sent}, "{parameter["name"]}")'
+            elif kind == 'Slug':
+                sent = f'slugOf({sent})'
+            elif kind == 'Subject':
+                sent = f'subjectOf({sent})'
+            path = path.replace('{' + parameter['name'] + '}', '${encodeURIComponent(String(' + sent + '))}')
         options = []
         if operation.in_query:
-            options.append('query')
+            named = {p['name']: reference(p['name']) for p in operation.in_query if reference(p['name'])}
+            if named:
+                key = f'?{operation.method_name}'
+                self.queries[key] = {k: json.dumps(v.lower()) for k, v in named.items()}
+                options.append(f'query: resolve(SHAPES, {json.dumps(key)}, query) as Record<string, unknown>')
+            else:
+                options.append('query')
         if operation.body is not None:
-            options.append('body')
+            body_shape = ref_name(operation.body)
+            if body_shape in self.shapes:
+                options.append(f'body: resolve(SHAPES, {json.dumps(body_shape)}, body)')
+            else:
+                options.append('body')
         if operation.answer_kind != 'json':
             options.append(f'kind: "{operation.answer_kind}"')
         signature = f'  {camel(operation.method_name)}({", ".join(parameters)}): Promise<{returns}> {{'
