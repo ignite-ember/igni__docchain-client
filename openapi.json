@@ -3314,6 +3314,53 @@
         }
       }
     },
+    "/v1/docchain/documents/resolve": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Whether document ids name documents you may open, or deleted ones",
+        "description": "A deleted document tells only that it was, when, and its last version's hash: never its title or text.",
+        "operationId": "resolve_documents",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveDocuments"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ResolvedDocuments"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/docchain/projects": {
       "post": {
         "tags": [
@@ -7585,6 +7632,16 @@
             "type": "integer",
             "title": "N",
             "default": 0
+          },
+          "outcome": {
+            "type": "string",
+            "enum": [
+              "created",
+              "updated",
+              "unchanged"
+            ],
+            "title": "Outcome",
+            "default": "created"
           }
         },
         "type": "object",
@@ -7861,6 +7918,87 @@
         ],
         "title": "ChangeType",
         "description": "The type's next definition, against the version it was read at."
+      },
+      "ChoiceDetail-Input": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Label",
+            "default": ""
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "retired": {
+            "type": "boolean",
+            "title": "Retired",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "ChoiceDetail",
+        "description": "One choice, by its key: what people see, a number, whether it is still offered."
+      },
+      "ChoiceDetail-Output": {
+        "properties": {
+          "key": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Key"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Label",
+            "default": ""
+          },
+          "value": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Value"
+          },
+          "retired": {
+            "type": "boolean",
+            "title": "Retired",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "key"
+        ],
+        "title": "ChoiceDetail",
+        "description": "One choice, by its key: what people see, a number, whether it is still offered."
       },
       "CitedPassage": {
         "properties": {
@@ -8950,6 +9088,19 @@
             "maximum": 3650.0,
             "minimum": -3650.0,
             "title": "Days"
+          },
+          "every_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 365.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Every Days"
           }
         },
         "additionalProperties": false,
@@ -9121,6 +9272,14 @@
             "maxItems": 200,
             "title": "Choices"
           },
+          "choice_details": {
+            "items": {
+              "$ref": "#/components/schemas/ChoiceDetail-Input"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Choice Details"
+          },
           "multiple": {
             "type": "boolean",
             "title": "Multiple",
@@ -9149,6 +9308,14 @@
             "type": "array",
             "maxItems": 50,
             "title": "Columns"
+          },
+          "writers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Writers"
           }
         },
         "additionalProperties": false,
@@ -9239,6 +9406,14 @@
             "maxItems": 200,
             "title": "Choices"
           },
+          "choice_details": {
+            "items": {
+              "$ref": "#/components/schemas/ChoiceDetail-Output"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Choice Details"
+          },
           "multiple": {
             "type": "boolean",
             "title": "Multiple",
@@ -9267,6 +9442,14 @@
             "type": "array",
             "maxItems": 50,
             "title": "Columns"
+          },
+          "writers": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Writers"
           }
         },
         "additionalProperties": false,
@@ -10406,10 +10589,19 @@
             "enum": [
               "entering",
               "leaving",
-              "both"
+              "both",
+              "changed"
             ],
             "title": "Fires",
             "default": "entering"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Fields"
           },
           "due": {
             "anyOf": [
@@ -10420,6 +10612,11 @@
                 "type": "null"
               }
             ]
+          },
+          "skip_actor": {
+            "type": "boolean",
+            "title": "Skip Actor",
+            "default": false
           },
           "notify": {
             "items": {
@@ -11551,6 +11748,98 @@
         ],
         "title": "ResolveComment"
       },
+      "ResolveDocuments": {
+        "properties": {
+          "ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ids"
+        ],
+        "title": "ResolveDocuments",
+        "description": "Document ids, as a relation or a field holds them."
+      },
+      "ResolvedDocument": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "live",
+              "removed",
+              "unknown"
+            ],
+            "title": "Status"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "removed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Removed At"
+          },
+          "last_n": {
+            "type": "integer",
+            "title": "Last N",
+            "default": 0
+          },
+          "last_hash": {
+            "type": "string",
+            "title": "Last Hash",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "status"
+        ],
+        "title": "ResolvedDocument",
+        "description": "One id: a document you may open, one that was deleted, or neither (or one you may not open)."
+      },
+      "ResolvedDocuments": {
+        "properties": {
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/ResolvedDocument"
+            },
+            "type": "array",
+            "title": "Documents"
+          }
+        },
+        "type": "object",
+        "required": [
+          "documents"
+        ],
+        "title": "ResolvedDocuments"
+      },
       "RoomMessage": {
         "additionalProperties": true,
         "description": "Anything a client sends on the socket.\n\n**Every field is `Any`, and that is the point.** The reader used to\ndo `str(message.get('update') or '')` and `int(message.get('base_n')\nor 0)`, which accept anything and fall back. Declaring these as\n`str`/`int`/`bool` would make the model reject values the old reads\ncoerced — `base_n: {}` became `0`, and a rejection here raises\ninside the receive loop and takes the editing session down.\n\nSo the types are the accessors below, which reproduce those\nexpressions exactly. This parses; it does not police.",
@@ -12249,6 +12538,11 @@
           "final": {
             "type": "boolean",
             "title": "Final",
+            "default": false
+          },
+          "closed": {
+            "type": "boolean",
+            "title": "Closed",
             "default": false
           }
         },
@@ -13010,7 +13304,8 @@
                 "enum": [
                   "entering",
                   "leaving",
-                  "both"
+                  "both",
+                  "changed"
                 ]
               },
               {
@@ -13018,6 +13313,32 @@
               }
             ],
             "title": "Fires"
+          },
+          "fields": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 100
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fields"
+          },
+          "skip_actor": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Skip Actor"
           },
           "notify": {
             "anyOf": [
@@ -13200,6 +13521,13 @@
             "type": "string",
             "title": "Fires"
           },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Fields"
+          },
           "due": {
             "anyOf": [
               {
@@ -13209,6 +13537,11 @@
                 "type": "null"
               }
             ]
+          },
+          "skip_actor": {
+            "type": "boolean",
+            "title": "Skip Actor",
+            "default": false
           },
           "notify": {
             "items": {

@@ -88,6 +88,8 @@ import type {
   RelationVocabulary,
   Repin,
   ResolveComment,
+  ResolveDocuments,
+  ResolvedDocuments,
   SaveDraft,
   SearchResults,
   SettleAsk,
@@ -142,6 +144,7 @@ const SHAPES: Record<string, Shape> = {
   "BulkVersions": { versions: { shape: "BulkVersion" } },
   "ChangeType": { definition: { shape: "TypeDefinitionInput" } },
   "CreateFolder": { parent_id: "ref", folder_id: "ref" },
+  "FieldDefinitionInput": { columns: { shape: "FieldDefinitionInput" }, writers: "subject" },
   "GraphCypherBatch": { project_id: "ref" },
   "GraphCypherQuery": { project_id: "ref" },
   "NewWatch": { project_id: "ref", type_id: "ref", document_ids: "ref", notify: "subject" },
@@ -151,7 +154,7 @@ const SHAPES: Record<string, Shape> = {
   "SharedDocumentPublish": { audience: "subject", project_id: "ref", approval_policy: { shape: "ApprovalPolicy" } },
   "TransferOwner": { user_id: "ref" },
   "TransitionDefinition": { by: "subject" },
-  "TypeDefinitionInput": { transitions: { shape: "TransitionDefinition" }, access: { shape: "AccessRuleInput" } },
+  "TypeDefinitionInput": { fields: { shape: "FieldDefinitionInput" }, transitions: { shape: "TransitionDefinition" }, access: { shape: "AccessRuleInput" } },
   "UpdateFolder": { parent_id: "ref" },
   "WatchChange": { notify: "subject" },
   "WriterGrant": { writers: "subject" },
@@ -711,6 +714,11 @@ export class DocChainApi {
   /** Owner only — adjudicating a comment is the owner's call. */
   resolveComment(commentId: Ref, body: ResolveComment): Promise<CommentRow> {
     return this.call<CommentRow>("PATCH", `/v1/docchain/comments/${encodeURIComponent(String(idOf(commentId, "comment_id")))}`, { body });
+  }
+
+  /** A deleted document tells only that it was, when, and its last version's hash: never its title or text. */
+  resolveDocuments(body: ResolveDocuments): Promise<ResolvedDocuments> {
+    return this.call<ResolvedDocuments>("POST", `/v1/docchain/documents/resolve`, { body });
   }
 
   /** `bound`, `joined` (its remote is bound to exactly one project, so it is now too), `choose` or `unbound`. */
