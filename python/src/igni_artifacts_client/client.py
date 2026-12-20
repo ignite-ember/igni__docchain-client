@@ -30,7 +30,7 @@ from typing import Any
 import httpx
 from pydantic import BaseModel, TypeAdapter
 
-from igni_artifacts_client.api import ChainApi, DocChainApi, GraphApi, WatchesApi
+from igni_artifacts_client.api import BiApi, ChainApi, DocChainApi, GraphApi, WatchesApi
 from igni_artifacts_client.consistency import AFTER, ASK, SEQ, Changes, Consistency
 from igni_artifacts_client.errors import error_for
 from igni_artifacts_client.models import WatchEventsView
@@ -73,6 +73,7 @@ class DocChain(DocChainApi):
         self.chain = ChainApi(self._call)
         self.graph = GraphApi(self._call)
         self.watches = WatchesApi(self._call)
+        self.bi = BiApi(self._call)
 
     @classmethod
     def as_app(cls, app: ExchangesTokens, url: str, **options: Any) -> DocChain:

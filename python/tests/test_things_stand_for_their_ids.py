@@ -17,11 +17,17 @@ from igni_artifacts_client.models import (
     AccessRuleInput,
     AddMember,
     Approver,
+    BiColumnName,
+    BiConfigChange,
+    BiConfigInput,
+    BiRelationColumn,
+    BiTypeConfig,
     BulkDelete,
     BulkDocumentAccess,
     Colleague,
     ConditionInput,
     DocumentType,
+    FieldDefinitionOutput,
     Group,
     GroupName,
     NewWatch,
@@ -173,3 +179,35 @@ class TestTheHelpers:
     def test_each_says_what_is_missing(self):
         with pytest.raises(TypeError, match='has no slug'):
             slug_of(COMMITTEE)
+
+
+class TestTheBiExport:
+    async def test_its_configuration_names_the_type_and_field_by_the_things(self):
+        service = Service({'config': {'types': []}, 'version': 2})
+        impact = FieldDefinitionOutput.model_construct(id='f' * 32, name='impact')
+
+        await service.client().bi.set_config(
+            BiConfigChange(
+                config=BiConfigInput(
+                    types=[
+                        BiTypeConfig(
+                            type_id=RISK,
+                            exclude_fields=['notes'],
+                            column_names=[BiColumnName(field_id=impact, column='impact')],
+                            relation_columns=[
+                                BiRelationColumn(type='mitigates', column='mitigated_by', direction='in')
+                            ],
+                        )
+                    ]
+                ),
+                if_version=1,
+            )
+        )
+
+        request = service.seen[0]
+        sent = json.loads(request.content)
+        assert (request.method, request.url.path) == ('PUT', '/v1/docchain/bi/config')
+        typed = sent['config']['types'][0]
+        assert typed['type_id'] == 't-1' and typed['column_names'][0]['field_id'] == 'f' * 32
+        assert typed['relation_columns'][0] == {'type': 'mitigates', 'column': 'mitigated_by', 'direction': 'in'}
+        assert sent['if_version'] == 1

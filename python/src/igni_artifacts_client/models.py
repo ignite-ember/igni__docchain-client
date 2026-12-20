@@ -179,6 +179,88 @@ class Below(BaseModel):
     readiness: ReadinessState
 
 
+class BiColumnName(BaseModel):
+    """The column a field is in, kept whatever the field is renamed to: by the field's permanent id."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    field_id: Ref
+    column: str
+
+
+class BiConfigChange(BaseModel):
+    """The next configuration, against the version it was read at (0 when there was none)."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    config: BiConfigInput
+    if_version: int
+
+
+class BiConfigInput(BaseModel):
+    """What the organisation's BI export holds beyond its defaults; empty, every type and field as it is."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    types: list[BiTypeConfig] = Field(default_factory=list)
+
+
+class BiConfigOutput(BaseModel):
+    """What the organisation's BI export holds beyond its defaults; empty, every type and field as it is."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    types: list[BiTypeConfig] = Field(default_factory=list)
+
+
+class BiConfigView(BaseModel):
+    """The configuration, and the version a change is made against."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    config: BiConfigOutput
+    version: int
+
+
+class BiLogin(BaseModel):
+    """Where a BI tool connects, and as whom."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    host: str
+    port: int
+    database: str
+    user: str
+    password: str = Field(default='')
+
+
+class BiRelationColumn(BaseModel):
+    """A column on a type's table holding the documents its documents relate to by `type`: the targets (`out`) or
+    the documents pointing at them (`in`), as a list of document ids.
+    """
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    type: str
+    column: str
+    direction: Literal['out', 'in'] = Field(default='out')
+
+
+class BiStatus(BaseModel):
+    """Whether the export is on, where it is read, and what it holds."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    enabled: bool
+    login: BiLogin | None = Field(default=None)
+    tables: list[str] = Field(default_factory=list)
+    built_at: datetime | None = Field(default=None)
+    building: bool = Field(default=False)
+    behind: int = Field(default=0)
+
+
+class BiTypeConfig(BaseModel):
+    """How one type's table is made."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    type_id: Ref
+    exclude_fields: list[str] = Field(default_factory=list)
+    relation_columns: list[BiRelationColumn] = Field(default_factory=list)
+    column_names: list[BiColumnName] = Field(default_factory=list)
+
+
 class BindFolder(BaseModel):
     """Join this folder to a project: after a choice, a search, or `/docchain project use <name>`."""
 
@@ -1933,6 +2015,15 @@ AtLeast.model_rebuild()
 Basis.model_rebuild()
 BatchedQuery.model_rebuild()
 Below.model_rebuild()
+BiColumnName.model_rebuild()
+BiConfigChange.model_rebuild()
+BiConfigInput.model_rebuild()
+BiConfigOutput.model_rebuild()
+BiConfigView.model_rebuild()
+BiLogin.model_rebuild()
+BiRelationColumn.model_rebuild()
+BiStatus.model_rebuild()
+BiTypeConfig.model_rebuild()
 BindFolder.model_rebuild()
 Blocked.model_rebuild()
 BlockedBy.model_rebuild()

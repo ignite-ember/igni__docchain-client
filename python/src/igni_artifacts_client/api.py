@@ -17,7 +17,10 @@ from igni_artifacts_client.models import (
     AppendVersion,
     ApprovalPolicy,
     AskForAccess,
+    BiConfigChange,
+    BiConfigView,
     BindFolder,
+    BiStatus,
     BlockedBy,
     BulkAccess,
     BulkAccessDone,
@@ -691,12 +694,45 @@ class WatchesApi:
         )
 
 
+class BiApi:
+    """`bi`: The BI export: how current it is, and what it holds (an admin's)."""
+
+    def __init__(self, call: Callable[..., Awaitable[Any]]) -> None:
+        self._call = call
+
+    async def config(self) -> BiConfigView:
+        """The BI export's configuration"""
+        return await self._call(
+            'GET',
+            '/v1/docchain/bi/config',
+            answer=BiConfigView,
+        )
+
+    async def set_config(self, body: BiConfigChange) -> BiConfigView:
+        """Fields left out, relation columns, pinned column names; the tables are made again within moments."""
+        return await self._call(
+            'PUT',
+            '/v1/docchain/bi/config',
+            body=body,
+            answer=BiConfigView,
+        )
+
+    async def status(self) -> BiStatus:
+        """The BI export: on, where, how current"""
+        return await self._call(
+            'GET',
+            '/v1/docchain/bi',
+            answer=BiStatus,
+        )
+
+
 class DocChainApi:
     """Every operation of the client API; the client provides `_call`."""
 
     chain: ChainApi
     graph: GraphApi
     watches: WatchesApi
+    bi: BiApi
 
     async def _call(
         self,
