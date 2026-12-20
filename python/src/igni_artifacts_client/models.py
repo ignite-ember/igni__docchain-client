@@ -350,6 +350,7 @@ class BulkDocumentDone(BaseModel):
     doc_id: str
     slug: str
     n: int = Field(default=0)
+    outcome: Literal['created', 'updated', 'unchanged'] = Field(default='created')
 
 
 class BulkDocuments(BaseModel):
@@ -431,6 +432,26 @@ class ChangeType(BaseModel):
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     definition: TypeDefinitionInput
     if_version: int
+
+
+class ChoiceDetailInput(BaseModel):
+    """One choice, by its key: what people see, a number, whether it is still offered."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    key: str
+    label: str = Field(default='')
+    value: float | str | None = Field(default=None)
+    retired: bool = Field(default=False)
+
+
+class ChoiceDetailOutput(BaseModel):
+    """One choice, by its key: what people see, a number, whether it is still offered."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    key: str
+    label: str = Field(default='')
+    value: str | None = Field(default=None)
+    retired: bool = Field(default=False)
 
 
 class CitedPassage(BaseModel):
@@ -728,6 +749,7 @@ class DueMoment(BaseModel):
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     of: str
     days: int
+    every_days: int | None = Field(default=None)
 
 
 class EdgeEvidence(BaseModel):
@@ -768,10 +790,12 @@ class FieldDefinitionInput(BaseModel):
     scale: int = Field(default=2)
     with_time: bool = Field(default=False)
     choices: list[str] = Field(default_factory=list)
+    choice_details: list[ChoiceDetailInput] = Field(default_factory=list)
     multiple: bool = Field(default=False)
     system: str = Field(default='')
     grants: Literal['', 'read', 'write'] = Field(default='')
     columns: list[FieldDefinitionInput] = Field(default_factory=list)
+    writers: list[Subject] = Field(default_factory=list)
 
 
 class FieldDefinitionOutput(BaseModel):
@@ -790,10 +814,12 @@ class FieldDefinitionOutput(BaseModel):
     scale: int = Field(default=2)
     with_time: bool = Field(default=False)
     choices: list[str] = Field(default_factory=list)
+    choice_details: list[ChoiceDetailOutput] = Field(default_factory=list)
     multiple: bool = Field(default=False)
     system: str = Field(default='')
     grants: Literal['', 'read', 'write'] = Field(default='')
     columns: list[FieldDefinitionOutput] = Field(default_factory=list)
+    writers: list[str] = Field(default_factory=list)
 
 
 class FieldValue(BaseModel):
@@ -1144,8 +1170,10 @@ class NewWatch(BaseModel):
     type_id: Ref | None = Field(default=None)
     document_ids: list[Ref] = Field(default_factory=list)
     condition: ConditionInput | None = Field(default=None)
-    fires: Literal['entering', 'leaving', 'both'] = Field(default='entering')
+    fires: Literal['entering', 'leaving', 'both', 'changed'] = Field(default='entering')
+    fields: list[str] = Field(default_factory=list)
     due: DueMoment | None = Field(default=None)
+    skip_actor: bool = Field(default=False)
     notify: list[Subject] = Field(default_factory=list)
 
 
@@ -1478,6 +1506,33 @@ class ResolveComment(BaseModel):
     resolved_in_n: int | None = Field(default=None)
 
 
+class ResolveDocuments(BaseModel):
+    """Document ids, as a relation or a field holds them."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    ids: list[str]
+
+
+class ResolvedDocument(BaseModel):
+    """One id: a document you may open, one that was deleted, or neither (or one you may not open)."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    id: str
+    status: Literal['live', 'removed', 'unknown']
+    slug: str = Field(default='')
+    title: str = Field(default='')
+    removed_at: datetime | None = Field(default=None)
+    last_n: int = Field(default=0)
+    last_hash: str = Field(default='')
+
+
+class ResolvedDocuments(BaseModel):
+    """ResolvedDocuments"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    documents: list[ResolvedDocument]
+
+
 class RoomMessage(BaseModel):
     """Anything a client sends on the socket."""
 
@@ -1668,6 +1723,7 @@ class StateDefinition(BaseModel):
     label: str = Field(default='')
     initial: bool = Field(default=False)
     final: bool = Field(default=False)
+    closed: bool = Field(default=False)
 
 
 class StateView(BaseModel):
@@ -1870,7 +1926,9 @@ class WatchChange(BaseModel):
     if_version: int
     name: str | None = Field(default=None)
     condition: ConditionInput | None = Field(default=None)
-    fires: Literal['entering', 'leaving', 'both'] | None = Field(default=None)
+    fires: Literal['entering', 'leaving', 'both', 'changed'] | None = Field(default=None)
+    fields: list[str] | None = Field(default=None)
+    skip_actor: bool | None = Field(default=None)
     notify: list[Subject] | None = Field(default=None)
 
 
@@ -1920,7 +1978,9 @@ class WatchView(BaseModel):
     document_ids: list[str]
     condition: ConditionOutput | None
     fires: str
+    fields: list[str] = Field(default_factory=list)
     due: DueMoment | None = Field(default=None)
+    skip_actor: bool = Field(default=False)
     notify: list[str]
     state: str
     version: int
@@ -2043,6 +2103,8 @@ BulkVersionsDone.model_rebuild()
 ChainBreak.model_rebuild()
 ChainReport.model_rebuild()
 ChangeType.model_rebuild()
+ChoiceDetailInput.model_rebuild()
+ChoiceDetailOutput.model_rebuild()
 CitedPassage.model_rebuild()
 CitedSource.model_rebuild()
 Colleague.model_rebuild()
@@ -2145,6 +2207,9 @@ RelationType.model_rebuild()
 RelationVocabulary.model_rebuild()
 Repin.model_rebuild()
 ResolveComment.model_rebuild()
+ResolveDocuments.model_rebuild()
+ResolvedDocument.model_rebuild()
+ResolvedDocuments.model_rebuild()
 RoomMessage.model_rebuild()
 RosterFrame.model_rebuild()
 SaveDraft.model_rebuild()

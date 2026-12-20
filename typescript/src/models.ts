@@ -271,6 +271,7 @@ export interface BulkDocumentDone {
   doc_id: string;
   slug: string;
   n?: number;
+  outcome?: "created" | "updated" | "unchanged";
 }
 
 /** BulkDocuments */
@@ -334,6 +335,22 @@ export interface ChainReport {
 export interface ChangeType {
   definition: TypeDefinitionInput;
   if_version: number;
+}
+
+/** One choice, by its key: what people see, a number, whether it is still offered. */
+export interface ChoiceDetailInput {
+  key: string;
+  label?: string;
+  value?: number | string | null;
+  retired?: boolean;
+}
+
+/** One choice, by its key: what people see, a number, whether it is still offered. */
+export interface ChoiceDetailOutput {
+  key: string;
+  label?: string;
+  value?: string | null;
+  retired?: boolean;
 }
 
 /** One paragraph a write says it drew on. */
@@ -571,6 +588,7 @@ export interface DueKind {
 export interface DueMoment {
   of: string;
   days: number;
+  every_days?: number | null;
 }
 
 /** Why an edge is believed, which is not the same as who said so. */
@@ -605,10 +623,12 @@ export interface FieldDefinitionInput {
   scale?: number;
   with_time?: boolean;
   choices?: Array<string>;
+  choice_details?: Array<ChoiceDetailInput>;
   multiple?: boolean;
   system?: string;
   grants?: "" | "read" | "write";
   columns?: Array<FieldDefinitionInput>;
+  writers?: Array<Subject>;
 }
 
 /** One field of a type. */
@@ -625,10 +645,12 @@ export interface FieldDefinitionOutput {
   scale?: number;
   with_time?: boolean;
   choices?: Array<string>;
+  choice_details?: Array<ChoiceDetailOutput>;
   multiple?: boolean;
   system?: string;
   grants?: "" | "read" | "write";
   columns?: Array<FieldDefinitionOutput>;
+  writers?: Array<string>;
 }
 
 /** One field of a typed document, with its value. */
@@ -907,8 +929,10 @@ export interface NewWatch {
   type_id?: Ref | null;
   document_ids?: Array<Ref>;
   condition?: ConditionInput | null;
-  fires?: "entering" | "leaving" | "both";
+  fires?: "entering" | "leaving" | "both" | "changed";
+  fields?: Array<string>;
   due?: DueMoment | null;
+  skip_actor?: boolean;
   notify?: Array<Subject>;
 }
 
@@ -1175,6 +1199,27 @@ export interface ResolveComment {
   resolved_in_n?: number | null;
 }
 
+/** Document ids, as a relation or a field holds them. */
+export interface ResolveDocuments {
+  ids: Array<string>;
+}
+
+/** One id: a document you may open, one that was deleted, or neither (or one you may not open). */
+export interface ResolvedDocument {
+  id: string;
+  status: "live" | "removed" | "unknown";
+  slug?: string;
+  title?: string;
+  removed_at?: string | null;
+  last_n?: number;
+  last_hash?: string;
+}
+
+/** ResolvedDocuments */
+export interface ResolvedDocuments {
+  documents: Array<ResolvedDocument>;
+}
+
 /** Anything a client sends on the socket. */
 export interface RoomMessage {
   type?: unknown;
@@ -1333,6 +1378,7 @@ export interface StateDefinition {
   label?: string;
   initial?: boolean;
   final?: boolean;
+  closed?: boolean;
 }
 
 /** Where a typed document stands among its type's states. */
@@ -1497,7 +1543,9 @@ export interface WatchChange {
   if_version: number;
   name?: string | null;
   condition?: ConditionInput | null;
-  fires?: "entering" | "leaving" | "both" | null;
+  fires?: "entering" | "leaving" | "both" | "changed" | null;
+  fields?: Array<string> | null;
+  skip_actor?: boolean | null;
   notify?: Array<Subject> | null;
 }
 
@@ -1537,7 +1585,9 @@ export interface WatchView {
   document_ids: Array<string>;
   condition: ConditionOutput | null;
   fires: string;
+  fields?: Array<string>;
   due?: DueMoment | null;
+  skip_actor?: boolean;
   notify: Array<string>;
   state: string;
   version: number;

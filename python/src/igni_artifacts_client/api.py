@@ -94,6 +94,8 @@ from igni_artifacts_client.models import (
     RelationVocabulary,
     Repin,
     ResolveComment,
+    ResolvedDocuments,
+    ResolveDocuments,
     SaveDraft,
     SearchResults,
     SettleAsk,
@@ -1102,6 +1104,15 @@ class DocChainApi:
             f'/v1/docchain/comments/{_segment(id_of(comment_id, "comment_id"))}',
             body=body,
             answer=CommentRow,
+        )
+
+    async def resolve_documents(self, body: ResolveDocuments) -> ResolvedDocuments:
+        """A deleted document tells only that it was, when, and its last version's hash: never its title or text."""
+        return await self._call(
+            'POST',
+            '/v1/docchain/documents/resolve',
+            body=body,
+            answer=ResolvedDocuments,
         )
 
     async def resolve_folder(self, body: Folder) -> FolderProject:

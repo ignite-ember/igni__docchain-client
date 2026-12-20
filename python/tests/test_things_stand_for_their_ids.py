@@ -24,9 +24,11 @@ from igni_artifacts_client.models import (
     BiTypeConfig,
     BulkDelete,
     BulkDocumentAccess,
+    ChoiceDetailInput,
     Colleague,
     ConditionInput,
     DocumentType,
+    FieldDefinitionInput,
     FieldDefinitionOutput,
     Group,
     GroupName,
@@ -34,6 +36,7 @@ from igni_artifacts_client.models import (
     OrganisationApp,
     ProjectRow,
     RelationDeclaration,
+    ResolveDocuments,
     SharedDocumentPublished,
     TransitionDefinition,
     WatchEventView,
@@ -211,3 +214,27 @@ class TestTheBiExport:
         assert typed['type_id'] == 't-1' and typed['column_names'][0]['field_id'] == 'f' * 32
         assert typed['relation_columns'][0] == {'type': 'mitigates', 'column': 'mitigated_by', 'direction': 'in'}
         assert sent['if_version'] == 1
+
+
+class TestTypesWatchesAndDeletedDocuments:
+    def test_a_field_s_writers_and_a_choice_s_details_take_the_things(self):
+        field = FieldDefinitionInput(
+            name='rating',
+            type='choice',
+            choices=['a', 'b'],
+            choice_details=[ChoiceDetailInput(key='b', label='Bad', value=5, retired=True)],
+            writers=[BOT, COMMITTEE, ANA],
+        )
+
+        assert field.writers == ['app:intake', 'group:g-1', 'u-ana']
+        assert field.choice_details[0].retired
+
+    async def test_a_watch_of_changes_and_resolving_ids_go_on_the_wire(self):
+        service = Service({'documents': []})
+
+        await service.client().resolve_documents(ResolveDocuments(ids=['d-1', 'd-2']))
+        NewWatch(name='Updated', type_id=RISK, fires='changed', fields=['impact'], skip_actor=True)
+
+        request = service.seen[0]
+        assert (request.method, request.url.path) == ('POST', '/v1/docchain/documents/resolve')
+        assert json.loads(request.content) == {'ids': ['d-1', 'd-2']}
