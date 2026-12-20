@@ -32,6 +32,40 @@ function service() {
 }
 
 describe("a thing stands for its id", () => {
+  it("in the BI export's configuration: the type and the field", async () => {
+    const { seen, dc } = service();
+    const impact = { id: "f".repeat(32), name: "impact" };
+
+    await dc.bi.setConfig({
+      config: {
+        types: [
+          {
+            type_id: RISK,
+            exclude_fields: ["notes"],
+            column_names: [{ field_id: impact, column: "impact" }],
+            relation_columns: [{ type: "mitigates", column: "mitigated_by", direction: "in" }],
+          },
+        ],
+      },
+      if_version: 1,
+    });
+
+    expect([seen[0].method, seen[0].url.pathname]).toEqual(["PUT", "/v1/docchain/bi/config"]);
+    expect(seen[0].body).toEqual({
+      config: {
+        types: [
+          {
+            type_id: "t-1",
+            exclude_fields: ["notes"],
+            column_names: [{ field_id: "f".repeat(32), column: "impact" }],
+            relation_columns: [{ type: "mitigates", column: "mitigated_by", direction: "in" }],
+          },
+        ],
+      },
+      if_version: 1,
+    });
+  });
+
   it("in a watch: its project, its type, and whom it tells", async () => {
     const { seen, dc } = service();
 

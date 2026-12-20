@@ -6269,6 +6269,103 @@
           }
         }
       }
+    },
+    "/v1/docchain/bi": {
+      "get": {
+        "tags": [
+          "BI export"
+        ],
+        "summary": "The BI export: on, where, how current",
+        "operationId": "bi_status",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/docchain/bi/config": {
+      "get": {
+        "tags": [
+          "BI export"
+        ],
+        "summary": "The BI export's configuration",
+        "operationId": "bi_config",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiConfigView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "BI export"
+        ],
+        "summary": "Change the BI export's configuration",
+        "description": "Fields left out, relation columns, pinned column names; the tables are made again within moments.",
+        "operationId": "bi_set_config",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BiConfigChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiConfigView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
     }
   },
   "x-igni-websockets": {
@@ -6909,6 +7006,256 @@
         ],
         "title": "Below",
         "description": "One document below another: how far down, how it is reached, its decision and its readiness."
+      },
+      "BiColumnName": {
+        "properties": {
+          "field_id": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{32}$",
+            "title": "Field Id"
+          },
+          "column": {
+            "type": "string",
+            "maxLength": 63,
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "title": "Column"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field_id",
+          "column"
+        ],
+        "title": "BiColumnName",
+        "description": "The column a field is in, kept whatever the field is renamed to: by the field's permanent id."
+      },
+      "BiConfig-Input": {
+        "properties": {
+          "types": {
+            "items": {
+              "$ref": "#/components/schemas/BiTypeConfig"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Types"
+          }
+        },
+        "type": "object",
+        "title": "BiConfig",
+        "description": "What the organisation's BI export holds beyond its defaults; empty, every type and field as it is."
+      },
+      "BiConfig-Output": {
+        "properties": {
+          "types": {
+            "items": {
+              "$ref": "#/components/schemas/BiTypeConfig"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Types"
+          }
+        },
+        "type": "object",
+        "title": "BiConfig",
+        "description": "What the organisation's BI export holds beyond its defaults; empty, every type and field as it is."
+      },
+      "BiConfigChange": {
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/BiConfig-Input"
+          },
+          "if_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "If Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "config",
+          "if_version"
+        ],
+        "title": "BiConfigChange",
+        "description": "The next configuration, against the version it was read at (0 when there was none)."
+      },
+      "BiConfigView": {
+        "properties": {
+          "config": {
+            "$ref": "#/components/schemas/BiConfig-Output"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "config",
+          "version"
+        ],
+        "title": "BiConfigView",
+        "description": "The configuration, and the version a change is made against."
+      },
+      "BiLogin": {
+        "properties": {
+          "host": {
+            "type": "string",
+            "title": "Host"
+          },
+          "port": {
+            "type": "integer",
+            "title": "Port"
+          },
+          "database": {
+            "type": "string",
+            "title": "Database"
+          },
+          "user": {
+            "type": "string",
+            "title": "User"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "host",
+          "port",
+          "database",
+          "user"
+        ],
+        "title": "BiLogin",
+        "description": "Where a BI tool connects, and as whom. `password` only when it was just made."
+      },
+      "BiRelationColumn": {
+        "properties": {
+          "type": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Type"
+          },
+          "column": {
+            "type": "string",
+            "maxLength": 63,
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]*$",
+            "title": "Column"
+          },
+          "direction": {
+            "type": "string",
+            "enum": [
+              "out",
+              "in"
+            ],
+            "title": "Direction",
+            "default": "out"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type",
+          "column"
+        ],
+        "title": "BiRelationColumn",
+        "description": "A column on a type's table holding the documents its documents relate to by `type`: the targets (`out`) or\nthe documents pointing at them (`in`), as a list of document ids."
+      },
+      "BiStatus": {
+        "properties": {
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "login": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/BiLogin"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "tables": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Tables"
+          },
+          "built_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Built At"
+          },
+          "building": {
+            "type": "boolean",
+            "title": "Building",
+            "default": false
+          },
+          "behind": {
+            "type": "integer",
+            "title": "Behind",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "enabled"
+        ],
+        "title": "BiStatus",
+        "description": "Whether the export is on, where it is read, and what it holds."
+      },
+      "BiTypeConfig": {
+        "properties": {
+          "type_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Type Id"
+          },
+          "exclude_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Exclude Fields"
+          },
+          "relation_columns": {
+            "items": {
+              "$ref": "#/components/schemas/BiRelationColumn"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Relation Columns"
+          },
+          "column_names": {
+            "items": {
+              "$ref": "#/components/schemas/BiColumnName"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Column Names"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type_id"
+        ],
+        "title": "BiTypeConfig",
+        "description": "How one type's table is made."
       },
       "BindFolder": {
         "properties": {

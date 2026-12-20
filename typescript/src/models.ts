@@ -140,6 +140,68 @@ export interface Below {
   readiness: ReadinessState;
 }
 
+/** The column a field is in, kept whatever the field is renamed to: by the field's permanent id. */
+export interface BiColumnName {
+  field_id: Ref;
+  column: string;
+}
+
+/** The next configuration, against the version it was read at (0 when there was none). */
+export interface BiConfigChange {
+  config: BiConfigInput;
+  if_version: number;
+}
+
+/** What the organisation's BI export holds beyond its defaults; empty, every type and field as it is. */
+export interface BiConfigInput {
+  types?: Array<BiTypeConfig>;
+}
+
+/** What the organisation's BI export holds beyond its defaults; empty, every type and field as it is. */
+export interface BiConfigOutput {
+  types?: Array<BiTypeConfig>;
+}
+
+/** The configuration, and the version a change is made against. */
+export interface BiConfigView {
+  config: BiConfigOutput;
+  version: number;
+}
+
+/** Where a BI tool connects, and as whom. */
+export interface BiLogin {
+  host: string;
+  port: number;
+  database: string;
+  user: string;
+  password?: string;
+}
+
+/** A column on a type's table holding the documents its documents relate to by `type`: the targets (`out`) or the documents pointing at them (`in`), as a list of document ids. */
+export interface BiRelationColumn {
+  type: string;
+  column: string;
+  direction?: "out" | "in";
+}
+
+/** Whether the export is on, where it is read, and what it holds. */
+export interface BiStatus {
+  enabled: boolean;
+  login?: BiLogin | null;
+  tables?: Array<string>;
+  built_at?: string | null;
+  building?: boolean;
+  behind?: number;
+}
+
+/** How one type's table is made. */
+export interface BiTypeConfig {
+  type_id: Ref;
+  exclude_fields?: Array<string>;
+  relation_columns?: Array<BiRelationColumn>;
+  column_names?: Array<BiColumnName>;
+}
+
 /** Join this folder to a project: after a choice, a search, or `/docchain project use <name>`. */
 export interface BindFolder {
   machine_id: string;

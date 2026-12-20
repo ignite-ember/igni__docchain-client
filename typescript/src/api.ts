@@ -11,6 +11,9 @@ import type {
   AppendVersion,
   ApprovalPolicy,
   AskForAccess,
+  BiConfigChange,
+  BiConfigView,
+  BiStatus,
   BindFolder,
   BlockedBy,
   BulkAccess,
@@ -125,6 +128,10 @@ const SHAPES: Record<string, Shape> = {
   "AppendVersion": { relations: { shape: "RelationDeclaration" } },
   "ApprovalPolicy": { approvers: { shape: "Approver" } },
   "Approver": { id: "ref" },
+  "BiColumnName": { field_id: "ref" },
+  "BiConfigChange": { config: { shape: "BiConfigInput" } },
+  "BiConfigInput": { types: { shape: "BiTypeConfig" } },
+  "BiTypeConfig": { type_id: "ref", column_names: { shape: "BiColumnName" } },
   "BindFolder": { project_id: "ref" },
   "BulkAccess": { documents: { shape: "BulkDocumentAccess" } },
   "BulkDelete": { slugs: "slug" },
@@ -477,16 +484,38 @@ export class WatchesApi {
   }
 }
 
+/** `bi`: The BI export: how current it is, and what it holds (an admin's). */
+export class BiApi {
+  constructor(protected readonly call: Call) {}
+
+  /** The BI export's configuration */
+  config(): Promise<BiConfigView> {
+    return this.call<BiConfigView>("GET", `/v1/docchain/bi/config`, {});
+  }
+
+  /** Fields left out, relation columns, pinned column names; the tables are made again within moments. */
+  setConfig(body: BiConfigChange): Promise<BiConfigView> {
+    return this.call<BiConfigView>("PUT", `/v1/docchain/bi/config`, { body: resolve(SHAPES, "BiConfigChange", body) });
+  }
+
+  /** The BI export: on, where, how current */
+  status(): Promise<BiStatus> {
+    return this.call<BiStatus>("GET", `/v1/docchain/bi`, {});
+  }
+}
+
 /** Every operation of the client API. */
 export class DocChainApi {
   readonly chain: ChainApi;
   readonly graph: GraphApi;
   readonly watches: WatchesApi;
+  readonly bi: BiApi;
 
   constructor(protected readonly call: Call) {
     this.chain = new ChainApi(call);
     this.graph = new GraphApi(call);
     this.watches = new WatchesApi(call);
+    this.bi = new BiApi(call);
   }
 
   /** Add Group Member */
