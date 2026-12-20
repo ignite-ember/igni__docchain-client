@@ -30,9 +30,10 @@ from typing import Any
 import httpx
 from pydantic import BaseModel, TypeAdapter
 
-from igni_artifacts_client.api import ChainApi, DocChainApi, GraphApi
+from igni_artifacts_client.api import ChainApi, DocChainApi, GraphApi, WatchesApi
 from igni_artifacts_client.consistency import AFTER, ASK, SEQ, Changes, Consistency
 from igni_artifacts_client.errors import error_for
+from igni_artifacts_client.models import WatchEventsView
 from igni_artifacts_client.room import DocumentRoom
 from igni_artifacts_client.tokens.exchanged import Exchanged, ExchangesTokens
 from igni_artifacts_client.tokens.inside_igni import InsideIgni
@@ -71,6 +72,7 @@ class DocChain(DocChainApi):
         self._changes = _changes or Changes()
         self.chain = ChainApi(self._call)
         self.graph = GraphApi(self._call)
+        self.watches = WatchesApi(self._call)
 
     @classmethod
     def as_app(cls, app: ExchangesTokens, url: str, **options: Any) -> DocChain:
@@ -178,6 +180,41 @@ class DocChain(DocChainApi):
                 async for line in response.aiter_lines():
                     if line.startswith('data:'):
                         yield str(json.loads(line.removeprefix('data:').strip()).get('cursor', ''))
+                return
+
+    async def follow_watches(self, *, after: int = 0) -> AsyncIterator[WatchEventsView]:
+        """Each batch of events that tells you, as they come: whatever is waiting first, then again each time the
+        watch stream says there may be more. Save each batch's `next`, and start from it after a restart. Runs until
+        cancelled; a closed stream is reconnected, and loses nothing, since the cursor decides what you read."""
+        cursor = after
+        while True:
+            async for _ in self._watch_nudges():
+                while True:
+                    batch = await self.watches.events(after=cursor)
+                    moved, cursor = batch.next != cursor, batch.next
+                    if batch.events:
+                        yield batch
+                    if not moved:
+                        break
+
+    async def _watch_nudges(self) -> AsyncIterator[None]:
+        """Once on connecting, then once each time the stream says to pull; ends when the service closes it."""
+        for fresh in (False, True):
+            token = await self._tokens.token(fresh=fresh)
+            async with self._http.stream(
+                'GET',
+                f'{await self.base_url()}/v1/docchain/watches/stream',
+                headers={'Authorization': f'Bearer {token}', 'Accept': 'text/event-stream'},
+                timeout=None,
+            ) as response:
+                if response.status_code == 401 and not fresh:
+                    continue
+                if response.status_code >= 400:
+                    await response.aread()
+                    raise error_for(response.status_code, _detail(response))
+                async for line in response.aiter_lines():
+                    if line.strip() == 'event: sync':
+                        yield None
                 return
 
     async def room(self, slug: str) -> DocumentRoom:

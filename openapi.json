@@ -5612,6 +5612,414 @@
           }
         }
       }
+    },
+    "/v1/docchain/watches": {
+      "get": {
+        "tags": [
+          "Watches"
+        ],
+        "summary": "Your watches",
+        "operationId": "watches_list",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchesView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Watches"
+        ],
+        "summary": "Watch for documents starting or stopping meeting a condition",
+        "description": "It fires from now on: the documents that already meet it are recorded, not announced.",
+        "operationId": "watches_create",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewWatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/docchain/watches/events": {
+      "get": {
+        "tags": [
+          "Watches"
+        ],
+        "summary": "Events that tell you",
+        "description": "The events after your cursor that name you — you, a group you are in now, your role, or anyone with access —\non a document you may read now; oldest first. Ids only: read the document through the API.",
+        "operationId": "watches_events",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0,
+              "description": "Your cursor: `next` from your last pull, or nothing",
+              "default": 0,
+              "title": "After"
+            },
+            "description": "Your cursor: `next` from your last pull, or nothing"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 200,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchEventsView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/watches/stream": {
+      "get": {
+        "tags": [
+          "Watches"
+        ],
+        "summary": "Wake up when an event may be yours",
+        "description": "Server-sent events saying \"pull again\", as the comment stream does: no event's content, nothing to lose.\nAnswer each with `GET /docchain/watches/events`.",
+        "operationId": "watches_stream",
+        "responses": {
+          "200": {
+            "description": "Server-sent events, each saying an event that tells you may be waiting.",
+            "content": {
+              "text/event-stream": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "x-igni-events": {
+          "events": [
+            "sync",
+            "reconnect"
+          ],
+          "data": {
+            "type": "object"
+          },
+          "answer": "watches_events, from your own cursor."
+        }
+      }
+    },
+    "/v1/docchain/watches/{watch_id}": {
+      "get": {
+        "tags": [
+          "Watches"
+        ],
+        "summary": "One of your watches",
+        "operationId": "watches_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "watch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Watch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "Watches"
+        ],
+        "summary": "Change a watch",
+        "description": "A changed condition fires from now on, as a new watch does: what meets it is recorded, not announced.",
+        "operationId": "watches_update",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "watch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Watch Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Watches"
+        ],
+        "summary": "Remove a watch",
+        "operationId": "watches_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "watch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Watch Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/watches/{watch_id}/pause": {
+      "post": {
+        "tags": [
+          "Watches"
+        ],
+        "summary": "Stop a watch firing",
+        "operationId": "watches_pause",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "watch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Watch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/watches/{watch_id}/resume": {
+      "post": {
+        "tags": [
+          "Watches"
+        ],
+        "summary": "Start it again",
+        "description": "It fires from now on: what changed while it was paused is recorded, not announced.",
+        "operationId": "watches_resume",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "watch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Watch Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "x-igni-websockets": {
@@ -9321,6 +9729,85 @@
         "title": "NamedApprover",
         "description": "An approver with the name to show."
       },
+      "NewWatch": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
+          },
+          "document_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Document Ids"
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Condition-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fires": {
+            "type": "string",
+            "enum": [
+              "entering",
+              "leaving",
+              "both"
+            ],
+            "title": "Fires",
+            "default": "entering"
+          },
+          "notify": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Notify"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "NewWatch",
+        "description": "A condition over documents, and who is told when a document starts or stops meeting it."
+      },
       "OccupantView": {
         "description": "One person in a document, as every other person sees them.\n\nBoth a wire frame and a **stored** record: `DocumentRooms` keeps\none of these per tab as JSON in a Redis hash, reads them back to\nbuild the roster, and forwards them unchanged. So this crosses a\nprocess boundary twice and was a dict literal at both ends.\n\nEvery field is defaulted, deliberately. A rolling deploy can have\na worker reading entries another worker wrote, and dropping a\ncolleague from the roster because one field was missing is worse\nthan showing them with an empty name. `at` is absent on purpose:\nit is how the room ages entries out, not anything a reader needs.",
         "properties": {
@@ -11815,6 +12302,256 @@
           "content"
         ],
         "title": "VersionRow"
+      },
+      "WatchChange": {
+        "properties": {
+          "if_version": {
+            "type": "integer",
+            "title": "If Version"
+          },
+          "name": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 200,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Name"
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Condition-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fires": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "entering",
+                  "leaving",
+                  "both"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fires"
+          },
+          "notify": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notify"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "if_version"
+        ],
+        "title": "WatchChange",
+        "description": "What changes; the rest stays. `if_version` is the version you read, so two edits cannot cross."
+      },
+      "WatchEventView": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          },
+          "watch_id": {
+            "type": "string",
+            "title": "Watch Id"
+          },
+          "event": {
+            "type": "string",
+            "title": "Event"
+          },
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "n": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "N"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "at",
+          "watch_id",
+          "event",
+          "document_id",
+          "slug",
+          "n"
+        ],
+        "title": "WatchEventView",
+        "description": "One event: ids only. Read the document through the API, as you may."
+      },
+      "WatchEventsView": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/WatchEventView"
+            },
+            "type": "array",
+            "title": "Events"
+          },
+          "next": {
+            "type": "integer",
+            "title": "Next"
+          }
+        },
+        "type": "object",
+        "required": [
+          "events",
+          "next"
+        ],
+        "title": "WatchEventsView",
+        "description": "The events after your cursor that tell you, oldest first."
+      },
+      "WatchView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
+          },
+          "document_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Document Ids"
+          },
+          "condition": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Condition-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "fires": {
+            "type": "string",
+            "title": "Fires"
+          },
+          "notify": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Notify"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "project_id",
+          "type_id",
+          "document_ids",
+          "condition",
+          "fires",
+          "notify",
+          "state",
+          "version",
+          "created_at"
+        ],
+        "title": "WatchView",
+        "description": "A watch as its owner reads it."
+      },
+      "WatchesView": {
+        "properties": {
+          "watches": {
+            "items": {
+              "$ref": "#/components/schemas/WatchView"
+            },
+            "type": "array",
+            "title": "Watches"
+          }
+        },
+        "type": "object",
+        "required": [
+          "watches"
+        ],
+        "title": "WatchesView"
       },
       "WhoHasAccess": {
         "properties": {

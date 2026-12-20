@@ -830,6 +830,17 @@ export interface NamedApprover {
   name: string;
 }
 
+/** A condition over documents, and who is told when a document starts or stops meeting it. */
+export interface NewWatch {
+  name: string;
+  project_id?: string | null;
+  type_id?: string | null;
+  document_ids?: Array<string>;
+  condition?: ConditionInput | null;
+  fires?: "entering" | "leaving" | "both";
+  notify?: Array<string>;
+}
+
 /** One person in a document, as every other person sees them. */
 export interface OccupantView {
   user_id?: string;
@@ -1396,6 +1407,52 @@ export interface VersionRow {
   sources?: Record<string, unknown>;
   author_email?: string | null;
   created_at?: string | null;
+}
+
+/** What changes; the rest stays. */
+export interface WatchChange {
+  if_version: number;
+  name?: string | null;
+  condition?: ConditionInput | null;
+  fires?: "entering" | "leaving" | "both" | null;
+  notify?: Array<string> | null;
+}
+
+/** One event: ids only. */
+export interface WatchEventView {
+  seq: number;
+  at: string;
+  watch_id: string;
+  event: string;
+  document_id: string;
+  slug: string;
+  n: number | null;
+}
+
+/** The events after your cursor that tell you, oldest first. */
+export interface WatchEventsView {
+  events: Array<WatchEventView>;
+  next: number;
+}
+
+/** A watch as its owner reads it. */
+export interface WatchView {
+  id: string;
+  name: string;
+  project_id: string | null;
+  type_id: string | null;
+  document_ids: Array<string>;
+  condition: ConditionOutput | null;
+  fires: string;
+  notify: Array<string>;
+  state: string;
+  version: number;
+  created_at: string;
+}
+
+/** WatchesView */
+export interface WatchesView {
+  watches: Array<WatchView>;
 }
 
 /** WhoHasAccess */
