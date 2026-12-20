@@ -607,7 +607,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/ApprovalPolicy"
+                "$ref": "#/components/schemas/ApprovalPolicy-Input"
               }
             }
           }
@@ -5326,6 +5326,239 @@
         ]
       }
     },
+    "/v1/docchain/projects/{project_id}/queries": {
+      "get": {
+        "tags": [
+          "Graph"
+        ],
+        "summary": "A project's saved queries",
+        "operationId": "graph_queries",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedQueries"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/projects/{project_id}/queries/{name}": {
+      "put": {
+        "tags": [
+          "Graph"
+        ],
+        "summary": "Save a query on a project, by name",
+        "description": "Read-only Cypher whose every `$parameter` is declared with a default; checked now, as it will run.",
+        "operationId": "graph_save_query",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedQueryView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Graph"
+        ],
+        "summary": "Remove a project's saved query",
+        "operationId": "graph_remove_query",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/projects/{project_id}/queries/{name}/run": {
+      "post": {
+        "tags": [
+          "Graph"
+        ],
+        "summary": "Run a project's saved query over what you may open",
+        "operationId": "graph_run_query",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RunSavedQuery"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CypherAnswer"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The query failed as it ran."
+          },
+          "429": {
+            "description": "The graph is busy with such queries; see Retry-After."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/docchain/projects/{project_id}/relation-types": {
       "put": {
         "tags": [
@@ -6840,8 +7073,126 @@
         "title": "AppendVersion",
         "description": "One append to a co-authored chain."
       },
-      "ApprovalPolicy": {
+      "ApprovalPolicy-Input": {
         "properties": {
+          "approvers": {
+            "items": {
+              "$ref": "#/components/schemas/Approver"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Approvers"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "any",
+                  "all"
+                ]
+              },
+              {
+                "$ref": "#/components/schemas/AtLeast"
+              }
+            ],
+            "title": "Rule",
+            "default": "any"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalStage"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Stages"
+          },
+          "reasons": {
+            "$ref": "#/components/schemas/Reasons"
+          },
+          "valid_for_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3650.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid For Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ApprovalPolicy",
+        "description": "Who decides on a document, and how many must agree; or `stages`, each in turn."
+      },
+      "ApprovalPolicy-Output": {
+        "properties": {
+          "approvers": {
+            "items": {
+              "$ref": "#/components/schemas/Approver"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Approvers"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "any",
+                  "all"
+                ]
+              },
+              {
+                "$ref": "#/components/schemas/AtLeast"
+              }
+            ],
+            "title": "Rule",
+            "default": "any"
+          },
+          "stages": {
+            "items": {
+              "$ref": "#/components/schemas/ApprovalStage"
+            },
+            "type": "array",
+            "maxItems": 10,
+            "title": "Stages"
+          },
+          "reasons": {
+            "$ref": "#/components/schemas/Reasons"
+          },
+          "valid_for_days": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3650.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Valid For Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ApprovalPolicy",
+        "description": "Who decides on a document, and how many must agree; or `stages`, each in turn."
+      },
+      "ApprovalStage": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
           "approvers": {
             "items": {
               "$ref": "#/components/schemas/Approver"
@@ -6866,31 +7217,16 @@
             ],
             "title": "Rule",
             "default": "any"
-          },
-          "reasons": {
-            "$ref": "#/components/schemas/Reasons"
-          },
-          "valid_for_days": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "maximum": 3650.0,
-                "minimum": 1.0
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Valid For Days"
           }
         },
         "additionalProperties": false,
         "type": "object",
         "required": [
+          "name",
           "approvers"
         ],
-        "title": "ApprovalPolicy",
-        "description": "Who decides on a document, and how many must agree."
+        "title": "ApprovalStage",
+        "description": "One step of an approval in order: its approvers, and how many of them must agree."
       },
       "Approver": {
         "properties": {
@@ -8619,7 +8955,7 @@
           "policy": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ApprovalPolicy"
+                "$ref": "#/components/schemas/ApprovalPolicy-Output"
               },
               {
                 "type": "null"
@@ -8728,7 +9064,7 @@
           "policy": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ApprovalPolicy"
+                "$ref": "#/components/schemas/ApprovalPolicy-Output"
               },
               {
                 "type": "null"
@@ -9230,7 +9566,8 @@
               "reference",
               "link",
               "list",
-              "table"
+              "table",
+              "computed"
             ],
             "title": "Type"
           },
@@ -9309,6 +9646,23 @@
             "maxItems": 50,
             "title": "Columns"
           },
+          "expression": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Expression",
+            "default": ""
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "number",
+              "text",
+              "date",
+              "boolean"
+            ],
+            "title": "Result",
+            "default": "number"
+          },
           "writers": {
             "items": {
               "type": "string"
@@ -9364,7 +9718,8 @@
               "reference",
               "link",
               "list",
-              "table"
+              "table",
+              "computed"
             ],
             "title": "Type"
           },
@@ -9442,6 +9797,23 @@
             "type": "array",
             "maxItems": 50,
             "title": "Columns"
+          },
+          "expression": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Expression",
+            "default": ""
+          },
+          "result": {
+            "type": "string",
+            "enum": [
+              "number",
+              "text",
+              "date",
+              "boolean"
+            ],
+            "title": "Result",
+            "default": "number"
           },
           "writers": {
             "items": {
@@ -11889,6 +12261,32 @@
         "title": "RosterFrame",
         "type": "object"
       },
+      "RunSavedQuery": {
+        "properties": {
+          "parameters": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parameters"
+          },
+          "semantic_query": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Semantic Query",
+            "default": ""
+          },
+          "max_rows": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Max Rows",
+            "default": 1000
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "RunSavedQuery",
+        "description": "A run of a saved query: parameters of its own, over the defaults."
+      },
       "SaveDraft": {
         "properties": {
           "content": {
@@ -11909,6 +12307,106 @@
         ],
         "title": "SaveDraft",
         "description": "Write the edit in progress. Never makes a version."
+      },
+      "SavedQueries": {
+        "properties": {
+          "queries": {
+            "items": {
+              "$ref": "#/components/schemas/SavedQueryView"
+            },
+            "type": "array",
+            "title": "Queries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "queries"
+        ],
+        "title": "SavedQueries"
+      },
+      "SavedQuery": {
+        "properties": {
+          "description": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Description",
+            "default": ""
+          },
+          "cypher": {
+            "type": "string",
+            "maxLength": 20000,
+            "minLength": 1,
+            "title": "Cypher"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parameters"
+          },
+          "if_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "If Version",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "cypher"
+        ],
+        "title": "SavedQuery",
+        "description": "A query to keep on a project, by name: its Cypher, what it is for, and its parameters' defaults."
+      },
+      "SavedQueryView": {
+        "properties": {
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "cypher": {
+            "type": "string",
+            "title": "Cypher"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parameters"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "updated_by": {
+            "type": "string",
+            "title": "Updated By"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "project_id",
+          "name",
+          "description",
+          "cypher",
+          "parameters",
+          "version",
+          "updated_by",
+          "updated_at"
+        ],
+        "title": "SavedQueryView"
       },
       "SearchHit": {
         "properties": {
@@ -12092,7 +12590,7 @@
           "approval_policy": {
             "anyOf": [
               {
-                "$ref": "#/components/schemas/ApprovalPolicy"
+                "$ref": "#/components/schemas/ApprovalPolicy-Input"
               },
               {
                 "type": "null"

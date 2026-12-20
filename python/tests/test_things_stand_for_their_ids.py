@@ -16,6 +16,7 @@ from igni_artifacts_client import DocChain
 from igni_artifacts_client.models import (
     AccessRuleInput,
     AddMember,
+    ApprovalStage,
     Approver,
     BiColumnName,
     BiConfigChange,
@@ -37,6 +38,8 @@ from igni_artifacts_client.models import (
     ProjectRow,
     RelationDeclaration,
     ResolveDocuments,
+    RunSavedQuery,
+    SavedQuery,
     SharedDocumentPublished,
     TransitionDefinition,
     WatchEventView,
@@ -238,3 +241,39 @@ class TestTypesWatchesAndDeletedDocuments:
         request = service.seen[0]
         assert (request.method, request.url.path) == ('POST', '/v1/docchain/documents/resolve')
         assert json.loads(request.content) == {'ids': ['d-1', 'd-2']}
+
+
+class TestStagesQueriesAndComputedFields:
+    def test_a_stage_names_its_approvers_by_the_things(self):
+        stage = ApprovalStage(name='Review', approvers=[Approver(kind='group', id=COMMITTEE)])
+
+        assert stage.approvers[0].id == 'g-1'
+
+    async def test_a_saved_query_is_saved_and_run_on_its_project(self):
+        service = Service(
+            {
+                'name': 'q',
+                'project_id': 'p-1',
+                'description': '',
+                'cypher': 'x',
+                'parameters': {},
+                'version': 1,
+                'updated_by': '',
+                'updated_at': '2026-12-20T00:00:00Z',
+            }
+        )
+        dc = service.client()
+
+        await dc.graph.save_query(REGISTER, 'high_risks', SavedQuery(cypher='MATCH (r) RETURN r', parameters={'at': 4}))
+        await dc.graph.run_query(REGISTER, 'high_risks', RunSavedQuery(parameters={'at': 5}))
+
+        paths = [(r.method, r.url.path) for r in service.seen]
+        assert paths == [
+            ('PUT', '/v1/docchain/projects/p-1/queries/high_risks'),
+            ('POST', '/v1/docchain/projects/p-1/queries/high_risks/run'),
+        ]
+
+    def test_a_computed_field_is_defined_by_its_expression(self):
+        field = FieldDefinitionInput(name='score', type='computed', expression='impact * 2', result='number')
+
+        assert (field.type, field.expression, field.result) == ('computed', 'impact * 2', 'number')

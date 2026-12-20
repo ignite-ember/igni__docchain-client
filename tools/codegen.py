@@ -300,7 +300,14 @@ class PythonClient:
                     annotation += ' | None'
                 arguments = ', '.join(part for part in (f'default={default!r}', alias) if part)
                 value = f' = Field({arguments})'
-            lines.append(f'    {attribute}: {annotation}{value}')
+            line = f'    {attribute}: {annotation}{value}'
+            if len(line) > 120 and annotation.startswith('Literal[') and annotation.endswith(']'):
+                # A long choice of values, one a line, as the formatter would.
+                values = annotation[len('Literal[') : -1].split(', ')
+                line = '\n'.join(
+                    [f'    {attribute}: Literal[', *(f'        {v},' for v in values), f'    ]{value}']
+                )
+            lines.append(line)
         if not schema.get('properties'):
             lines.append('    pass')
         return lines

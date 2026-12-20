@@ -114,14 +114,35 @@ class AppendVersion(BaseModel):
     session_id: str | None = Field(default=None)
 
 
-class ApprovalPolicy(BaseModel):
-    """Who decides on a document, and how many must agree."""
+class ApprovalPolicyInput(BaseModel):
+    """Who decides on a document, and how many must agree; or `stages`, each in turn."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
-    approvers: list[Approver]
+    approvers: list[Approver] = Field(default_factory=list)
     rule: Literal['any', 'all'] | AtLeast = Field(default='any')
+    stages: list[ApprovalStage] = Field(default_factory=list)
     reasons: Reasons | None = Field(default=None)
     valid_for_days: int | None = Field(default=None)
+
+
+class ApprovalPolicyOutput(BaseModel):
+    """Who decides on a document, and how many must agree; or `stages`, each in turn."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    approvers: list[Approver] = Field(default_factory=list)
+    rule: Literal['any', 'all'] | AtLeast = Field(default='any')
+    stages: list[ApprovalStage] = Field(default_factory=list)
+    reasons: Reasons | None = Field(default=None)
+    valid_for_days: int | None = Field(default=None)
+
+
+class ApprovalStage(BaseModel):
+    """One step of an approval in order: its approvers, and how many of them must agree."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    name: str
+    approvers: list[Approver]
+    rule: Literal['any', 'all'] | AtLeast = Field(default='any')
 
 
 class Approver(BaseModel):
@@ -592,7 +613,7 @@ class DecisionEntry(BaseModel):
     actor_name: str = Field(default='')
     reason: str = Field(default='')
     basis: list[Basis] = Field(default_factory=list)
-    policy: ApprovalPolicy | None = Field(default=None)
+    policy: ApprovalPolicyOutput | None = Field(default=None)
     policy_source: str = Field(default='')
     valid_until: datetime | None = Field(default=None)
     created_at: datetime
@@ -632,7 +653,7 @@ class DocumentDecisions(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     head_n: int
-    policy: ApprovalPolicy | None = Field(default=None)
+    policy: ApprovalPolicyOutput | None = Field(default=None)
     policy_source: str = Field(default='')
     state: DecisionState
     versions: list[VersionDecision] = Field(default_factory=list)
@@ -782,7 +803,19 @@ class FieldDefinitionInput(BaseModel):
     name: str
     label: str = Field(default='')
     description: str = Field(default='')
-    type: Literal['text', 'number', 'date', 'boolean', 'choice', 'person', 'reference', 'link', 'list', 'table']
+    type: Literal[
+        'text',
+        'number',
+        'date',
+        'boolean',
+        'choice',
+        'person',
+        'reference',
+        'link',
+        'list',
+        'table',
+        'computed',
+    ]
     required: bool = Field(default=False)
     filterable: bool = Field(default=False)
     default: Any | None = Field(default=None)
@@ -795,6 +828,8 @@ class FieldDefinitionInput(BaseModel):
     system: str = Field(default='')
     grants: Literal['', 'read', 'write'] = Field(default='')
     columns: list[FieldDefinitionInput] = Field(default_factory=list)
+    expression: str = Field(default='')
+    result: Literal['number', 'text', 'date', 'boolean'] = Field(default='number')
     writers: list[Subject] = Field(default_factory=list)
 
 
@@ -806,7 +841,19 @@ class FieldDefinitionOutput(BaseModel):
     name: str
     label: str = Field(default='')
     description: str = Field(default='')
-    type: Literal['text', 'number', 'date', 'boolean', 'choice', 'person', 'reference', 'link', 'list', 'table']
+    type: Literal[
+        'text',
+        'number',
+        'date',
+        'boolean',
+        'choice',
+        'person',
+        'reference',
+        'link',
+        'list',
+        'table',
+        'computed',
+    ]
     required: bool = Field(default=False)
     filterable: bool = Field(default=False)
     default: Any | None = Field(default=None)
@@ -819,6 +866,8 @@ class FieldDefinitionOutput(BaseModel):
     system: str = Field(default='')
     grants: Literal['', 'read', 'write'] = Field(default='')
     columns: list[FieldDefinitionOutput] = Field(default_factory=list)
+    expression: str = Field(default='')
+    result: Literal['number', 'text', 'date', 'boolean'] = Field(default='number')
     writers: list[str] = Field(default_factory=list)
 
 
@@ -1552,12 +1601,52 @@ class RosterFrame(BaseModel):
     here: list[OccupantView] = Field(default=[])
 
 
+class RunSavedQuery(BaseModel):
+    """A run of a saved query: parameters of its own, over the defaults."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    parameters: dict[str, Any] = Field(default_factory=dict)
+    semantic_query: str = Field(default='')
+    max_rows: int = Field(default=1000)
+
+
 class SaveDraft(BaseModel):
     """Write the edit in progress."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     content: str
     base_n: int = Field(default=0)
+
+
+class SavedQueries(BaseModel):
+    """SavedQueries"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    queries: list[SavedQueryView]
+
+
+class SavedQuery(BaseModel):
+    """A query to keep on a project, by name: its Cypher, what it is for, and its parameters' defaults."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    description: str = Field(default='')
+    cypher: str
+    parameters: dict[str, Any] = Field(default_factory=dict)
+    if_version: int = Field(default=0)
+
+
+class SavedQueryView(BaseModel):
+    """SavedQueryView"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    project_id: str
+    name: str
+    description: str
+    cypher: str
+    parameters: dict[str, Any]
+    version: int
+    updated_by: str
+    updated_at: datetime
 
 
 class SearchHit(BaseModel):
@@ -1612,7 +1701,7 @@ class SharedDocumentPublish(BaseModel):
     visibility: str = Field(default='private')
     audience: list[Subject] = Field(default_factory=list)
     project_id: Ref
-    approval_policy: ApprovalPolicy | None = Field(default=None)
+    approval_policy: ApprovalPolicyInput | None = Field(default=None)
     type: str | None = Field(default=None)
 
 
@@ -2068,7 +2157,9 @@ AddMember.model_rebuild()
 AncestorBreak.model_rebuild()
 AppendAccepted.model_rebuild()
 AppendVersion.model_rebuild()
-ApprovalPolicy.model_rebuild()
+ApprovalPolicyInput.model_rebuild()
+ApprovalPolicyOutput.model_rebuild()
+ApprovalStage.model_rebuild()
 Approver.model_rebuild()
 AskForAccess.model_rebuild()
 AtLeast.model_rebuild()
@@ -2212,7 +2303,11 @@ ResolvedDocument.model_rebuild()
 ResolvedDocuments.model_rebuild()
 RoomMessage.model_rebuild()
 RosterFrame.model_rebuild()
+RunSavedQuery.model_rebuild()
 SaveDraft.model_rebuild()
+SavedQueries.model_rebuild()
+SavedQuery.model_rebuild()
+SavedQueryView.model_rebuild()
 SearchHit.model_rebuild()
 SearchResults.model_rebuild()
 SettleAsk.model_rebuild()

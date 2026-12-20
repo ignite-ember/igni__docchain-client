@@ -172,3 +172,143 @@ await dc.watches.set_settings(WatchSettingsChange(retention_days=30))   # an org
 ```
 
 A cursor older than the window is refused with status 410 (`DocChainError.status`): start again from `0` and read the documents afresh.
+
+## Building a model: choices, writers, computed fields, closed states
+
+One type, using every building block. Everything below is optional on a field or a state; a type that uses none of it
+behaves as before.
+
+```python
+from igni_artifacts_client.models import (
+    ChoiceDetailInput, FieldDefinitionInput, StateDefinition, TransitionDefinition, TypeDefinitionInput,
+)
+
+OPEN, CLOSED, RETIRED = 'a' * 32, 'b' * 32, 'c' * 32
+
+risk = await dc.create_type(register, TypeDefinitionInput(
+    name='risk',
+    fields=[
+        FieldDefinitionInput(name='impact', type='number', scale=0, filterable=True),
+        FieldDefinitionInput(name='likelihood', type='number', scale=0),
+        FieldDefinitionInput(name='owner', type='person', grants='write'),
+        FieldDefinitionInput(name='due_date', type='date'),
+        # A choice keeps its key; its label, its number and whether it is still offered are details of it.
+        FieldDefinitionInput(
+            name='tier', type='choice', choices=['low', 'medium', 'high', 'legacy'],
+            choice_details=[
+                ChoiceDetailInput(key='low', label='Low', value=1),
+                ChoiceDetailInput(key='medium', label='Medium', value=3),
+                ChoiceDetailInput(key='high', label='High', value=5),
+                ChoiceDetailInput(key='legacy', retired=True),     # kept where it is, never chosen again
+            ],
+        ),
+        # Only the integration sets it; a person's version keeps its value.
+        FieldDefinitionInput(name='vendor_rating', type='number', writers=[rating_feed]),
+        # Worked out when a version is written, kept in it, filtered and exported like any number.
+        FieldDefinitionInput(name='score', type='computed', expression='impact * likelihood', result='number',
+                             filterable=True),
+        FieldDefinitionInput(name='priority', type='computed', result='text',
+                             expression="when(value(tier) * impact >= 20, 'high', 'normal')"),
+    ],
+    states=[
+        StateDefinition(id=OPEN, name='open', initial=True),
+        StateDefinition(id=CLOSED, name='closed'),
+        StateDefinition(id=RETIRED, name='retired', closed=True),   # nothing new may relate to it
+    ],
+    transitions=[
+        TransitionDefinition(from_state=OPEN, to_state=CLOSED),
+        TransitionDefinition(from_state=CLOSED, to_state=RETIRED),
+    ],
+))
+```
+
+A person writes `impact` and `likelihood`; `score` and `priority` are worked out; `vendor_rating` stays as the feed
+set it. Giving a computed field or someone else's field a value of your own, or choosing `legacy`, is refused with a
+sentence that says so (`DocChainError.status == 422`).
+
+## Approval in stages
+
+```python
+from igni_artifacts_client.models import ApprovalPolicyInput, ApprovalStage, Approver, AtLeast
+
+await dc.chain.set_approval_policy(document, ApprovalPolicyInput(stages=[
+    ApprovalStage(name='Review', approvers=[Approver(kind='group', id=committee)], rule=AtLeast(at_least=2)),
+    ApprovalStage(name='Sign-off', approvers=[Approver(kind='person', id=ciso)]),
+]))
+# The sign-off approver is refused with "Review decides first." until two of the committee have approved.
+```
+
+## Watches: changes, repeats, and not telling the one who did it
+
+```python
+from igni_artifacts_client.models import ConditionInput, DueMoment, NewWatch
+
+# Each new version of an open risk that changes its impact, likelihood or owner; not to whoever wrote it.
+await dc.watches.create(NewWatch(
+    name='Risk updated', type_id=risk, fires='changed', fields=['impact', 'likelihood', 'owner'],
+    condition=ConditionInput(state=['open']), notify=['field:owner'], skip_actor=True,
+))
+
+# A day after the due date, then every week, until it is closed.
+await dc.watches.create(NewWatch(
+    name='Past due', type_id=risk, condition=ConditionInput(state=['open']),
+    due=DueMoment(of='field:due_date', days=1, every_days=7), notify=['field:owner'],
+))
+```
+
+## Imports and syncs: send everything, every time
+
+```python
+from igni_artifacts_client.models import BulkDocument, BulkDocuments
+
+done = await dc.bulk_documents(register, BulkDocuments(documents=[
+    BulkDocument(doc_id=row['external_id'], title=row['name'], type='risk', content=row['notes'],
+                 metadata={'impact': row['impact'], 'likelihood': row['likelihood']})
+    for row in rows
+]))
+for item in done.documents:
+    print(item.doc_id, item.outcome)    # created, updated, or unchanged (no version written)
+```
+
+The whole request is one transaction: if one item is refused, nothing of it is kept.
+
+## Metrics defined once: saved queries
+
+```python
+from igni_artifacts_client.models import RunSavedQuery, SavedQuery
+
+await dc.graph.save_query(register, 'top_risks', SavedQuery(
+    description='Open risks by score, highest first',
+    cypher="MATCH (r:Risk) WHERE r.state = 'open' AND r.f_score >= $at_least "
+           'RETURN r.name AS name, r.f_score AS score ORDER BY score DESC',
+    parameters={'at_least': 10},
+))
+top = await dc.graph.run_query(register, 'top_risks', RunSavedQuery(parameters={'at_least': 15}))
+# Each caller gets only the risks they may open; everyone runs the same definition.
+```
+
+## A reference to a deleted document
+
+```python
+from igni_artifacts_client.models import ResolveDocuments
+
+for d in (await dc.resolve_documents(ResolveDocuments(ids=control_ids))).documents:
+    print(d.id, d.status)    # live (slug, title), removed (when, last hash), or unknown
+```
+
+## The BI export's configuration
+
+```python
+from igni_artifacts_client.models import BiColumnName, BiConfigChange, BiConfigInput, BiRelationColumn, BiTypeConfig
+
+current = await dc.bi.config()
+await dc.bi.set_config(BiConfigChange(if_version=current.version, config=BiConfigInput(types=[
+    BiTypeConfig(
+        type_id=risk,
+        exclude_fields=['vendor_rating'],
+        relation_columns=[BiRelationColumn(type='mitigates', column='mitigated_by', direction='in')],
+        column_names=[BiColumnName(field_id=impact_field, column='impact')],
+    ),
+])))
+print(await dc.bi.status())    # how current the tables are: building, and how many documents wait
+```

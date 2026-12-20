@@ -9,7 +9,7 @@ import type {
   AddMember,
   AppendAccepted,
   AppendVersion,
-  ApprovalPolicy,
+  ApprovalPolicyInput,
   AskForAccess,
   BiConfigChange,
   BiConfigView,
@@ -90,7 +90,11 @@ import type {
   ResolveComment,
   ResolveDocuments,
   ResolvedDocuments,
+  RunSavedQuery,
   SaveDraft,
+  SavedQueries,
+  SavedQuery,
+  SavedQueryView,
   SearchResults,
   SettleAsk,
   SharedDocumentList,
@@ -128,7 +132,8 @@ const SHAPES: Record<string, Shape> = {
   "AccessRuleInput": { who: "subject" },
   "AddMember": { member: "subject" },
   "AppendVersion": { relations: { shape: "RelationDeclaration" } },
-  "ApprovalPolicy": { approvers: { shape: "Approver" } },
+  "ApprovalPolicyInput": { approvers: { shape: "Approver" }, stages: { shape: "ApprovalStage" } },
+  "ApprovalStage": { approvers: { shape: "Approver" } },
   "Approver": { id: "ref" },
   "BiColumnName": { field_id: "ref" },
   "BiConfigChange": { config: { shape: "BiConfigInput" } },
@@ -151,7 +156,7 @@ const SHAPES: Record<string, Shape> = {
   "PlaceDocument": { parent_id: "ref" },
   "PostComment": { parent_id: "ref" },
   "RelationDeclaration": { target: "slug" },
-  "SharedDocumentPublish": { audience: "subject", project_id: "ref", approval_policy: { shape: "ApprovalPolicy" } },
+  "SharedDocumentPublish": { audience: "subject", project_id: "ref", approval_policy: { shape: "ApprovalPolicyInput" } },
   "TransferOwner": { user_id: "ref" },
   "TransitionDefinition": { by: "subject" },
   "TypeDefinitionInput": { fields: { shape: "FieldDefinitionInput" }, transitions: { shape: "TransitionDefinition" }, access: { shape: "AccessRuleInput" } },
@@ -302,8 +307,8 @@ export class ChainApi {
   }
 
   /** Set who approves this document, and how many must agree */
-  setApprovalPolicy(slug: Slug, body: ApprovalPolicy): Promise<DocumentDecisions> {
-    return this.call<DocumentDecisions>("PUT", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/approval-policy`, { body: resolve(SHAPES, "ApprovalPolicy", body) });
+  setApprovalPolicy(slug: Slug, body: ApprovalPolicyInput): Promise<DocumentDecisions> {
+    return this.call<DocumentDecisions>("PUT", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/approval-policy`, { body: resolve(SHAPES, "ApprovalPolicyInput", body) });
   }
 
   /** Owner only, and a full replacement of the list. */
@@ -396,9 +401,29 @@ export class GraphApi {
     return this.call<ProjectRelations>("GET", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/relations`, {});
   }
 
+  /** A project's saved queries */
+  queries(projectId: Ref): Promise<SavedQueries> {
+    return this.call<SavedQueries>("GET", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/queries`, {});
+  }
+
   /** A document's typed relations, walked by type and depth */
   relations(slug: Slug, query: { type?: Array<string>; depth?: number; direction?: string; include_candidates?: boolean } = {}): Promise<RelationEdges> {
     return this.call<RelationEdges>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/relations`, { query });
+  }
+
+  /** Remove a project's saved query */
+  removeQuery(projectId: Ref, name: string): Promise<void> {
+    return this.call<void>("DELETE", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/queries/${encodeURIComponent(String(name))}`, { kind: "none" });
+  }
+
+  /** Run a project's saved query over what you may open */
+  runQuery(projectId: Ref, name: string, body: RunSavedQuery): Promise<CypherAnswer> {
+    return this.call<CypherAnswer>("POST", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/queries/${encodeURIComponent(String(name))}/run`, { body });
+  }
+
+  /** Read-only Cypher whose every `$parameter` is declared with a default; checked now, as it will run. */
+  saveQuery(projectId: Ref, name: string, body: SavedQuery): Promise<SavedQueryView> {
+    return this.call<SavedQueryView>("PUT", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/queries/${encodeURIComponent(String(name))}`, { body });
   }
 
   /** Find passages by meaning across the documents you can open. */

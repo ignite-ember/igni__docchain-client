@@ -89,12 +89,29 @@ export interface AppendVersion {
   session_id?: string | null;
 }
 
-/** Who decides on a document, and how many must agree. */
-export interface ApprovalPolicy {
-  approvers: Array<Approver>;
+/** Who decides on a document, and how many must agree; or `stages`, each in turn. */
+export interface ApprovalPolicyInput {
+  approvers?: Array<Approver>;
   rule?: "any" | "all" | AtLeast;
+  stages?: Array<ApprovalStage>;
   reasons?: Reasons;
   valid_for_days?: number | null;
+}
+
+/** Who decides on a document, and how many must agree; or `stages`, each in turn. */
+export interface ApprovalPolicyOutput {
+  approvers?: Array<Approver>;
+  rule?: "any" | "all" | AtLeast;
+  stages?: Array<ApprovalStage>;
+  reasons?: Reasons;
+  valid_for_days?: number | null;
+}
+
+/** One step of an approval in order: its approvers, and how many of them must agree. */
+export interface ApprovalStage {
+  name: string;
+  approvers: Array<Approver>;
+  rule?: "any" | "all" | AtLeast;
 }
 
 /** A person (by user id), an app (by app id), an app's end user (`<app id>/<their id>`), or a project group. */
@@ -465,7 +482,7 @@ export interface DecisionEntry {
   actor_name?: string;
   reason?: string;
   basis?: Array<Basis>;
-  policy?: ApprovalPolicy | null;
+  policy?: ApprovalPolicyOutput | null;
   policy_source?: string;
   valid_until?: string | null;
   created_at: string;
@@ -495,7 +512,7 @@ export interface DocumentAccessView {
 /** A document's decisions: its policy, each version's state, and the whole ledger. */
 export interface DocumentDecisions {
   head_n: number;
-  policy?: ApprovalPolicy | null;
+  policy?: ApprovalPolicyOutput | null;
   policy_source?: string;
   state: DecisionState;
   versions?: Array<VersionDecision>;
@@ -615,7 +632,7 @@ export interface FieldDefinitionInput {
   name: string;
   label?: string;
   description?: string;
-  type: "text" | "number" | "date" | "boolean" | "choice" | "person" | "reference" | "link" | "list" | "table";
+  type: "text" | "number" | "date" | "boolean" | "choice" | "person" | "reference" | "link" | "list" | "table" | "computed";
   required?: boolean;
   filterable?: boolean;
   default?: unknown;
@@ -628,6 +645,8 @@ export interface FieldDefinitionInput {
   system?: string;
   grants?: "" | "read" | "write";
   columns?: Array<FieldDefinitionInput>;
+  expression?: string;
+  result?: "number" | "text" | "date" | "boolean";
   writers?: Array<Subject>;
 }
 
@@ -637,7 +656,7 @@ export interface FieldDefinitionOutput {
   name: string;
   label?: string;
   description?: string;
-  type: "text" | "number" | "date" | "boolean" | "choice" | "person" | "reference" | "link" | "list" | "table";
+  type: "text" | "number" | "date" | "boolean" | "choice" | "person" | "reference" | "link" | "list" | "table" | "computed";
   required?: boolean;
   filterable?: boolean;
   default?: unknown;
@@ -650,6 +669,8 @@ export interface FieldDefinitionOutput {
   system?: string;
   grants?: "" | "read" | "write";
   columns?: Array<FieldDefinitionOutput>;
+  expression?: string;
+  result?: "number" | "text" | "date" | "boolean";
   writers?: Array<string>;
 }
 
@@ -1235,10 +1256,42 @@ export interface RosterFrame {
   here?: Array<OccupantView>;
 }
 
+/** A run of a saved query: parameters of its own, over the defaults. */
+export interface RunSavedQuery {
+  parameters?: Record<string, unknown>;
+  semantic_query?: string;
+  max_rows?: number;
+}
+
 /** Write the edit in progress. */
 export interface SaveDraft {
   content: string;
   base_n?: number;
+}
+
+/** SavedQueries */
+export interface SavedQueries {
+  queries: Array<SavedQueryView>;
+}
+
+/** A query to keep on a project, by name: its Cypher, what it is for, and its parameters' defaults. */
+export interface SavedQuery {
+  description?: string;
+  cypher: string;
+  parameters?: Record<string, unknown>;
+  if_version?: number;
+}
+
+/** SavedQueryView */
+export interface SavedQueryView {
+  project_id: string;
+  name: string;
+  description: string;
+  cypher: string;
+  parameters: Record<string, unknown>;
+  version: number;
+  updated_by: string;
+  updated_at: string;
 }
 
 /** One passage, and where to find it. */
@@ -1283,7 +1336,7 @@ export interface SharedDocumentPublish {
   visibility?: string;
   audience?: Array<Subject>;
   project_id: Ref;
-  approval_policy?: ApprovalPolicy | null;
+  approval_policy?: ApprovalPolicyInput | null;
   type?: string | null;
 }
 

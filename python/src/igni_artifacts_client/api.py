@@ -15,7 +15,7 @@ from igni_artifacts_client.models import (
     AddMember,
     AppendAccepted,
     AppendVersion,
-    ApprovalPolicy,
+    ApprovalPolicyInput,
     AskForAccess,
     BiConfigChange,
     BiConfigView,
@@ -96,6 +96,10 @@ from igni_artifacts_client.models import (
     ResolveComment,
     ResolvedDocuments,
     ResolveDocuments,
+    RunSavedQuery,
+    SavedQueries,
+    SavedQuery,
+    SavedQueryView,
     SaveDraft,
     SearchResults,
     SettleAsk,
@@ -362,7 +366,7 @@ class ChainApi:
             kind='none',
         )
 
-    async def set_approval_policy(self, slug: Slug, body: ApprovalPolicy) -> DocumentDecisions:
+    async def set_approval_policy(self, slug: Slug, body: ApprovalPolicyInput) -> DocumentDecisions:
         """Set who approves this document, and how many must agree"""
         return await self._call(
             'PUT',
@@ -530,6 +534,14 @@ class GraphApi:
             answer=ProjectRelations,
         )
 
+    async def queries(self, project_id: Ref) -> SavedQueries:
+        """A project's saved queries"""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/projects/{_segment(id_of(project_id, "project_id"))}/queries',
+            answer=SavedQueries,
+        )
+
     async def relations(
         self,
         slug: Slug,
@@ -545,6 +557,33 @@ class GraphApi:
             f'/v1/docchain/shared/{_segment(slug_of(slug))}/relations',
             params={'type': type, 'depth': depth, 'direction': direction, 'include_candidates': include_candidates},
             answer=RelationEdges,
+        )
+
+    async def remove_query(self, project_id: Ref, name: str) -> None:
+        """Remove a project's saved query"""
+        return await self._call(
+            'DELETE',
+            f'/v1/docchain/projects/{_segment(id_of(project_id, "project_id"))}/queries/{_segment(name)}',
+            answer=None,
+            kind='none',
+        )
+
+    async def run_query(self, project_id: Ref, name: str, body: RunSavedQuery) -> CypherAnswer:
+        """Run a project's saved query over what you may open"""
+        return await self._call(
+            'POST',
+            f'/v1/docchain/projects/{_segment(id_of(project_id, "project_id"))}/queries/{_segment(name)}/run',
+            body=body,
+            answer=CypherAnswer,
+        )
+
+    async def save_query(self, project_id: Ref, name: str, body: SavedQuery) -> SavedQueryView:
+        """Read-only Cypher whose every `$parameter` is declared with a default; checked now, as it will run."""
+        return await self._call(
+            'PUT',
+            f'/v1/docchain/projects/{_segment(id_of(project_id, "project_id"))}/queries/{_segment(name)}',
+            body=body,
+            answer=SavedQueryView,
         )
 
     async def search(self, *, q: str, project_id: Ref, limit: int = 10, meta: list[str] | None = None) -> SearchResults:
