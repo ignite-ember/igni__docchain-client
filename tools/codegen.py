@@ -7,8 +7,8 @@ Python (`python/src/igni_artifacts_client/{models,api}.py`): a
 Pydantic model per schema, and a `DocChainApi` with one async method per
 operation. TypeScript (`typescript/src/{models,api}.ts`): an
 interface per schema, and a `DocChainApi` with one method per operation.
-An operation named `chain_*` or `graph_*` is a method of `DocChainApi.chain`
-or `.graph`, named by the rest (`chain_verify` is `dc.chain.verify`).
+An operation named `chain_*`, `graph_*` or `watches_*` is a method of `DocChainApi.chain`,
+`.graph` or `.watches`, named by the rest (`chain_verify` is `dc.chain.verify`).
 Both call one transport method the hand-written client provides. The
 comment stream and the document room are hand-written beside them.
 """
@@ -30,12 +30,13 @@ PYTHON = ROOT / 'python' / 'src' / 'igni_artifacts_client'
 TYPESCRIPT = ROOT / 'typescript' / 'src'
 BANNER = 'GENERATED from openapi.json by tools/codegen.py; do not edit.'
 #: Operations whose answer is not one JSON value: hand-written in each client.
-HAND_WRITTEN = frozenset({'stream_comments'})
+HAND_WRITTEN = frozenset({'stream_comments', 'watches_stream'})
 _REF = '#/components/schemas/'
 #: Operation-name prefixes that are namespaces of the client, and what each holds.
 NAMESPACES = {
     'chain': ('ChainApi', "A document's chain: its versions, sources, holds, drafts and staleness."),
     'graph': ('GraphApi', 'The documents graph: Cypher, search, relations and paths.'),
+    'watches': ('WatchesApi', 'Watches: conditions over documents, and the events that tell whom they name.'),
 }
 
 

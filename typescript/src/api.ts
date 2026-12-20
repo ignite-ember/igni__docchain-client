@@ -63,6 +63,7 @@ import type {
   MentionOptions,
   MetadataSchema,
   Move,
+  NewWatch,
   OrganisationApps,
   OwnerTransferred,
   Passages,
@@ -99,6 +100,10 @@ import type {
   UpdateFolder,
   VersionList,
   VersionRow,
+  WatchChange,
+  WatchEventsView,
+  WatchView,
+  WatchesView,
   WriterGrant,
 } from "./models.js";
 
@@ -359,14 +364,61 @@ export class GraphApi {
   }
 }
 
+/** `watches`: Watches: conditions over documents, and the events that tell whom they name. */
+export class WatchesApi {
+  constructor(protected readonly call: Call) {}
+
+  /** It fires from now on: the documents that already meet it are recorded, not announced. */
+  create(body: NewWatch): Promise<WatchView> {
+    return this.call<WatchView>("POST", `/v1/docchain/watches`, { body });
+  }
+
+  /** Remove a watch */
+  delete(watchId: string): Promise<void> {
+    return this.call<void>("DELETE", `/v1/docchain/watches/${encodeURIComponent(String(watchId))}`, { kind: "none" });
+  }
+
+  /** The events after your cursor that name you — you, a group you are in now, your role, or anyone with access — on a document you may read now; oldest first. */
+  events(query: { after?: number; limit?: number } = {}): Promise<WatchEventsView> {
+    return this.call<WatchEventsView>("GET", `/v1/docchain/watches/events`, { query });
+  }
+
+  /** One of your watches */
+  get(watchId: string): Promise<WatchView> {
+    return this.call<WatchView>("GET", `/v1/docchain/watches/${encodeURIComponent(String(watchId))}`, {});
+  }
+
+  /** Your watches */
+  list(): Promise<WatchesView> {
+    return this.call<WatchesView>("GET", `/v1/docchain/watches`, {});
+  }
+
+  /** Stop a watch firing */
+  pause(watchId: string): Promise<WatchView> {
+    return this.call<WatchView>("POST", `/v1/docchain/watches/${encodeURIComponent(String(watchId))}/pause`, {});
+  }
+
+  /** It fires from now on: what changed while it was paused is recorded, not announced. */
+  resume(watchId: string): Promise<WatchView> {
+    return this.call<WatchView>("POST", `/v1/docchain/watches/${encodeURIComponent(String(watchId))}/resume`, {});
+  }
+
+  /** A changed condition fires from now on, as a new watch does: what meets it is recorded, not announced. */
+  update(watchId: string, body: WatchChange): Promise<WatchView> {
+    return this.call<WatchView>("PATCH", `/v1/docchain/watches/${encodeURIComponent(String(watchId))}`, { body });
+  }
+}
+
 /** Every operation of the client API. */
 export class DocChainApi {
   readonly chain: ChainApi;
   readonly graph: GraphApi;
+  readonly watches: WatchesApi;
 
   constructor(protected readonly call: Call) {
     this.chain = new ChainApi(call);
     this.graph = new GraphApi(call);
+    this.watches = new WatchesApi(call);
   }
 
   /** Add Group Member */

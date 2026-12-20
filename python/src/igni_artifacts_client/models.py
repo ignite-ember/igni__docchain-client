@@ -1041,6 +1041,19 @@ class NamedApprover(BaseModel):
     name: str
 
 
+class NewWatch(BaseModel):
+    """A condition over documents, and who is told when a document starts or stops meeting it."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    name: str
+    project_id: str | None = Field(default=None)
+    type_id: str | None = Field(default=None)
+    document_ids: list[str] = Field(default_factory=list)
+    condition: ConditionInput | None = Field(default=None)
+    fires: Literal['entering', 'leaving', 'both'] = Field(default='entering')
+    notify: list[str] = Field(default_factory=list)
+
+
 class OccupantView(BaseModel):
     """One person in a document, as every other person sees them."""
 
@@ -1739,6 +1752,62 @@ class VersionRow(BaseModel):
     created_at: datetime | None = Field(default=None)
 
 
+class WatchChange(BaseModel):
+    """What changes; the rest stays."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    if_version: int
+    name: str | None = Field(default=None)
+    condition: ConditionInput | None = Field(default=None)
+    fires: Literal['entering', 'leaving', 'both'] | None = Field(default=None)
+    notify: list[str] | None = Field(default=None)
+
+
+class WatchEventView(BaseModel):
+    """One event: ids only."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    seq: int
+    at: datetime
+    watch_id: str
+    event: str
+    document_id: str
+    slug: str
+    n: int | None
+
+
+class WatchEventsView(BaseModel):
+    """The events after your cursor that tell you, oldest first."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    events: list[WatchEventView]
+    next: int
+
+
+class WatchView(BaseModel):
+    """A watch as its owner reads it."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    id: str
+    name: str
+    project_id: str | None
+    type_id: str | None
+    document_ids: list[str]
+    condition: ConditionOutput | None
+    fires: str
+    notify: list[str]
+    state: str
+    version: int
+    created_at: datetime
+
+
+class WatchesView(BaseModel):
+    """WatchesView"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    watches: list[WatchView]
+
+
 class WhoHasAccess(BaseModel):
     """WhoHasAccess"""
 
@@ -1878,6 +1947,7 @@ MovedSource.model_rebuild()
 MyParagraph.model_rebuild()
 Named.model_rebuild()
 NamedApprover.model_rebuild()
+NewWatch.model_rebuild()
 OccupantView.model_rebuild()
 OrganisationApp.model_rebuild()
 OrganisationApps.model_rebuild()
@@ -1943,6 +2013,11 @@ ValidationError.model_rebuild()
 VersionDecision.model_rebuild()
 VersionList.model_rebuild()
 VersionRow.model_rebuild()
+WatchChange.model_rebuild()
+WatchEventView.model_rebuild()
+WatchEventsView.model_rebuild()
+WatchView.model_rebuild()
+WatchesView.model_rebuild()
 WhoHasAccess.model_rebuild()
 Within.model_rebuild()
 WriterGrant.model_rebuild()

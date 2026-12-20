@@ -69,6 +69,7 @@ from igni_artifacts_client.models import (
     MentionOptions,
     MetadataSchema,
     Move,
+    NewWatch,
     OrganisationApps,
     OwnerTransferred,
     Passages,
@@ -105,6 +106,10 @@ from igni_artifacts_client.models import (
     UpdateFolder,
     VersionList,
     VersionRow,
+    WatchChange,
+    WatchesView,
+    WatchEventsView,
+    WatchView,
     WriterGrant,
 )
 
@@ -559,11 +564,89 @@ class GraphApi:
         )
 
 
+class WatchesApi:
+    """`watches`: Watches: conditions over documents, and the events that tell whom they name."""
+
+    def __init__(self, call: Callable[..., Awaitable[Any]]) -> None:
+        self._call = call
+
+    async def create(self, body: NewWatch) -> WatchView:
+        """It fires from now on: the documents that already meet it are recorded, not announced."""
+        return await self._call(
+            'POST',
+            '/v1/docchain/watches',
+            body=body,
+            answer=WatchView,
+        )
+
+    async def delete(self, watch_id: str) -> None:
+        """Remove a watch"""
+        return await self._call(
+            'DELETE',
+            f'/v1/docchain/watches/{_segment(watch_id)}',
+            answer=None,
+            kind='none',
+        )
+
+    async def events(self, *, after: int = 0, limit: int = 200) -> WatchEventsView:
+        """The events after your cursor that name you — you, a group you are in now, your role, or anyone with
+        access — on a document you may read now; oldest first.
+        """
+        return await self._call(
+            'GET',
+            '/v1/docchain/watches/events',
+            params={'after': after, 'limit': limit},
+            answer=WatchEventsView,
+        )
+
+    async def get(self, watch_id: str) -> WatchView:
+        """One of your watches"""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/watches/{_segment(watch_id)}',
+            answer=WatchView,
+        )
+
+    async def list(self) -> WatchesView:
+        """Your watches"""
+        return await self._call(
+            'GET',
+            '/v1/docchain/watches',
+            answer=WatchesView,
+        )
+
+    async def pause(self, watch_id: str) -> WatchView:
+        """Stop a watch firing"""
+        return await self._call(
+            'POST',
+            f'/v1/docchain/watches/{_segment(watch_id)}/pause',
+            answer=WatchView,
+        )
+
+    async def resume(self, watch_id: str) -> WatchView:
+        """It fires from now on: what changed while it was paused is recorded, not announced."""
+        return await self._call(
+            'POST',
+            f'/v1/docchain/watches/{_segment(watch_id)}/resume',
+            answer=WatchView,
+        )
+
+    async def update(self, watch_id: str, body: WatchChange) -> WatchView:
+        """A changed condition fires from now on, as a new watch does: what meets it is recorded, not announced."""
+        return await self._call(
+            'PATCH',
+            f'/v1/docchain/watches/{_segment(watch_id)}',
+            body=body,
+            answer=WatchView,
+        )
+
+
 class DocChainApi:
     """Every operation of the client API; the client provides `_call`."""
 
     chain: ChainApi
     graph: GraphApi
+    watches: WatchesApi
 
     async def _call(
         self,

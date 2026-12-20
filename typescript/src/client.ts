@@ -18,6 +18,7 @@
  */
 
 import { DocChainApi } from "./api.js";
+import type { WatchEventsView } from "./models.js";
 import { errorFor } from "./errors.js";
 import { exchanged, InsideIgni, supplied, type ExchangesTokens, type TokenSource } from "./tokens.js";
 
@@ -136,6 +137,48 @@ export class DocChain extends DocChainApi {
           const line = buffer.slice(0, end).trimEnd();
           buffer = buffer.slice(end + 1);
           if (line.startsWith("data:")) yield String(JSON.parse(line.slice(5).trim()).cursor ?? "");
+        }
+      }
+    }
+  }
+
+  /**
+   * Each batch of events that tells you, as they come: whatever is waiting first, then again each time the watch
+   * stream says there may be more. Save each batch's `next`, and start from it after a restart. Runs until you stop
+   * iterating; a closed stream is reconnected, and loses nothing, since the cursor decides what you read.
+   */
+  async *followWatches(after = 0): AsyncGenerator<WatchEventsView> {
+    let cursor = after;
+    for (;;) {
+      for await (const _ of this.watchNudges()) {
+        for (;;) {
+          const batch = await this.watches.events({ after: cursor });
+          const moved = batch.next !== cursor;
+          cursor = batch.next;
+          if (batch.events.length) yield batch;
+          if (!moved) break;
+        }
+      }
+    }
+  }
+
+  private async *watchNudges(): AsyncGenerator<void> {
+    for (const fresh of [false, true]) {
+      const headers = { Authorization: `Bearer ${await this.tokens.token(fresh)}`, Accept: "text/event-stream" };
+      const response = await this.fetcher(`${await this.baseUrl()}/v1/docchain/watches/stream`, { headers });
+      if (response.status === 401 && !fresh) continue;
+      if (!response.ok) throw errorFor(response.status, await detailOf(response));
+      const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
+      let buffer = "";
+      for (;;) {
+        const { value, done } = await reader.read();
+        if (done) return;
+        buffer += value;
+        let end: number;
+        while ((end = buffer.indexOf("\n")) >= 0) {
+          const line = buffer.slice(0, end).trim();
+          buffer = buffer.slice(end + 1);
+          if (line === "event: sync") yield;
         }
       }
     }
