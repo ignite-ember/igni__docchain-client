@@ -28,8 +28,8 @@ from igni_client import App
 from igni_artifacts_client import DocChain
 
 app = App.from_environment()
-async with DocChain.as_app(app, 'https://docchain.example.com') as dc:
-    projects = await dc.find_projects()
+async with DocChain.as_app(app, 'https://docchain.example.com') as doc_chain:
+    projects = await doc_chain.find_projects()
 ```
 
 An organisation admin switches DocChain on for the app in igni's portal. An app opens:
@@ -46,15 +46,15 @@ One async method per operation of the service, with its models in `igni_artifact
 described in [`openapi.json`](https://github.com/ignite-ember/igni__docchain-client/blob/main/openapi.json). They sit in three places:
 
 **Pass the thing, not its id.** Wherever a request takes an id, it also takes what the service answered:
-`type_id=risk`, `dc.add_group_member(committee, …)`, `dc.watches.pause(watch)`, `notify=[committee, ana]`,
+`type_id=risk`, `doc_chain.add_group_member(committee, …)`, `doc_chain.watches.pause(watch)`, `notify=[committee, ana]`,
 `slug=document`. The client sends the id (a project's `project_id`), a group as `group:<id>`, a person by user id, an
 app as `app:<id>`, a document by its slug; a string is sent as it is.
 
-- **`dc.chain`**: one document's chain, its versions and what they were built on;
-- **`dc.graph`**: the documents graph, across documents;
-- **`dc`** itself: documents, folders, projects, sharing and comments.
+- **`doc_chain.chain`**: one document's chain, its versions and what they were built on;
+- **`doc_chain.graph`**: the documents graph, across documents;
+- **`doc_chain`** itself: documents, folders, projects, sharing and comments.
 
-**`dc.chain`: a document's chain**
+**`doc_chain.chain`: a document's chain**
 - `start` (publish a document: version 1), `append`, `read` (every version), `version`, `page`, `delete`;
 - `verify`: check the version history against its hash chain;
 - `lineage`, `passages`;
@@ -64,14 +64,14 @@ app as `app:<id>`, a document by its slug; a string is sent as it is.
 - `read_draft`, `save_draft`, `drop_draft`, `publish_draft`;
 - `set_writers`, `transfer`.
 
-**`dc.graph`: the documents graph**
+**`doc_chain.graph`: the documents graph**
 - `cypher`: your own read-only Cypher, below;
 - `search` (by meaning), `similar` (documents closest in meaning to one);
 - `relations` (out, in or both, by type and depth), `path` (fewest relations between two documents);
 - `project_relations`, `project_links`;
 - `decide_relation` (confirm or dismiss a proposed relation), `set_relation_types`.
 
-**`dc`**
+**`doc_chain`**
 - `list_documents`, `tree`, `create_folder`, `update_folder`, `delete_folder`, `place_document`, `project_documents`;
 - `create_project`, `find_projects`, `read_project`, `project_status`, `set_metadata_schema`;
 - `bind_folder`, `unbind_folder`, `resolve_folder`;
@@ -79,30 +79,30 @@ app as `app:<id>`, a document by its slug; a string is sent as it is.
 - `locked_document`, `ask_for_access`, `waiting_on`, `settle_ask`;
 - `post_comment`, `list_comments`, `reply_to_comment`, `resolve_comment`, `sync_comments`, `comment_events`, `room`.
 
-A version carries `metadata` and `relations` in `dc.chain.append`. A relation names a type, a target document and an
+A version carries `metadata` and `relations` in `doc_chain.chain.append`. A relation names a type, a target document and an
 optional `weight`: zero or more, up to 1,000,000,000. Search and project listings filter by metadata with
 `meta=key:value`.
 
 ```python
 from igni_artifacts_client.models import AppendVersion, PostComment
 
-found = await dc.graph.search(q='rollback plan', project_id=project)
+found = await doc_chain.graph.search(q='rollback plan', project_id=project)
 slug = found.hits[0].slug
-await dc.post_comment(slug, PostComment(version=1, body='Is step 3 still right?'))
-await dc.chain.append(slug, AppendVersion(content='...', base_n=1, sources={'pins': []}))
-assert (await dc.chain.verify(slug)).ok
+await doc_chain.post_comment(slug, PostComment(version=1, body='Is step 3 still right?'))
+await doc_chain.chain.append(slug, AppendVersion(content='...', base_n=1, sources={'pins': []}))
+assert (await doc_chain.chain.verify(slug)).ok
 ```
 
 ## Cypher
 
-`dc.graph.cypher` runs your own Cypher over the graph, with your own parameters. It only reads, and it reads only the
+`doc_chain.graph.cypher` runs your own Cypher over the graph, with your own parameters. It only reads, and it reads only the
 documents the caller may open: the service rewrites the query to that before it runs. Name a project to read one, or
 leave it out to read every project the caller may see.
 
 ```python
 from igni_artifacts_client.models import GraphCypherQuery
 
-answer = await dc.graph.cypher(
+answer = await doc_chain.graph.cypher(
     GraphCypherQuery(
         cypher=(
             'MATCH (d:Document)-[:HAS_VERSION]->(v:Version {head: true}) '
@@ -129,16 +129,16 @@ for row in answer.rows:
 - **Refused:** writes, procedure calls, `LOAD CSV`, more than one statement, and a parameter the query uses but you did
   not pass. Each is `Invalid` with the reason.
 
-**A dashboard asks its queries together.** `dc.graph.cypher_many` runs up to 20 queries as one: what you may see is
+**A dashboard asks its queries together.** `doc_chain.graph.cypher_many` runs up to 20 queries as one: what you may see is
 worked out once and every query is answered from it, so ten widgets cost one query over everything, not ten. Each
-answer is what `dc.graph.cypher` gives for that query alone; one refused says why in its own `error`, and the others
+answer is what `doc_chain.graph.cypher` gives for that query alone; one refused says why in its own `error`, and the others
 still run. In a batch, name every column (`RETURN a.name AS name`), and drop repeats with `DISTINCT` rather than a
 `UNION` (`UNION ALL` is fine).
 
 ```python
 from igni_artifacts_client.models import BatchedQuery, GraphCypherBatch
 
-answers = await dc.graph.cypher_many(GraphCypherBatch(project_id=project, queries=[
+answers = await doc_chain.graph.cypher_many(GraphCypherBatch(project_id=project, queries=[
     BatchedQuery(cypher='MATCH (r:Risk) RETURN r.state AS state, count(*) AS n'),
     BatchedQuery(cypher='MATCH (r:Risk) WHERE r.f_impact >= $least RETURN r.name AS name', parameters={'least': 4}),
 ]))
@@ -154,14 +154,14 @@ A write is **strong** unless asked otherwise: it is in DocChain's graph, and so 
 comes back. A load can be **eventual**: the data is committed at once and the graph follows a moment later.
 
 ```python
-dc = DocChain.as_app(app, url)                     # strong: the default
-bulk = dc.with_consistency('eventual')             # the same client, its writes eventual
+doc_chain = DocChain.as_app(app, url)                     # strong: the default
+bulk = doc_chain.with_consistency('eventual')             # the same client, its writes eventual
 for page in pages:
     await bulk.chain.start(page)
-found = await dc.project_documents(project)        # waits until the load is in the graph
+found = await doc_chain.project_documents(project)        # waits until the load is in the graph
 ```
 
-An eventual write's answer names its change (`dc.last_change`); the client's reads wait for the newest one it was
+An eventual write's answer names its change (`doc_chain.last_change`); the client's reads wait for the newest one it was
 given, so it reads its own writes, and come back a few times while the graph catches up. `DocChain(..., consistency=
 'eventual')` makes every write eventual; `reads_wait=False` lets reads go without waiting.
 
@@ -174,16 +174,16 @@ own, the graph is written once for them all, and an item refused refuses the req
 ```python
 from igni_artifacts_client.models import BulkDocument, BulkDocuments, BulkVersion, BulkVersions
 
-done = await dc.bulk_documents(project, BulkDocuments(documents=[
+done = await doc_chain.bulk_documents(project, BulkDocuments(documents=[
     BulkDocument(doc_id='pricing', title='Pricing', content='# Pricing\n…', writers=['cy@acme.test']),
     BulkDocument(doc_id='roadmap', title='Roadmap', type='Plan', content='…', metadata={'quarter': 'Q1'}),
 ]))
-await dc.bulk_versions(BulkVersions(versions=[
+await doc_chain.bulk_versions(BulkVersions(versions=[
     BulkVersion(slug=d.slug, base_n=d.n, content='Next.') for d in done.documents
 ]))
 ```
 
-`dc.bulk_access` adds readers and sets writers, `dc.bulk_delete` deletes; both their owner's only, as one by one.
+`doc_chain.bulk_access` adds readers and sets writers, `doc_chain.bulk_delete` deletes; both their owner's only, as one by one.
 
 ## When the service says no
 
@@ -201,10 +201,10 @@ Each refusal is a `DocChainError` with the service's `status` and `detail`:
 ## The comment stream and the room
 
 ```python
-async for cursor in dc.comment_events(since=last):
-    changes = await dc.sync_comments(since=cursor)
+async for cursor in doc_chain.comment_events(since=last):
+    changes = await doc_chain.sync_comments(since=cursor)
 
-room = await dc.room(slug)          # needs the [room] extra
+room = await doc_chain.room(slug)          # needs the [room] extra
 async for frame in room.frames():          # hello, roster, draft, edit, cursor, snapshot
     ...
 ```

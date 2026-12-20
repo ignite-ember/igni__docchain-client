@@ -6,11 +6,108 @@ GENERATED from openapi.json by tools/codegen.py; do not edit.
 from __future__ import annotations
 
 from datetime import datetime
+from enum import StrEnum
 from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
 from igni_artifacts_client.refs import Ref, Slug, Subject
+
+
+class ApproverKind(StrEnum):
+    """Who an approver is."""
+
+    PERSON = 'person'
+    APP = 'app'
+    SPACE = 'space'
+    GROUP = 'group'
+
+
+class BulkOutcome(StrEnum):
+    """What one bulk item did."""
+
+    CREATED = 'created'
+    UPDATED = 'updated'
+    UNCHANGED = 'unchanged'
+
+
+class ComputedResult(StrEnum):
+    """What a computed field's expression gives."""
+
+    NUMBER = 'number'
+    TEXT = 'text'
+    DATE = 'date'
+    BOOLEAN = 'boolean'
+
+
+class DecisionState(StrEnum):
+    """A version's decision state."""
+
+    NOT_REQUIRED = 'not_required'
+    PENDING = 'pending'
+    APPROVED = 'approved'
+    REJECTED = 'rejected'
+    WITHDRAWN = 'withdrawn'
+    EXPIRED = 'expired'
+
+
+class DueKind(StrEnum):
+    """Why a version is due."""
+
+    AWAITING = 'awaiting'
+    EXPIRES = 'expires'
+    EXPIRED = 'expired'
+
+
+class FieldType(StrEnum):
+    """What a field holds."""
+
+    TEXT = 'text'
+    NUMBER = 'number'
+    DATE = 'date'
+    BOOLEAN = 'boolean'
+    CHOICE = 'choice'
+    PERSON = 'person'
+    REFERENCE = 'reference'
+    LINK = 'link'
+    LIST = 'list'
+    TABLE = 'table'
+    COMPUTED = 'computed'
+
+
+class ReadinessState(StrEnum):
+    """Whether a document is ready to act on, worst first."""
+
+    REJECTED = 'rejected'
+    HALTED = 'halted'
+    BLOCKED = 'blocked'
+    PENDING = 'pending'
+    STALE = 'stale'
+    READY = 'ready'
+
+
+class RelationDirection(StrEnum):
+    """Which way a relation column reads: what a document relates to, or what relates to it."""
+
+    OUT = 'out'
+    IN = 'in'
+
+
+class ResolvedStatus(StrEnum):
+    """What a document id names now."""
+
+    LIVE = 'live'
+    REMOVED = 'removed'
+    UNKNOWN = 'unknown'
+
+
+class WatchFires(StrEnum):
+    """What a watch tells of."""
+
+    ENTERING = 'entering'
+    LEAVING = 'leaving'
+    BOTH = 'both'
+    CHANGED = 'changed'
 
 
 class AccessAsk(BaseModel):
@@ -114,21 +211,51 @@ class AppendVersion(BaseModel):
     session_id: str | None = Field(default=None)
 
 
-class ApprovalPolicy(BaseModel):
-    """Who decides on a document, and how many must agree."""
+class ApprovalPolicyInput(BaseModel):
+    """Who decides on a document, and how many must agree; or `stages`, each in turn."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
-    approvers: list[Approver]
+    approvers: list[Approver] = Field(default_factory=list)
     rule: Literal['any', 'all'] | AtLeast = Field(default='any')
+    stages: list[ApprovalStageInput] = Field(default_factory=list)
     reasons: Reasons | None = Field(default=None)
     valid_for_days: int | None = Field(default=None)
+
+
+class ApprovalPolicyOutput(BaseModel):
+    """Who decides on a document, and how many must agree; or `stages`, each in turn."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    approvers: list[Approver] = Field(default_factory=list)
+    rule: Literal['any', 'all'] | AtLeast = Field(default='any')
+    stages: list[ApprovalStageOutput] = Field(default_factory=list)
+    reasons: Reasons | None = Field(default=None)
+    valid_for_days: int | None = Field(default=None)
+
+
+class ApprovalStageInput(BaseModel):
+    """One step of an approval in order: its approvers, and how many of them must agree."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    name: str
+    approvers: list[Approver]
+    rule: Literal['any', 'all'] | AtLeast = Field(default='any')
+
+
+class ApprovalStageOutput(BaseModel):
+    """One step of an approval in order: its approvers, and how many of them must agree."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    name: str
+    approvers: list[Approver]
+    rule: Literal['any', 'all'] | AtLeast = Field(default='any')
 
 
 class Approver(BaseModel):
     """A person (by user id), an app (by app id), an app's end user (`<app id>/<their id>`), or a project group."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
-    kind: Literal['person', 'app', 'space', 'group']
+    kind: ApproverKind
     id: Ref
 
 
@@ -199,14 +326,14 @@ class BiConfigInput(BaseModel):
     """What the organisation's BI export holds beyond its defaults; empty, every type and field as it is."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
-    types: list[BiTypeConfig] = Field(default_factory=list)
+    types: list[BiTypeConfigInput] = Field(default_factory=list)
 
 
 class BiConfigOutput(BaseModel):
     """What the organisation's BI export holds beyond its defaults; empty, every type and field as it is."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
-    types: list[BiTypeConfig] = Field(default_factory=list)
+    types: list[BiTypeConfigOutput] = Field(default_factory=list)
 
 
 class BiConfigView(BaseModel):
@@ -236,7 +363,7 @@ class BiRelationColumn(BaseModel):
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     type: str
     column: str
-    direction: Literal['out', 'in'] = Field(default='out')
+    direction: RelationDirection = Field(default=RelationDirection.OUT)
 
 
 class BiStatus(BaseModel):
@@ -251,11 +378,21 @@ class BiStatus(BaseModel):
     behind: int = Field(default=0)
 
 
-class BiTypeConfig(BaseModel):
+class BiTypeConfigInput(BaseModel):
     """How one type's table is made."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     type_id: Ref
+    exclude_fields: list[str] = Field(default_factory=list)
+    relation_columns: list[BiRelationColumn] = Field(default_factory=list)
+    column_names: list[BiColumnName] = Field(default_factory=list)
+
+
+class BiTypeConfigOutput(BaseModel):
+    """How one type's table is made."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    type_id: str
     exclude_fields: list[str] = Field(default_factory=list)
     relation_columns: list[BiRelationColumn] = Field(default_factory=list)
     column_names: list[BiColumnName] = Field(default_factory=list)
@@ -350,7 +487,7 @@ class BulkDocumentDone(BaseModel):
     doc_id: str
     slug: str
     n: int = Field(default=0)
-    outcome: Literal['created', 'updated', 'unchanged'] = Field(default='created')
+    outcome: BulkOutcome = Field(default=BulkOutcome.CREATED)
 
 
 class BulkDocuments(BaseModel):
@@ -592,7 +729,7 @@ class DecisionEntry(BaseModel):
     actor_name: str = Field(default='')
     reason: str = Field(default='')
     basis: list[Basis] = Field(default_factory=list)
-    policy: ApprovalPolicy | None = Field(default=None)
+    policy: ApprovalPolicyOutput | None = Field(default=None)
     policy_source: str = Field(default='')
     valid_until: datetime | None = Field(default=None)
     created_at: datetime
@@ -604,13 +741,6 @@ class DecisionReason(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     reason: str = Field(default='')
-
-
-class DecisionState(BaseModel):
-    """A version's decision state."""
-
-    model_config = ConfigDict(extra='allow', populate_by_name=True)
-    pass
 
 
 class DocumentAccessLog(BaseModel):
@@ -632,7 +762,7 @@ class DocumentDecisions(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     head_n: int
-    policy: ApprovalPolicy | None = Field(default=None)
+    policy: ApprovalPolicyOutput | None = Field(default=None)
     policy_source: str = Field(default='')
     state: DecisionState
     versions: list[VersionDecision] = Field(default_factory=list)
@@ -734,13 +864,6 @@ class DueDecisions(BaseModel):
     rows: list[DueDecision] = Field(default_factory=list)
 
 
-class DueKind(BaseModel):
-    """Why a version is due."""
-
-    model_config = ConfigDict(extra='allow', populate_by_name=True)
-    pass
-
-
 class DueMoment(BaseModel):
     """`days` after (before, when negative) a document's date field (`field:<name>`) or the time it entered its
     state (`state`).
@@ -782,7 +905,7 @@ class FieldDefinitionInput(BaseModel):
     name: str
     label: str = Field(default='')
     description: str = Field(default='')
-    type: Literal['text', 'number', 'date', 'boolean', 'choice', 'person', 'reference', 'link', 'list', 'table']
+    type: FieldType
     required: bool = Field(default=False)
     filterable: bool = Field(default=False)
     default: Any | None = Field(default=None)
@@ -795,6 +918,8 @@ class FieldDefinitionInput(BaseModel):
     system: str = Field(default='')
     grants: Literal['', 'read', 'write'] = Field(default='')
     columns: list[FieldDefinitionInput] = Field(default_factory=list)
+    expression: str = Field(default='')
+    result: ComputedResult = Field(default=ComputedResult.NUMBER)
     writers: list[Subject] = Field(default_factory=list)
 
 
@@ -806,7 +931,7 @@ class FieldDefinitionOutput(BaseModel):
     name: str
     label: str = Field(default='')
     description: str = Field(default='')
-    type: Literal['text', 'number', 'date', 'boolean', 'choice', 'person', 'reference', 'link', 'list', 'table']
+    type: FieldType
     required: bool = Field(default=False)
     filterable: bool = Field(default=False)
     default: Any | None = Field(default=None)
@@ -819,6 +944,8 @@ class FieldDefinitionOutput(BaseModel):
     system: str = Field(default='')
     grants: Literal['', 'read', 'write'] = Field(default='')
     columns: list[FieldDefinitionOutput] = Field(default_factory=list)
+    expression: str = Field(default='')
+    result: ComputedResult = Field(default=ComputedResult.NUMBER)
     writers: list[str] = Field(default_factory=list)
 
 
@@ -1170,7 +1297,7 @@ class NewWatch(BaseModel):
     type_id: Ref | None = Field(default=None)
     document_ids: list[Ref] = Field(default_factory=list)
     condition: ConditionInput | None = Field(default=None)
-    fires: Literal['entering', 'leaving', 'both', 'changed'] = Field(default='entering')
+    fires: WatchFires = Field(default=WatchFires.ENTERING)
     fields: list[str] = Field(default_factory=list)
     due: DueMoment | None = Field(default=None)
     skip_actor: bool = Field(default=False)
@@ -1373,13 +1500,6 @@ class Readiness(BaseModel):
     hidden: int = Field(default=0)
 
 
-class ReadinessState(BaseModel):
-    """Whether a document is ready to act on, worst first."""
-
-    model_config = ConfigDict(extra='allow', populate_by_name=True)
-    pass
-
-
 class Reasons(BaseModel):
     """Whether each kind of decision must give a reason."""
 
@@ -1518,7 +1638,7 @@ class ResolvedDocument(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     id: str
-    status: Literal['live', 'removed', 'unknown']
+    status: ResolvedStatus
     slug: str = Field(default='')
     title: str = Field(default='')
     removed_at: datetime | None = Field(default=None)
@@ -1552,12 +1672,52 @@ class RosterFrame(BaseModel):
     here: list[OccupantView] = Field(default=[])
 
 
+class RunSavedQuery(BaseModel):
+    """A run of a saved query: parameters of its own, over the defaults."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    parameters: dict[str, Any] = Field(default_factory=dict)
+    semantic_query: str = Field(default='')
+    max_rows: int = Field(default=1000)
+
+
 class SaveDraft(BaseModel):
     """Write the edit in progress."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     content: str
     base_n: int = Field(default=0)
+
+
+class SavedQueries(BaseModel):
+    """SavedQueries"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    queries: list[SavedQueryView]
+
+
+class SavedQuery(BaseModel):
+    """A query to keep on a project, by name: its Cypher, what it is for, and its parameters' defaults."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    description: str = Field(default='')
+    cypher: str
+    parameters: dict[str, Any] = Field(default_factory=dict)
+    if_version: int = Field(default=0)
+
+
+class SavedQueryView(BaseModel):
+    """SavedQueryView"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    project_id: str
+    name: str
+    description: str
+    cypher: str
+    parameters: dict[str, Any]
+    version: int
+    updated_by: str
+    updated_at: datetime
 
 
 class SearchHit(BaseModel):
@@ -1612,7 +1772,7 @@ class SharedDocumentPublish(BaseModel):
     visibility: str = Field(default='private')
     audience: list[Subject] = Field(default_factory=list)
     project_id: Ref
-    approval_policy: ApprovalPolicy | None = Field(default=None)
+    approval_policy: ApprovalPolicyInput | None = Field(default=None)
     type: str | None = Field(default=None)
 
 
@@ -1926,7 +2086,7 @@ class WatchChange(BaseModel):
     if_version: int
     name: str | None = Field(default=None)
     condition: ConditionInput | None = Field(default=None)
-    fires: Literal['entering', 'leaving', 'both', 'changed'] | None = Field(default=None)
+    fires: WatchFires | None = Field(default=None)
     fields: list[str] | None = Field(default=None)
     skip_actor: bool | None = Field(default=None)
     notify: list[Subject] | None = Field(default=None)
@@ -2068,7 +2228,10 @@ AddMember.model_rebuild()
 AncestorBreak.model_rebuild()
 AppendAccepted.model_rebuild()
 AppendVersion.model_rebuild()
-ApprovalPolicy.model_rebuild()
+ApprovalPolicyInput.model_rebuild()
+ApprovalPolicyOutput.model_rebuild()
+ApprovalStageInput.model_rebuild()
+ApprovalStageOutput.model_rebuild()
 Approver.model_rebuild()
 AskForAccess.model_rebuild()
 AtLeast.model_rebuild()
@@ -2083,7 +2246,8 @@ BiConfigView.model_rebuild()
 BiLogin.model_rebuild()
 BiRelationColumn.model_rebuild()
 BiStatus.model_rebuild()
-BiTypeConfig.model_rebuild()
+BiTypeConfigInput.model_rebuild()
+BiTypeConfigOutput.model_rebuild()
 BindFolder.model_rebuild()
 Blocked.model_rebuild()
 BlockedBy.model_rebuild()
@@ -2119,7 +2283,6 @@ CypherAnswer.model_rebuild()
 DecideEdge.model_rebuild()
 DecisionEntry.model_rebuild()
 DecisionReason.model_rebuild()
-DecisionState.model_rebuild()
 DocumentAccessLog.model_rebuild()
 DocumentAccessView.model_rebuild()
 DocumentDecisions.model_rebuild()
@@ -2132,7 +2295,6 @@ DraftPublished.model_rebuild()
 DraftState.model_rebuild()
 DueDecision.model_rebuild()
 DueDecisions.model_rebuild()
-DueKind.model_rebuild()
 DueMoment.model_rebuild()
 EdgeEvidence.model_rebuild()
 EdgeReview.model_rebuild()
@@ -2194,7 +2356,6 @@ ProjectRow.model_rebuild()
 ProjectStatus.model_rebuild()
 ProjectTaken.model_rebuild()
 Readiness.model_rebuild()
-ReadinessState.model_rebuild()
 Reasons.model_rebuild()
 Recipient.model_rebuild()
 Recipients.model_rebuild()
@@ -2212,7 +2373,11 @@ ResolvedDocument.model_rebuild()
 ResolvedDocuments.model_rebuild()
 RoomMessage.model_rebuild()
 RosterFrame.model_rebuild()
+RunSavedQuery.model_rebuild()
 SaveDraft.model_rebuild()
+SavedQueries.model_rebuild()
+SavedQuery.model_rebuild()
+SavedQueryView.model_rebuild()
 SearchHit.model_rebuild()
 SearchResults.model_rebuild()
 SettleAsk.model_rebuild()

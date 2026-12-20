@@ -72,11 +72,11 @@ describe("bulk", () => {
     ];
     for (const [name, method, path, body, answer] of cases) {
       const { seen, fetcher } = service(answer);
-      const dc = DocChain.withToken(URL_, () => "t", {
+      const docChain = DocChain.withToken(URL_, () => "t", {
         fetch: fetcher,
       }) as unknown as Record<string, (b: unknown) => Promise<unknown>>;
 
-      await dc[name](body);
+      await docChain[name](body);
 
       expect(seen).toHaveLength(1);
       expect([seen[0].method, new URL(seen[0].url).pathname]).toEqual([

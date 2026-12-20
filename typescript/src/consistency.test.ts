@@ -37,24 +37,24 @@ describe("consistency", () => {
 
   it("says eventual on every write of an eventual view, and its reads wait for the newest change", async () => {
     const { seen, fetcher } = service(written(41), written(42), versions());
-    const dc = DocChain.withToken(URL_, () => "t", { fetch: fetcher });
-    const bulk = dc.withConsistency("eventual");
+    const docChain = DocChain.withToken(URL_, () => "t", { fetch: fetcher });
+    const bulk = docChain.withConsistency("eventual");
 
     await bulk.chain.setWriters("plan", grant);
     await bulk.chain.setWriters("plan", grant);
-    await dc.chain.read("plan");
+    await docChain.chain.read("plan");
 
     expect([seen[0]["X-DocChain-Consistency"], seen[1]["X-DocChain-Consistency"]]).toEqual(["eventual", "eventual"]);
     expect(seen[2]["X-DocChain-Consistency"]).toBeUndefined();
     expect(seen[2]["X-DocChain-After"]).toBe("42");
-    expect([dc.lastChange, bulk.lastChange, dc.consistency]).toEqual([42, 42, "strong"]);
+    expect([docChain.lastChange, bulk.lastChange, docChain.consistency]).toEqual([42, 42, "strong"]);
   });
 
   it("does not wait when nothing eventual was written, or when told not to", async () => {
     const first = service(written(), versions());
-    const dc = DocChain.withToken(URL_, () => "t", { fetch: first.fetcher });
-    await dc.chain.setWriters("plan", grant);
-    await dc.chain.read("plan");
+    const docChain = DocChain.withToken(URL_, () => "t", { fetch: first.fetcher });
+    await docChain.chain.setWriters("plan", grant);
+    await docChain.chain.read("plan");
     const second = service(written(7), versions());
     const free = DocChain.withToken(URL_, () => "t", { fetch: second.fetcher, consistency: "eventual", readsWait: false });
     await free.chain.setWriters("plan", grant);
@@ -71,9 +71,9 @@ describe("consistency", () => {
         headers: { "Retry-After": "0" },
       });
     const ok = service(written(7), behind(), versions());
-    const dc = DocChain.withToken(URL_, () => "t", { fetch: ok.fetcher, consistency: "eventual" });
-    await dc.chain.setWriters("plan", grant);
-    await dc.chain.read("plan");
+    const docChain = DocChain.withToken(URL_, () => "t", { fetch: ok.fetcher, consistency: "eventual" });
+    await docChain.chain.setWriters("plan", grant);
+    await docChain.chain.read("plan");
     const stuck = service(written(8), behind(), behind(), behind(), behind());
     const late = DocChain.withToken(URL_, () => "t", { fetch: stuck.fetcher, consistency: "eventual" });
     await late.chain.setWriters("plan", grant);

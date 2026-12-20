@@ -16,20 +16,24 @@ from igni_artifacts_client import DocChain
 from igni_artifacts_client.models import (
     AccessRuleInput,
     AddMember,
+    ApprovalStageInput,
     Approver,
     BiColumnName,
     BiConfigChange,
     BiConfigInput,
     BiRelationColumn,
-    BiTypeConfig,
+    BiTypeConfigInput,
     BulkDelete,
     BulkDocumentAccess,
     ChoiceDetailInput,
     Colleague,
+    ComputedResult,
     ConditionInput,
+    DecisionState,
     DocumentType,
     FieldDefinitionInput,
     FieldDefinitionOutput,
+    FieldType,
     Group,
     GroupName,
     NewWatch,
@@ -37,8 +41,11 @@ from igni_artifacts_client.models import (
     ProjectRow,
     RelationDeclaration,
     ResolveDocuments,
+    RunSavedQuery,
+    SavedQuery,
     SharedDocumentPublished,
     TransitionDefinition,
+    VersionDecision,
     WatchEventView,
     WatchView,
 )
@@ -137,15 +144,15 @@ class TestInABody:
 class TestInAPath:
     async def test_a_group_a_type_a_project_and_a_watch_stand_for_their_ids(self):
         service = Service({'id': 'g-1', 'project_id': 'p-1', 'name': 'committee', 'members': []})
-        dc = service.client()
+        doc_chain = service.client()
 
-        await dc.add_group_member(COMMITTEE, AddMember(member=ANA))
-        await dc.remove_group_member(COMMITTEE, BOT)
-        await dc.create_group(REGISTER, GroupName(name='reviewers'))
+        await doc_chain.add_group_member(COMMITTEE, AddMember(member=ANA))
+        await doc_chain.remove_group_member(COMMITTEE, BOT)
+        await doc_chain.create_group(REGISTER, GroupName(name='reviewers'))
         service.answer = {'types': []}
-        await dc.list_types(REGISTER)
+        await doc_chain.list_types(REGISTER)
         service.answer = WATCH
-        await dc.watches.pause(WatchView.model_validate(WATCH))
+        await doc_chain.watches.pause(WatchView.model_validate(WATCH))
 
         assert [r.url.path for r in service.seen] == [
             '/v1/docchain/groups/g-1/members',
@@ -193,7 +200,7 @@ class TestTheBiExport:
             BiConfigChange(
                 config=BiConfigInput(
                     types=[
-                        BiTypeConfig(
+                        BiTypeConfigInput(
                             type_id=RISK,
                             exclude_fields=['notes'],
                             column_names=[BiColumnName(field_id=impact, column='impact')],
@@ -238,3 +245,57 @@ class TestTypesWatchesAndDeletedDocuments:
         request = service.seen[0]
         assert (request.method, request.url.path) == ('POST', '/v1/docchain/documents/resolve')
         assert json.loads(request.content) == {'ids': ['d-1', 'd-2']}
+
+
+class TestStagesQueriesAndComputedFields:
+    def test_a_stage_names_its_approvers_by_the_things(self):
+        stage = ApprovalStageInput(name='Review', approvers=[Approver(kind='group', id=COMMITTEE)])
+
+        assert stage.approvers[0].id == 'g-1'
+
+    async def test_a_saved_query_is_saved_and_run_on_its_project(self):
+        service = Service(
+            {
+                'name': 'q',
+                'project_id': 'p-1',
+                'description': '',
+                'cypher': 'x',
+                'parameters': {},
+                'version': 1,
+                'updated_by': '',
+                'updated_at': '2026-12-20T00:00:00Z',
+            }
+        )
+        doc_chain = service.client()
+
+        await doc_chain.graph.save_query(
+            REGISTER, 'high_risks', SavedQuery(cypher='MATCH (r) RETURN r', parameters={'at': 4})
+        )
+        await doc_chain.graph.run_query(REGISTER, 'high_risks', RunSavedQuery(parameters={'at': 5}))
+
+        paths = [(r.method, r.url.path) for r in service.seen]
+        assert paths == [
+            ('PUT', '/v1/docchain/projects/p-1/queries/high_risks'),
+            ('POST', '/v1/docchain/projects/p-1/queries/high_risks/run'),
+        ]
+
+    def test_a_computed_field_is_defined_by_its_expression(self):
+        field = FieldDefinitionInput(name='score', type='computed', expression='impact * 2', result='number')
+
+        assert (field.type, field.expression, field.result) == ('computed', 'impact * 2', 'number')
+
+
+class TestFixedValuesAreEnums:
+    def test_an_answer_s_value_is_read_as_its_enum_member(self):
+        decided = VersionDecision.model_validate({'n': 1, 'state': 'approved'})
+
+        assert decided.state is DecisionState.APPROVED and decided.state == 'approved'
+
+    def test_a_request_takes_the_member_or_its_string_and_sends_the_string(self):
+        by_member = FieldDefinitionInput(
+            name='score', type=FieldType.COMPUTED, expression='a', result=ComputedResult.TEXT
+        )
+        by_string = FieldDefinitionInput(name='score', type='computed', expression='a', result='text')
+
+        assert by_member == by_string
+        assert by_member.model_dump(mode='json')['type'] == 'computed'

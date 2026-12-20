@@ -28,15 +28,15 @@ function service() {
     });
     return new Response(JSON.stringify({ id: "x", hits: [], people: [], types: [] }), { status: 200 });
   }) as typeof fetch;
-  return { seen, dc: DocChain.withToken(URL_, () => "t", { fetch: fetcher }) };
+  return { seen, docChain: DocChain.withToken(URL_, () => "t", { fetch: fetcher }) };
 }
 
 describe("a thing stands for its id", () => {
   it("in the BI export's configuration: the type and the field", async () => {
-    const { seen, dc } = service();
+    const { seen, docChain } = service();
     const impact = { id: "f".repeat(32), name: "impact" };
 
-    await dc.bi.setConfig({
+    await docChain.bi.setConfig({
       config: {
         types: [
           {
@@ -67,9 +67,9 @@ describe("a thing stands for its id", () => {
   });
 
   it("in a watch: its project, its type, and whom it tells", async () => {
-    const { seen, dc } = service();
+    const { seen, docChain } = service();
 
-    await dc.watches.create({
+    await docChain.watches.create({
       name: "High and open",
       project_id: REGISTER,
       type_id: RISK,
@@ -88,14 +88,14 @@ describe("a thing stands for its id", () => {
   });
 
   it("however deep: a type's rules and transitions, a bulk request's documents", async () => {
-    const { seen, dc } = service();
+    const { seen, docChain } = service();
 
-    await dc.createType(REGISTER, {
+    await docChain.createType(REGISTER, {
       name: "risk",
       access: [{ who: COMMITTEE, grants: "read" }],
       transitions: [{ from_state: "a", to_state: "b", by: [COMMITTEE] }],
     });
-    await dc.bulkAccess({ documents: [{ slug: DOC, readers: [COMMITTEE], writers: [ANA] }] });
+    await docChain.bulkAccess({ documents: [{ slug: DOC, readers: [COMMITTEE], writers: [ANA] }] });
 
     expect(seen[0].url.pathname).toBe("/v1/docchain/projects/p-1/types");
     expect(seen[0].body).toMatchObject({
@@ -106,21 +106,21 @@ describe("a thing stands for its id", () => {
   });
 
   it("leaves free-form values alone, whatever their keys", async () => {
-    const { seen, dc } = service();
+    const { seen, docChain } = service();
 
-    await dc.graph.cypher({ cypher: "RETURN $x", parameters: { owner_id: { id: "kept as it is" } } });
+    await docChain.graph.cypher({ cypher: "RETURN $x", parameters: { owner_id: { id: "kept as it is" } } });
 
     expect(seen[0].body).toEqual({ cypher: "RETURN $x", parameters: { owner_id: { id: "kept as it is" } } });
   });
 
   it("in a path and a query", async () => {
-    const { seen, dc } = service();
+    const { seen, docChain } = service();
 
-    await dc.addGroupMember(COMMITTEE, { member: ANA });
-    await dc.removeGroupMember(COMMITTEE, BOT);
-    await dc.watches.pause(WATCH);
-    await dc.chain.whoHasAccess(DOC);
-    await dc.graph.search({ q: "rollback", project_id: REGISTER });
+    await docChain.addGroupMember(COMMITTEE, { member: ANA });
+    await docChain.removeGroupMember(COMMITTEE, BOT);
+    await docChain.watches.pause(WATCH);
+    await docChain.chain.whoHasAccess(DOC);
+    await docChain.graph.search({ q: "rollback", project_id: REGISTER });
 
     expect(seen.map((s) => s.url.pathname)).toEqual([
       "/v1/docchain/groups/g-1/members",
@@ -134,9 +134,9 @@ describe("a thing stands for its id", () => {
   });
 
   it("sends a string as it is", async () => {
-    const { seen, dc } = service();
+    const { seen, docChain } = service();
 
-    await dc.watches.create({ name: "x", project_id: "p-9", notify: ["group:g-9", "role:admin"] });
+    await docChain.watches.create({ name: "x", project_id: "p-9", notify: ["group:g-9", "role:admin"] });
 
     expect(seen[0].body).toEqual({ name: "x", project_id: "p-9", notify: ["group:g-9", "role:admin"] });
   });

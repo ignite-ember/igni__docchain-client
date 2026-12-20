@@ -1,16 +1,16 @@
 /**
  * DocChain, from your own code: every call of the client API, as a person, an app or one of its spaces.
  *
- *     const dc = DocChain.asApp(app, "https://docchain.example.com");
- *     const found = await dc.graph.search({ q: "rollback", project_id: project });
- *     const rows = await dc.graph.cypher({ cypher: "MATCH (d:Document) WHERE d.name = $name RETURN d", parameters: { name: "Runbook" } });
+ *     const docChain = DocChain.asApp(app, "https://docchain.example.com");
+ *     const found = await docChain.graph.search({ q: "rollback", project_id: project });
+ *     const rows = await docChain.graph.cypher({ cypher: "MATCH (d:Document) WHERE d.name = $name RETURN d", parameters: { name: "Runbook" } });
  *
  * Writes are strong unless asked otherwise: in the graph before their answer. A bulk load can be eventual,
  * and the client's reads still see its own writes (they wait for the newest change it was given):
  *
- *     const bulk = dc.withConsistency("eventual");
+ *     const bulk = docChain.withConsistency("eventual");
  *     for (const page of pages) await bulk.chain.start(page);
- *     const found = await dc.projectDocuments(project); // waits until the load is in the graph
+ *     const found = await docChain.projectDocuments(project); // waits until the load is in the graph
  *
  * The calls are generated from the service's own description (`api.ts`).
  * This adds where the token comes from, the one retry after a refused

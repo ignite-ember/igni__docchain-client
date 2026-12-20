@@ -16,7 +16,7 @@ export interface WebhookEvent {
   slug: string;
   n: number | null;
   recipients: Recipient[];
-  /** More people than `recipients` lists: page on with `dc.watches.recipients(watchId, seq, { after })`. */
+  /** More people than `recipients` lists: page on with `docChain.watches.recipients(watchId, seq, { after })`. */
   recipients_more: boolean;
 }
 

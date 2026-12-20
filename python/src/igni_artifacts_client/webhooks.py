@@ -31,7 +31,7 @@ class WebhookEvent(BaseModel):
     slug: str
     n: int | None = None
     recipients: list[Recipient]
-    #: More people than `recipients` lists: page on with `dc.watches.recipients(watch_id, seq, after=…)`.
+    #: More people than `recipients` lists: page on with `doc_chain.watches.recipients(watch_id, seq, after=…)`.
     recipients_more: bool
 
 
