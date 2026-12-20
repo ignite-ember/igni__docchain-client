@@ -697,6 +697,10 @@ export interface FieldDefinitionInput {
   columns?: Array<FieldDefinitionInput>;
   expression?: string;
   result?: ComputedResult;
+  group?: string;
+  protected?: boolean;
+  retired?: boolean;
+  library?: boolean;
   writers?: Array<Subject>;
 }
 
@@ -721,7 +725,23 @@ export interface FieldDefinitionOutput {
   columns?: Array<FieldDefinitionOutput>;
   expression?: string;
   result?: ComputedResult;
+  group?: string;
+  protected?: boolean;
+  retired?: boolean;
+  library?: boolean;
   writers?: Array<string>;
+}
+
+/** A named group of a type's fields, shown together; groups show in the order the type lists them. */
+export interface FieldGroup {
+  name: string;
+  label?: string;
+  description?: string;
+}
+
+/** FieldLibrary */
+export interface FieldLibrary {
+  fields?: Array<LibraryField>;
 }
 
 /** What a field holds. */
@@ -899,6 +919,35 @@ export interface LedgerReport {
   broken?: LedgerBreak | null;
 }
 
+/** Libraries */
+export interface Libraries {
+  published?: Array<PublishedLibrary>;
+  offered?: Array<OfferedLibrary>;
+}
+
+/** A field of a project's field library, and the types using it. */
+export interface LibraryField {
+  name: string;
+  definition: FieldDefinitionOutput;
+  version: number;
+  used_by?: Array<string>;
+}
+
+/** A field of the project's library, against the version it was read at (0 for a new one). */
+export interface LibraryFieldChange {
+  definition: FieldDefinitionInput;
+  if_version?: number;
+}
+
+/** LibraryView */
+export interface LibraryView {
+  id: string;
+  name: string;
+  org_id: string;
+  project_id: string;
+  newest_release?: number;
+}
+
 /** What a version was built on, and what was built on it. */
 export interface Lineage {
   n: number;
@@ -1009,6 +1058,16 @@ export interface NamedApprover {
   name: string;
 }
 
+/** NewLibrary */
+export interface NewLibrary {
+  name?: string;
+}
+
+/** NewRelease */
+export interface NewRelease {
+  notes?: string;
+}
+
 /** A condition over documents, and who is told when a document starts or stops meeting it. */
 export interface NewWatch {
   name: string;
@@ -1031,6 +1090,19 @@ export interface OccupantView {
   session_id?: string;
   colour?: string;
   editing?: boolean;
+}
+
+/** A library offered to the caller's organisation, and where it is held there, once accepted. */
+export interface OfferedLibrary {
+  id: string;
+  name: string;
+  org_id: string;
+  project_id: string;
+  newest_release?: number;
+  accepted?: boolean;
+  copy_project_id?: string;
+  release_n?: number;
+  error?: string;
 }
 
 /** One of the organisation's apps, as a document can name it. */
@@ -1166,6 +1238,18 @@ export interface ProjectTaken {
   existing: ProjectRow;
 }
 
+/** A library of the caller's organisation: to whom it is offered, its releases, who holds which. */
+export interface PublishedLibrary {
+  id: string;
+  name: string;
+  org_id: string;
+  project_id: string;
+  newest_release?: number;
+  offered_to?: Array<string>;
+  releases?: Array<ReleaseView>;
+  subscribers?: Array<SubscriberView>;
+}
+
 /** A document's readiness, and why. */
 export interface Readiness {
   state: ReadinessState;
@@ -1286,6 +1370,14 @@ export interface RelationType {
 /** A project's relation types and what each means; empty allows any type. */
 export interface RelationVocabulary {
   types?: Record<string, RelationType>;
+}
+
+/** ReleaseView */
+export interface ReleaseView {
+  n: number;
+  notes: string;
+  documents: number;
+  released_at: string;
 }
 
 /** Repin */
@@ -1529,6 +1621,14 @@ export interface StateView {
   final?: boolean;
 }
 
+/** An organisation holding a library: the release it holds, and why the last copy failed, if it did. */
+export interface SubscriberView {
+  org_id: string;
+  release_n: number;
+  error?: string;
+  copied_at?: string | null;
+}
+
 /** Who the document should belong to next. */
 export interface TransferOwner {
   user_id: Ref;
@@ -1559,6 +1659,7 @@ export interface TypeDefinitionInput {
   label?: string;
   description?: string;
   fields?: Array<FieldDefinitionInput>;
+  field_groups?: Array<FieldGroup>;
   states?: Array<StateDefinition>;
   transitions?: Array<TransitionDefinition>;
   access?: Array<AccessRuleInput>;
@@ -1570,6 +1671,7 @@ export interface TypeDefinitionOutput {
   label?: string;
   description?: string;
   fields?: Array<FieldDefinitionOutput>;
+  field_groups?: Array<FieldGroup>;
   states?: Array<StateDefinition>;
   transitions?: Array<TransitionDefinition>;
   access?: Array<AccessRuleOutput>;
