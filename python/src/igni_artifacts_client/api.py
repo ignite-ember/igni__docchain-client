@@ -51,6 +51,7 @@ from igni_artifacts_client.models import (
     DueDecisions,
     EdgeEvidence,
     EdgeReview,
+    FieldLibrary,
     Folder,
     FolderProject,
     FolderRow,
@@ -66,13 +67,20 @@ from igni_artifacts_client.models import (
     HoldReleased,
     HoldView,
     Impact,
+    Libraries,
+    LibraryField,
+    LibraryFieldChange,
+    LibraryView,
     Lineage,
     LineageEdge,
     LockedDocument,
     MentionOptions,
     MetadataSchema,
     Move,
+    NewLibrary,
+    NewRelease,
     NewWatch,
+    OfferedLibrary,
     OrganisationApps,
     OwnerTransferred,
     Passages,
@@ -92,6 +100,7 @@ from igni_artifacts_client.models import (
     RelationEdges,
     RelationRow,
     RelationVocabulary,
+    ReleaseView,
     Repin,
     ResolveComment,
     ResolvedDocuments,
@@ -787,6 +796,14 @@ class DocChainApi:
     ) -> Any:
         raise NotImplementedError
 
+    async def accept_library(self, library_id: Ref) -> OfferedLibrary:
+        """A read-only project of your organisation's, holding a copy of each release from now on."""
+        return await self._call(
+            'POST',
+            f'/v1/docchain/libraries/{_segment(id_of(library_id, "library_id"))}/accept',
+            answer=OfferedLibrary,
+        )
+
     async def add_group_member(self, group_id: Ref, body: AddMember) -> Group:
         """Add Group Member"""
         return await self._call(
@@ -955,6 +972,14 @@ class DocChainApi:
             answer=DocumentRoster,
         )
 
+    async def field_library(self, project_id: Ref) -> FieldLibrary:
+        """Fields defined once for the project, each with the types using it."""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/projects/{_segment(id_of(project_id, "project_id"))}/fields',
+            answer=FieldLibrary,
+        )
+
     async def find_projects(self, *, q: str = '', limit: int = 50) -> ProjectList:
         """The organisation's projects, by name"""
         return await self._call(
@@ -980,6 +1005,14 @@ class DocChainApi:
             'GET',
             f'/v1/docchain/groups/{_segment(id_of(group_id, "group_id"))}/history',
             answer=GroupHistory,
+        )
+
+    async def libraries(self) -> Libraries:
+        """The libraries it publishes, and those offered to it."""
+        return await self._call(
+            'GET',
+            '/v1/docchain/libraries',
+            answer=Libraries,
         )
 
     async def list_comments(self, slug: Slug, *, include_resolved: bool = True) -> CommentList:
@@ -1031,6 +1064,18 @@ class DocChainApi:
             f'/v1/docchain/shared/{_segment(slug_of(slug))}/mentions',
             params={'q': q},
             answer=MentionOptions,
+        )
+
+    async def offer_library(self, library_id: Ref, org_id: Ref) -> None:
+        """Offer a library to another organisation"""
+        return await self._call(
+            'PUT',
+            (
+                f'/v1/docchain/libraries/{_segment(id_of(library_id, "library_id"))}/offers'
+                f'/{_segment(id_of(org_id, "org_id"))}'
+            ),
+            answer=None,
+            kind='none',
         )
 
     async def organisation_apps(self) -> OrganisationApps:
@@ -1086,6 +1131,15 @@ class DocChainApi:
             answer=ProjectStatus,
         )
 
+    async def publish_library(self, project_id: Ref, body: NewLibrary) -> LibraryView:
+        """Make a project a library others may be offered"""
+        return await self._call(
+            'POST',
+            f'/v1/docchain/projects/{_segment(id_of(project_id, "project_id"))}/library',
+            body=body,
+            answer=LibraryView,
+        )
+
     async def read_group(self, group_id: Ref) -> Group:
         """Read Group"""
         return await self._call(
@@ -1110,12 +1164,30 @@ class DocChainApi:
             answer=DocumentType,
         )
 
+    async def release_library(self, library_id: Ref, body: NewRelease) -> ReleaseView:
+        """Every document of its project at its head version; copied into each organisation that accepted it."""
+        return await self._call(
+            'POST',
+            f'/v1/docchain/libraries/{_segment(id_of(library_id, "library_id"))}/releases',
+            body=body,
+            answer=ReleaseView,
+        )
+
     async def remove_group_member(self, group_id: Ref, member: Subject) -> Group:
         """They lose what the group gave them at once: groups are read on every request."""
         return await self._call(
             'DELETE',
             f'/v1/docchain/groups/{_segment(id_of(group_id, "group_id"))}/members/{_segment(subject_of(member))}',
             answer=Group,
+        )
+
+    async def remove_library_field(self, project_id: Ref, name: str) -> None:
+        """Remove a field from the project's library, once no type uses it"""
+        return await self._call(
+            'DELETE',
+            f'/v1/docchain/projects/{_segment(id_of(project_id, "project_id"))}/fields/{_segment(name)}',
+            answer=None,
+            kind='none',
         )
 
     async def rename_group(self, group_id: Ref, body: GroupName) -> Group:
@@ -1163,6 +1235,17 @@ class DocChainApi:
             '/v1/docchain/projects/folders/resolve',
             body=body,
             answer=FolderProject,
+        )
+
+    async def save_library_field(self, project_id: Ref, name: str, body: LibraryFieldChange) -> LibraryField:
+        """Refused as a whole, naming the documents, when a type using it has documents whose values it would not
+        keep.
+        """
+        return await self._call(
+            'PUT',
+            f'/v1/docchain/projects/{_segment(id_of(project_id, "project_id"))}/fields/{_segment(name)}',
+            body=body,
+            answer=LibraryField,
         )
 
     async def set_metadata_schema(self, project_id: Ref, body: MetadataSchema) -> ProjectRow:
@@ -1238,4 +1321,16 @@ class DocChainApi:
             'GET',
             f'/v1/docchain/shared/{_segment(slug_of(slug))}/access-requests',
             answer=AccessAsks,
+        )
+
+    async def withdraw_library(self, library_id: Ref, org_id: Ref) -> None:
+        """Stop offering a library to an organisation; what it holds stays"""
+        return await self._call(
+            'DELETE',
+            (
+                f'/v1/docchain/libraries/{_segment(id_of(library_id, "library_id"))}/offers'
+                f'/{_segment(id_of(org_id, "org_id"))}'
+            ),
+            answer=None,
+            kind='none',
         )

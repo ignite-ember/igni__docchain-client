@@ -920,6 +920,10 @@ class FieldDefinitionInput(BaseModel):
     columns: list[FieldDefinitionInput] = Field(default_factory=list)
     expression: str = Field(default='')
     result: ComputedResult = Field(default=ComputedResult.NUMBER)
+    group: str = Field(default='')
+    protected: bool = Field(default=False)
+    retired: bool = Field(default=False)
+    library: bool = Field(default=False)
     writers: list[Subject] = Field(default_factory=list)
 
 
@@ -946,7 +950,27 @@ class FieldDefinitionOutput(BaseModel):
     columns: list[FieldDefinitionOutput] = Field(default_factory=list)
     expression: str = Field(default='')
     result: ComputedResult = Field(default=ComputedResult.NUMBER)
+    group: str = Field(default='')
+    protected: bool = Field(default=False)
+    retired: bool = Field(default=False)
+    library: bool = Field(default=False)
     writers: list[str] = Field(default_factory=list)
+
+
+class FieldGroup(BaseModel):
+    """A named group of a type's fields, shown together; groups show in the order the type lists them."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    name: str
+    label: str = Field(default='')
+    description: str = Field(default='')
+
+
+class FieldLibrary(BaseModel):
+    """FieldLibrary"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    fields: list[LibraryField] = Field(default_factory=list)
 
 
 class FieldValue(BaseModel):
@@ -1154,6 +1178,43 @@ class LedgerReport(BaseModel):
     broken: LedgerBreak | None = Field(default=None)
 
 
+class Libraries(BaseModel):
+    """Libraries"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    published: list[PublishedLibrary] = Field(default_factory=list)
+    offered: list[OfferedLibrary] = Field(default_factory=list)
+
+
+class LibraryField(BaseModel):
+    """A field of a project's field library, and the types using it."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    name: str
+    definition: FieldDefinitionOutput
+    version: int
+    used_by: list[str] = Field(default_factory=list)
+
+
+class LibraryFieldChange(BaseModel):
+    """A field of the project's library, against the version it was read at (0 for a new one)."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    definition: FieldDefinitionInput
+    if_version: int = Field(default=0)
+
+
+class LibraryView(BaseModel):
+    """LibraryView"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    id: str
+    name: str
+    org_id: str
+    project_id: str
+    newest_release: int = Field(default=0)
+
+
 class Lineage(BaseModel):
     """What a version was built on, and what was built on it."""
 
@@ -1288,6 +1349,20 @@ class NamedApprover(BaseModel):
     name: str
 
 
+class NewLibrary(BaseModel):
+    """NewLibrary"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    name: str = Field(default='')
+
+
+class NewRelease(BaseModel):
+    """NewRelease"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    notes: str = Field(default='')
+
+
 class NewWatch(BaseModel):
     """A condition over documents, and who is told when a document starts or stops meeting it."""
 
@@ -1314,6 +1389,21 @@ class OccupantView(BaseModel):
     session_id: str = Field(default='')
     colour: str = Field(default='')
     editing: bool = Field(default=False)
+
+
+class OfferedLibrary(BaseModel):
+    """A library offered to the caller's organisation, and where it is held there, once accepted."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    id: str
+    name: str
+    org_id: str
+    project_id: str
+    newest_release: int = Field(default=0)
+    accepted: bool = Field(default=False)
+    copy_project_id: str = Field(default='')
+    release_n: int = Field(default=0)
+    error: str = Field(default='')
 
 
 class OrganisationApp(BaseModel):
@@ -1485,6 +1575,20 @@ class ProjectTaken(BaseModel):
     existing: ProjectRow
 
 
+class PublishedLibrary(BaseModel):
+    """A library of the caller's organisation: to whom it is offered, its releases, who holds which."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    id: str
+    name: str
+    org_id: str
+    project_id: str
+    newest_release: int = Field(default=0)
+    offered_to: list[str] = Field(default_factory=list)
+    releases: list[ReleaseView] = Field(default_factory=list)
+    subscribers: list[SubscriberView] = Field(default_factory=list)
+
+
 class Readiness(BaseModel):
     """A document's readiness, and why."""
 
@@ -1609,6 +1713,16 @@ class RelationVocabulary(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     types: dict[str, RelationType] = Field(default_factory=dict)
+
+
+class ReleaseView(BaseModel):
+    """ReleaseView"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    n: int
+    notes: str
+    documents: int
+    released_at: datetime
 
 
 class Repin(BaseModel):
@@ -1896,6 +2010,16 @@ class StateView(BaseModel):
     final: bool = Field(default=False)
 
 
+class SubscriberView(BaseModel):
+    """An organisation holding a library: the release it holds, and why the last copy failed, if it did."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    org_id: str
+    release_n: int
+    error: str = Field(default='')
+    copied_at: datetime | None = Field(default=None)
+
+
 class TransferOwner(BaseModel):
     """Who the document should belong to next."""
 
@@ -1934,6 +2058,7 @@ class TypeDefinitionInput(BaseModel):
     label: str = Field(default='')
     description: str = Field(default='')
     fields: list[FieldDefinitionInput] = Field(default_factory=list)
+    field_groups: list[FieldGroup] = Field(default_factory=list)
     states: list[StateDefinition] = Field(default_factory=list)
     transitions: list[TransitionDefinition] = Field(default_factory=list)
     access: list[AccessRuleInput] = Field(default_factory=list)
@@ -1947,6 +2072,7 @@ class TypeDefinitionOutput(BaseModel):
     label: str = Field(default='')
     description: str = Field(default='')
     fields: list[FieldDefinitionOutput] = Field(default_factory=list)
+    field_groups: list[FieldGroup] = Field(default_factory=list)
     states: list[StateDefinition] = Field(default_factory=list)
     transitions: list[TransitionDefinition] = Field(default_factory=list)
     access: list[AccessRuleOutput] = Field(default_factory=list)
@@ -2300,6 +2426,8 @@ EdgeEvidence.model_rebuild()
 EdgeReview.model_rebuild()
 FieldDefinitionInput.model_rebuild()
 FieldDefinitionOutput.model_rebuild()
+FieldGroup.model_rebuild()
+FieldLibrary.model_rebuild()
 FieldValue.model_rebuild()
 Folder.model_rebuild()
 FolderProject.model_rebuild()
@@ -2323,6 +2451,10 @@ HoldView.model_rebuild()
 Impact.model_rebuild()
 LedgerBreak.model_rebuild()
 LedgerReport.model_rebuild()
+Libraries.model_rebuild()
+LibraryField.model_rebuild()
+LibraryFieldChange.model_rebuild()
+LibraryView.model_rebuild()
 Lineage.model_rebuild()
 LineageEdge.model_rebuild()
 LockedDocument.model_rebuild()
@@ -2335,8 +2467,11 @@ MovedSource.model_rebuild()
 MyParagraph.model_rebuild()
 Named.model_rebuild()
 NamedApprover.model_rebuild()
+NewLibrary.model_rebuild()
+NewRelease.model_rebuild()
 NewWatch.model_rebuild()
 OccupantView.model_rebuild()
+OfferedLibrary.model_rebuild()
 OrganisationApp.model_rebuild()
 OrganisationApps.model_rebuild()
 OwnerTransferred.model_rebuild()
@@ -2355,6 +2490,7 @@ ProjectRelations.model_rebuild()
 ProjectRow.model_rebuild()
 ProjectStatus.model_rebuild()
 ProjectTaken.model_rebuild()
+PublishedLibrary.model_rebuild()
 Readiness.model_rebuild()
 Reasons.model_rebuild()
 Recipient.model_rebuild()
@@ -2366,6 +2502,7 @@ RelationEdges.model_rebuild()
 RelationRow.model_rebuild()
 RelationType.model_rebuild()
 RelationVocabulary.model_rebuild()
+ReleaseView.model_rebuild()
 Repin.model_rebuild()
 ResolveComment.model_rebuild()
 ResolveDocuments.model_rebuild()
@@ -2392,6 +2529,7 @@ StaleRow.model_rebuild()
 StaleTree.model_rebuild()
 StateDefinition.model_rebuild()
 StateView.model_rebuild()
+SubscriberView.model_rebuild()
 TransferOwner.model_rebuild()
 TransitionDefinition.model_rebuild()
 TypeChange.model_rebuild()

@@ -1221,6 +1221,168 @@
         }
       }
     },
+    "/v1/docchain/projects/{project_id}/fields": {
+      "get": {
+        "tags": [
+          "Types"
+        ],
+        "summary": "Field Library",
+        "description": "Fields defined once for the project, each with the types using it.",
+        "operationId": "field_library",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FieldLibrary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/projects/{project_id}/fields/{name}": {
+      "put": {
+        "tags": [
+          "Types"
+        ],
+        "summary": "Define a field of the project's library; every type using it follows",
+        "description": "Refused as a whole, naming the documents, when a type using it has documents whose values it would not keep.",
+        "operationId": "save_library_field",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LibraryFieldChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryField"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Types"
+        ],
+        "summary": "Remove a field from the project's library, once no type uses it",
+        "operationId": "remove_library_field",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          },
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/docchain/types/{type_id}": {
       "get": {
         "tags": [
@@ -5559,6 +5721,292 @@
         }
       }
     },
+    "/v1/docchain/libraries": {
+      "get": {
+        "tags": [
+          "Libraries"
+        ],
+        "summary": "Your organisation's libraries",
+        "description": "The libraries it publishes, and those offered to it. An organisation admin's.",
+        "operationId": "libraries",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Libraries"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/docchain/projects/{project_id}/library": {
+      "post": {
+        "tags": [
+          "Libraries"
+        ],
+        "summary": "Make a project a library others may be offered",
+        "operationId": "publish_library",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewLibrary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/libraries/{library_id}/offers/{org_id}": {
+      "put": {
+        "tags": [
+          "Libraries"
+        ],
+        "summary": "Offer a library to another organisation",
+        "operationId": "offer_library",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "library_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Library Id"
+            }
+          },
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Libraries"
+        ],
+        "summary": "Stop offering a library to an organisation; what it holds stays",
+        "operationId": "withdraw_library",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "library_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Library Id"
+            }
+          },
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/libraries/{library_id}/releases": {
+      "post": {
+        "tags": [
+          "Libraries"
+        ],
+        "summary": "Release the library's documents as they are now",
+        "description": "Every document of its project at its head version; copied into each organisation that accepted it.",
+        "operationId": "release_library",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "library_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Library Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewRelease"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ReleaseView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/libraries/{library_id}/accept": {
+      "post": {
+        "tags": [
+          "Libraries"
+        ],
+        "summary": "Accept a library offered to your organisation",
+        "description": "A read-only project of your organisation's, holding a copy of each release from now on.",
+        "operationId": "accept_library",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "library_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Library Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OfferedLibrary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/docchain/projects/{project_id}/relation-types": {
       "put": {
         "tags": [
@@ -9739,6 +10187,27 @@
             "$ref": "#/components/schemas/ComputedResult",
             "default": "number"
           },
+          "group": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Group",
+            "default": ""
+          },
+          "protected": {
+            "type": "boolean",
+            "title": "Protected",
+            "default": false
+          },
+          "retired": {
+            "type": "boolean",
+            "title": "Retired",
+            "default": false
+          },
+          "library": {
+            "type": "boolean",
+            "title": "Library",
+            "default": false
+          },
           "writers": {
             "items": {
               "type": "string"
@@ -9870,6 +10339,27 @@
             "$ref": "#/components/schemas/ComputedResult",
             "default": "number"
           },
+          "group": {
+            "type": "string",
+            "maxLength": 40,
+            "title": "Group",
+            "default": ""
+          },
+          "protected": {
+            "type": "boolean",
+            "title": "Protected",
+            "default": false
+          },
+          "retired": {
+            "type": "boolean",
+            "title": "Retired",
+            "default": false
+          },
+          "library": {
+            "type": "boolean",
+            "title": "Library",
+            "default": false
+          },
           "writers": {
             "items": {
               "type": "string"
@@ -9887,6 +10377,48 @@
         ],
         "title": "FieldDefinition",
         "description": "One field of a type."
+      },
+      "FieldGroup": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "label": {
+            "type": "string",
+            "maxLength": 120,
+            "title": "Label",
+            "default": ""
+          },
+          "description": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Description",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "FieldGroup",
+        "description": "A named group of a type's fields, shown together; groups show in the order the type lists them."
+      },
+      "FieldLibrary": {
+        "properties": {
+          "fields": {
+            "items": {
+              "$ref": "#/components/schemas/LibraryField"
+            },
+            "type": "array",
+            "title": "Fields"
+          }
+        },
+        "type": "object",
+        "title": "FieldLibrary"
       },
       "FieldType": {
         "type": "string",
@@ -10529,6 +11061,109 @@
         "title": "LedgerReport",
         "description": "One document's ledger, walked."
       },
+      "Libraries": {
+        "properties": {
+          "published": {
+            "items": {
+              "$ref": "#/components/schemas/PublishedLibrary"
+            },
+            "type": "array",
+            "title": "Published"
+          },
+          "offered": {
+            "items": {
+              "$ref": "#/components/schemas/OfferedLibrary"
+            },
+            "type": "array",
+            "title": "Offered"
+          }
+        },
+        "type": "object",
+        "title": "Libraries"
+      },
+      "LibraryField": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "definition": {
+            "$ref": "#/components/schemas/FieldDefinition-Output"
+          },
+          "version": {
+            "type": "integer",
+            "title": "Version"
+          },
+          "used_by": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Used By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "definition",
+          "version"
+        ],
+        "title": "LibraryField",
+        "description": "A field of a project's field library, and the types using it."
+      },
+      "LibraryFieldChange": {
+        "properties": {
+          "definition": {
+            "$ref": "#/components/schemas/FieldDefinition-Input"
+          },
+          "if_version": {
+            "type": "integer",
+            "minimum": 0.0,
+            "title": "If Version",
+            "default": 0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "definition"
+        ],
+        "title": "LibraryFieldChange",
+        "description": "A field of the project's library, against the version it was read at (0 for a new one)."
+      },
+      "LibraryView": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "org_id": {
+            "type": "string",
+            "title": "Org Id"
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "newest_release": {
+            "type": "integer",
+            "title": "Newest Release",
+            "default": 0
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "org_id",
+          "project_id"
+        ],
+        "title": "LibraryView"
+      },
       "Lineage": {
         "properties": {
           "n": {
@@ -10976,6 +11611,32 @@
         "title": "NamedApprover",
         "description": "An approver with the name to show."
       },
+      "NewLibrary": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Name",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "NewLibrary"
+      },
+      "NewRelease": {
+        "properties": {
+          "notes": {
+            "type": "string",
+            "maxLength": 4000,
+            "title": "Notes",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "NewRelease"
+      },
       "NewWatch": {
         "properties": {
           "name": {
@@ -11109,6 +11770,60 @@
         },
         "title": "OccupantView",
         "type": "object"
+      },
+      "OfferedLibrary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "org_id": {
+            "type": "string",
+            "title": "Org Id"
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "newest_release": {
+            "type": "integer",
+            "title": "Newest Release",
+            "default": 0
+          },
+          "accepted": {
+            "type": "boolean",
+            "title": "Accepted",
+            "default": false
+          },
+          "copy_project_id": {
+            "type": "string",
+            "title": "Copy Project Id",
+            "default": ""
+          },
+          "release_n": {
+            "type": "integer",
+            "title": "Release N",
+            "default": 0
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "org_id",
+          "project_id"
+        ],
+        "title": "OfferedLibrary",
+        "description": "A library offered to the caller's organisation, and where it is held there, once accepted."
       },
       "OrganisationApp": {
         "properties": {
@@ -11658,6 +12373,61 @@
         "title": "ProjectTaken",
         "description": "A 409 body: the name is in use, and this is the project that has it."
       },
+      "PublishedLibrary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "org_id": {
+            "type": "string",
+            "title": "Org Id"
+          },
+          "project_id": {
+            "type": "string",
+            "title": "Project Id"
+          },
+          "newest_release": {
+            "type": "integer",
+            "title": "Newest Release",
+            "default": 0
+          },
+          "offered_to": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Offered To"
+          },
+          "releases": {
+            "items": {
+              "$ref": "#/components/schemas/ReleaseView"
+            },
+            "type": "array",
+            "title": "Releases"
+          },
+          "subscribers": {
+            "items": {
+              "$ref": "#/components/schemas/SubscriberView"
+            },
+            "type": "array",
+            "title": "Subscribers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "org_id",
+          "project_id"
+        ],
+        "title": "PublishedLibrary",
+        "description": "A library of the caller's organisation: to whom it is offered, its releases, who holds which."
+      },
       "Readiness": {
         "properties": {
           "state": {
@@ -12153,6 +12923,35 @@
         "type": "object",
         "title": "RelationVocabulary",
         "description": "A project's relation types and what each means; empty allows any type."
+      },
+      "ReleaseView": {
+        "properties": {
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "notes": {
+            "type": "string",
+            "title": "Notes"
+          },
+          "documents": {
+            "type": "integer",
+            "title": "Documents"
+          },
+          "released_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Released At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "n",
+          "notes",
+          "documents",
+          "released_at"
+        ],
+        "title": "ReleaseView"
       },
       "Repin": {
         "properties": {
@@ -13160,6 +13959,42 @@
         "title": "StateView",
         "description": "Where a typed document stands among its type's states."
       },
+      "SubscriberView": {
+        "properties": {
+          "org_id": {
+            "type": "string",
+            "title": "Org Id"
+          },
+          "release_n": {
+            "type": "integer",
+            "title": "Release N"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "default": ""
+          },
+          "copied_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Copied At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "org_id",
+          "release_n"
+        ],
+        "title": "SubscriberView",
+        "description": "An organisation holding a library: the release it holds, and why the last copy failed, if it did."
+      },
       "TransferOwner": {
         "properties": {
           "user_id": {
@@ -13285,6 +14120,14 @@
             "maxItems": 100,
             "title": "Fields"
           },
+          "field_groups": {
+            "items": {
+              "$ref": "#/components/schemas/FieldGroup"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Field Groups"
+          },
           "states": {
             "items": {
               "$ref": "#/components/schemas/StateDefinition"
@@ -13345,6 +14188,14 @@
             "type": "array",
             "maxItems": 100,
             "title": "Fields"
+          },
+          "field_groups": {
+            "items": {
+              "$ref": "#/components/schemas/FieldGroup"
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Field Groups"
           },
           "states": {
             "items": {

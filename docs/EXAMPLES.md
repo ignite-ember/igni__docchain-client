@@ -225,6 +225,23 @@ A person writes `impact` and `likelihood`; `score` and `priority` are worked out
 set it. Giving a computed field or someone else's field a value of your own, or choosing `legacy`, is refused with a
 sentence that says so (`DocChainError.status == 422`).
 
+## A field the project defines once
+
+```python
+from igni_artifacts_client.models import FieldDefinitionInput, FieldType, LibraryFieldChange
+
+await doc_chain.save_library_field(register, 'data_classification', LibraryFieldChange(
+    definition=FieldDefinitionInput(name='data_classification', type=FieldType.CHOICE,
+                                    choices=['public', 'internal', 'confidential']),
+))
+# Each type uses it by name, and keeps only whether it is required, its group, protected and retired:
+FieldDefinitionInput(name='data_classification', type=FieldType.CHOICE, library=True, required=True)
+
+used = await doc_chain.field_library(register)   # each library field, with the types using it
+```
+
+Changing it changes every type using it, or none: the answer names the documents that would not keep their values.
+
 ## Approval in stages
 
 ```python
@@ -314,4 +331,19 @@ await doc_chain.bi.set_config(BiConfigChange(if_version=current.version, config=
     ),
 ])))
 print(await doc_chain.bi.status())    # how current the tables are: building, and how many documents wait
+```
+
+## A library for other organisations
+
+```python
+from igni_artifacts_client.models import NewLibrary, NewRelease
+
+# In the publishing organisation, by an admin:
+library = await doc_chain.publish_library(controls_project, NewLibrary(name='Acme control library'))
+await doc_chain.offer_library(library, customer_org_id)
+await doc_chain.release_library(library, NewRelease(notes='2027.1'))
+
+# In the customer's organisation, by an admin:
+offered = (await doc_chain.libraries()).offered
+taken = await doc_chain.accept_library(offered[0])   # a read-only project holding a copy of every release
 ```

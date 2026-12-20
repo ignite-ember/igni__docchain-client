@@ -45,6 +45,7 @@ import type {
   DueDecisions,
   EdgeEvidence,
   EdgeReview,
+  FieldLibrary,
   Folder,
   FolderProject,
   FolderRow,
@@ -60,13 +61,20 @@ import type {
   HoldReleased,
   HoldView,
   Impact,
+  Libraries,
+  LibraryField,
+  LibraryFieldChange,
+  LibraryView,
   Lineage,
   LineageEdge,
   LockedDocument,
   MentionOptions,
   MetadataSchema,
   Move,
+  NewLibrary,
+  NewRelease,
   NewWatch,
+  OfferedLibrary,
   OrganisationApps,
   OwnerTransferred,
   Passages,
@@ -86,6 +94,7 @@ import type {
   RelationEdges,
   RelationRow,
   RelationVocabulary,
+  ReleaseView,
   Repin,
   ResolveComment,
   ResolveDocuments,
@@ -152,6 +161,7 @@ const SHAPES: Record<string, Shape> = {
   "FieldDefinitionInput": { columns: { shape: "FieldDefinitionInput" }, writers: "subject" },
   "GraphCypherBatch": { project_id: "ref" },
   "GraphCypherQuery": { project_id: "ref" },
+  "LibraryFieldChange": { definition: { shape: "FieldDefinitionInput" } },
   "NewWatch": { project_id: "ref", type_id: "ref", document_ids: "ref", notify: "subject" },
   "PlaceDocument": { parent_id: "ref" },
   "PostComment": { parent_id: "ref" },
@@ -546,6 +556,11 @@ export class DocChainApi {
     this.bi = new BiApi(call);
   }
 
+  /** A read-only project of your organisation's, holding a copy of each release from now on. */
+  acceptLibrary(libraryId: Ref): Promise<OfferedLibrary> {
+    return this.call<OfferedLibrary>("POST", `/v1/docchain/libraries/${encodeURIComponent(String(idOf(libraryId, "library_id")))}/accept`, {});
+  }
+
   /** Add Group Member */
   addGroupMember(groupId: Ref, body: AddMember): Promise<Group> {
     return this.call<Group>("POST", `/v1/docchain/groups/${encodeURIComponent(String(idOf(groupId, "group_id")))}/members`, { body: resolve(SHAPES, "AddMember", body) });
@@ -636,6 +651,11 @@ export class DocChainApi {
     return this.call<DocumentRoster>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/people`, {});
   }
 
+  /** Fields defined once for the project, each with the types using it. */
+  fieldLibrary(projectId: Ref): Promise<FieldLibrary> {
+    return this.call<FieldLibrary>("GET", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/fields`, {});
+  }
+
   /** The organisation's projects, by name */
   findProjects(query: { q?: string; limit?: number } = {}): Promise<ProjectList> {
     return this.call<ProjectList>("GET", `/v1/docchain/projects`, { query });
@@ -649,6 +669,11 @@ export class DocChainApi {
   /** Group History */
   groupHistory(groupId: Ref): Promise<GroupHistory> {
     return this.call<GroupHistory>("GET", `/v1/docchain/groups/${encodeURIComponent(String(idOf(groupId, "group_id")))}/history`, {});
+  }
+
+  /** The libraries it publishes, and those offered to it. */
+  libraries(): Promise<Libraries> {
+    return this.call<Libraries>("GET", `/v1/docchain/libraries`, {});
   }
 
   /** Read the comments on a shared document */
@@ -681,6 +706,11 @@ export class DocChainApi {
     return this.call<MentionOptions>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/mentions`, { query });
   }
 
+  /** Offer a library to another organisation */
+  offerLibrary(libraryId: Ref, orgId: Ref): Promise<void> {
+    return this.call<void>("PUT", `/v1/docchain/libraries/${encodeURIComponent(String(idOf(libraryId, "library_id")))}/offers/${encodeURIComponent(String(idOf(orgId, "org_id")))}`, { kind: "none" });
+  }
+
   /** The organisation's apps a document could be shared with. */
   organisationApps(): Promise<OrganisationApps> {
     return this.call<OrganisationApps>("GET", `/v1/apps`, {});
@@ -706,6 +736,11 @@ export class DocChainApi {
     return this.call<ProjectStatus>("GET", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/status`, {});
   }
 
+  /** Make a project a library others may be offered */
+  publishLibrary(projectId: Ref, body: NewLibrary): Promise<LibraryView> {
+    return this.call<LibraryView>("POST", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/library`, { body });
+  }
+
   /** Read Group */
   readGroup(groupId: Ref): Promise<Group> {
     return this.call<Group>("GET", `/v1/docchain/groups/${encodeURIComponent(String(idOf(groupId, "group_id")))}`, {});
@@ -721,9 +756,19 @@ export class DocChainApi {
     return this.call<DocumentType>("GET", `/v1/docchain/types/${encodeURIComponent(String(idOf(typeId, "type_id")))}`, {});
   }
 
+  /** Every document of its project at its head version; copied into each organisation that accepted it. */
+  releaseLibrary(libraryId: Ref, body: NewRelease): Promise<ReleaseView> {
+    return this.call<ReleaseView>("POST", `/v1/docchain/libraries/${encodeURIComponent(String(idOf(libraryId, "library_id")))}/releases`, { body });
+  }
+
   /** They lose what the group gave them at once: groups are read on every request. */
   removeGroupMember(groupId: Ref, member: Subject): Promise<Group> {
     return this.call<Group>("DELETE", `/v1/docchain/groups/${encodeURIComponent(String(idOf(groupId, "group_id")))}/members/${encodeURIComponent(String(subjectOf(member)))}`, {});
+  }
+
+  /** Remove a field from the project's library, once no type uses it */
+  removeLibraryField(projectId: Ref, name: string): Promise<void> {
+    return this.call<void>("DELETE", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/fields/${encodeURIComponent(String(name))}`, { kind: "none" });
   }
 
   /** Rename Group */
@@ -749,6 +794,11 @@ export class DocChainApi {
   /** `bound`, `joined` (its remote is bound to exactly one project, so it is now too), `choose` or `unbound`. */
   resolveFolder(body: Folder): Promise<FolderProject> {
     return this.call<FolderProject>("POST", `/v1/docchain/projects/folders/resolve`, { body });
+  }
+
+  /** Refused as a whole, naming the documents, when a type using it has documents whose values it would not keep. */
+  saveLibraryField(projectId: Ref, name: string, body: LibraryFieldChange): Promise<LibraryField> {
+    return this.call<LibraryField>("PUT", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/fields/${encodeURIComponent(String(name))}`, { body: resolve(SHAPES, "LibraryFieldChange", body) });
   }
 
   /** By the project's creator or an organisation's admin: the keys bind everybody who files in it. */
@@ -789,5 +839,10 @@ export class DocChainApi {
   /** Who is waiting to be let into this document. */
   waitingOn(slug: Slug): Promise<AccessAsks> {
     return this.call<AccessAsks>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/access-requests`, {});
+  }
+
+  /** Stop offering a library to an organisation; what it holds stays */
+  withdrawLibrary(libraryId: Ref, orgId: Ref): Promise<void> {
+    return this.call<void>("DELETE", `/v1/docchain/libraries/${encodeURIComponent(String(idOf(libraryId, "library_id")))}/offers/${encodeURIComponent(String(idOf(orgId, "org_id")))}`, { kind: "none" });
   }
 }
