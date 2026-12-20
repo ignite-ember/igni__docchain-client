@@ -13,10 +13,10 @@ A client's version is the DocChain version it was generated from. Client `0.3.0`
 from igni_artifacts_client import DocChain
 from igni_artifacts_client.models import GraphCypherQuery
 
-async with DocChain.as_space(space, 'https://docchain.example.com') as dc:
-    found = await dc.graph.search(q='MFA', project_id=vendor)
-    proof = await dc.chain.verify(found.hits[0].slug)
-    rows = await dc.graph.cypher(GraphCypherQuery(
+async with DocChain.as_space(space, 'https://docchain.example.com') as doc_chain:
+    found = await doc_chain.graph.search(q='MFA', project_id=vendor)
+    proof = await doc_chain.chain.verify(found.hits[0].slug)
+    rows = await doc_chain.graph.cypher(GraphCypherQuery(
         cypher='MATCH (d {kind: $k}) RETURN d.name',
         parameters={'k': 'finding'}))
 ```

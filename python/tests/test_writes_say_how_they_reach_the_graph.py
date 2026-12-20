@@ -44,10 +44,10 @@ async def test_a_write_is_strong_unless_asked():
 
 async def test_an_eventual_client_says_so_on_every_write_and_never_on_a_read():
     service = Service(_written(41), httpx.Response(200, json=VERSIONS))
-    dc = service.client(consistency='eventual')
+    doc_chain = service.client(consistency='eventual')
 
-    await dc.chain.set_writers('plan', WriterGrant(writers=['cy@acme.test']))
-    await dc.chain.read('plan')
+    await doc_chain.chain.set_writers('plan', WriterGrant(writers=['cy@acme.test']))
+    await doc_chain.chain.read('plan')
 
     write, read = service.seen
     assert write.headers['X-DocChain-Consistency'] == 'eventual'
@@ -56,37 +56,37 @@ async def test_an_eventual_client_says_so_on_every_write_and_never_on_a_read():
 
 async def test_a_view_is_eventual_and_the_client_reads_what_it_wrote():
     service = Service(_written(41), _written(42), httpx.Response(200, json=VERSIONS))
-    dc = service.client()
-    bulk = dc.with_consistency('eventual')
+    doc_chain = service.client()
+    bulk = doc_chain.with_consistency('eventual')
 
     await bulk.chain.set_writers('plan', WriterGrant(writers=['cy@acme.test']))
     await bulk.chain.set_writers('plan', WriterGrant(writers=['cy@acme.test']))
-    await dc.chain.read('plan')
+    await doc_chain.chain.read('plan')
 
     first, second, read = service.seen
     assert (first.headers['X-DocChain-Consistency'], second.headers['X-DocChain-Consistency']) == ('eventual',) * 2
     assert read.headers['X-DocChain-After'] == '42'
-    assert dc.last_change == bulk.last_change == 42
-    assert dc.consistency == 'strong'
+    assert doc_chain.last_change == bulk.last_change == 42
+    assert doc_chain.consistency == 'strong'
 
 
 async def test_a_client_that_wrote_nothing_eventual_does_not_wait():
     service = Service(_written(), httpx.Response(200, json=VERSIONS))
-    dc = service.client()
+    doc_chain = service.client()
 
-    await dc.chain.set_writers('plan', WriterGrant(writers=['cy@acme.test']))
-    await dc.chain.read('plan')
+    await doc_chain.chain.set_writers('plan', WriterGrant(writers=['cy@acme.test']))
+    await doc_chain.chain.read('plan')
 
     assert 'X-DocChain-After' not in service.seen[1].headers
-    assert dc.last_change == 0
+    assert doc_chain.last_change == 0
 
 
 async def test_reads_need_not_wait():
     service = Service(_written(7), httpx.Response(200, json=VERSIONS))
-    dc = service.client(consistency='eventual', reads_wait=False)
+    doc_chain = service.client(consistency='eventual', reads_wait=False)
 
-    await dc.chain.set_writers('plan', WriterGrant(writers=['cy@acme.test']))
-    await dc.chain.read('plan')
+    await doc_chain.chain.set_writers('plan', WriterGrant(writers=['cy@acme.test']))
+    await doc_chain.chain.read('plan')
 
     assert 'X-DocChain-After' not in service.seen[1].headers
 
@@ -94,10 +94,10 @@ async def test_reads_need_not_wait():
 async def test_a_read_told_to_come_back_does_and_then_gives_up():
     behind = httpx.Response(503, json={'detail': 'Change 7 is not in the graph yet.'}, headers={'Retry-After': '0'})
     service = Service(_written(7), behind, httpx.Response(200, json=VERSIONS))
-    dc = service.client(consistency='eventual')
-    await dc.chain.set_writers('plan', WriterGrant(writers=['cy@acme.test']))
+    doc_chain = service.client(consistency='eventual')
+    await doc_chain.chain.set_writers('plan', WriterGrant(writers=['cy@acme.test']))
 
-    await dc.chain.read('plan')
+    await doc_chain.chain.read('plan')
     later = Service(_written(8), *[behind] * 4)
     stuck = later.client(consistency='eventual')
     await stuck.chain.set_writers('plan', WriterGrant(writers=['cy@acme.test']))

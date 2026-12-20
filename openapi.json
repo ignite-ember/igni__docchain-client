@@ -7101,7 +7101,7 @@
           },
           "stages": {
             "items": {
-              "$ref": "#/components/schemas/ApprovalStage"
+              "$ref": "#/components/schemas/ApprovalStage-Input"
             },
             "type": "array",
             "maxItems": 10,
@@ -7157,7 +7157,7 @@
           },
           "stages": {
             "items": {
-              "$ref": "#/components/schemas/ApprovalStage"
+              "$ref": "#/components/schemas/ApprovalStage-Output"
             },
             "type": "array",
             "maxItems": 10,
@@ -7185,7 +7185,50 @@
         "title": "ApprovalPolicy",
         "description": "Who decides on a document, and how many must agree; or `stages`, each in turn."
       },
-      "ApprovalStage": {
+      "ApprovalStage-Input": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 80,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "approvers": {
+            "items": {
+              "$ref": "#/components/schemas/Approver"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Approvers"
+          },
+          "rule": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "any",
+                  "all"
+                ]
+              },
+              {
+                "$ref": "#/components/schemas/AtLeast"
+              }
+            ],
+            "title": "Rule",
+            "default": "any"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name",
+          "approvers"
+        ],
+        "title": "ApprovalStage",
+        "description": "One step of an approval in order: its approvers, and how many of them must agree."
+      },
+      "ApprovalStage-Output": {
         "properties": {
           "name": {
             "type": "string",
@@ -7231,14 +7274,7 @@
       "Approver": {
         "properties": {
           "kind": {
-            "type": "string",
-            "enum": [
-              "person",
-              "app",
-              "space",
-              "group"
-            ],
-            "title": "Kind"
+            "$ref": "#/components/schemas/ApproverKind"
           },
           "id": {
             "type": "string",
@@ -7255,6 +7291,17 @@
         ],
         "title": "Approver",
         "description": "A person (by user id), an app (by app id), an app's end user (`<app id>/<their id>`), or a project group."
+      },
+      "ApproverKind": {
+        "type": "string",
+        "enum": [
+          "person",
+          "app",
+          "space",
+          "group"
+        ],
+        "title": "ApproverKind",
+        "description": "Who an approver is."
       },
       "AskForAccess": {
         "properties": {
@@ -7417,7 +7464,7 @@
         "properties": {
           "types": {
             "items": {
-              "$ref": "#/components/schemas/BiTypeConfig"
+              "$ref": "#/components/schemas/BiTypeConfig-Input"
             },
             "type": "array",
             "maxItems": 500,
@@ -7432,7 +7479,7 @@
         "properties": {
           "types": {
             "items": {
-              "$ref": "#/components/schemas/BiTypeConfig"
+              "$ref": "#/components/schemas/BiTypeConfig-Output"
             },
             "type": "array",
             "maxItems": 500,
@@ -7530,12 +7577,7 @@
             "title": "Column"
           },
           "direction": {
-            "type": "string",
-            "enum": [
-              "out",
-              "in"
-            ],
-            "title": "Direction",
+            "$ref": "#/components/schemas/RelationDirection",
             "default": "out"
           }
         },
@@ -7600,7 +7642,47 @@
         "title": "BiStatus",
         "description": "Whether the export is on, where it is read, and what it holds."
       },
-      "BiTypeConfig": {
+      "BiTypeConfig-Input": {
+        "properties": {
+          "type_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Type Id"
+          },
+          "exclude_fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Exclude Fields"
+          },
+          "relation_columns": {
+            "items": {
+              "$ref": "#/components/schemas/BiRelationColumn"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Relation Columns"
+          },
+          "column_names": {
+            "items": {
+              "$ref": "#/components/schemas/BiColumnName"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "title": "Column Names"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type_id"
+        ],
+        "title": "BiTypeConfig",
+        "description": "How one type's table is made."
+      },
+      "BiTypeConfig-Output": {
         "properties": {
           "type_id": {
             "type": "string",
@@ -7970,13 +8052,7 @@
             "default": 0
           },
           "outcome": {
-            "type": "string",
-            "enum": [
-              "created",
-              "updated",
-              "unchanged"
-            ],
-            "title": "Outcome",
+            "$ref": "#/components/schemas/BulkOutcome",
             "default": "created"
           }
         },
@@ -8020,6 +8096,16 @@
           "documents"
         ],
         "title": "BulkDocumentsDone"
+      },
+      "BulkOutcome": {
+        "type": "string",
+        "enum": [
+          "created",
+          "updated",
+          "unchanged"
+        ],
+        "title": "BulkOutcome",
+        "description": "What one bulk item did."
       },
       "BulkVersion": {
         "properties": {
@@ -8592,6 +8678,17 @@
           "status"
         ],
         "title": "CommentRow"
+      },
+      "ComputedResult": {
+        "type": "string",
+        "enum": [
+          "number",
+          "text",
+          "date",
+          "boolean"
+        ],
+        "title": "ComputedResult",
+        "description": "What a computed field's expression gives."
       },
       "Condition-Input": {
         "properties": {
@@ -9555,21 +9652,7 @@
             "default": ""
           },
           "type": {
-            "type": "string",
-            "enum": [
-              "text",
-              "number",
-              "date",
-              "boolean",
-              "choice",
-              "person",
-              "reference",
-              "link",
-              "list",
-              "table",
-              "computed"
-            ],
-            "title": "Type"
+            "$ref": "#/components/schemas/FieldType"
           },
           "required": {
             "type": "boolean",
@@ -9653,14 +9736,7 @@
             "default": ""
           },
           "result": {
-            "type": "string",
-            "enum": [
-              "number",
-              "text",
-              "date",
-              "boolean"
-            ],
-            "title": "Result",
+            "$ref": "#/components/schemas/ComputedResult",
             "default": "number"
           },
           "writers": {
@@ -9707,21 +9783,7 @@
             "default": ""
           },
           "type": {
-            "type": "string",
-            "enum": [
-              "text",
-              "number",
-              "date",
-              "boolean",
-              "choice",
-              "person",
-              "reference",
-              "link",
-              "list",
-              "table",
-              "computed"
-            ],
-            "title": "Type"
+            "$ref": "#/components/schemas/FieldType"
           },
           "required": {
             "type": "boolean",
@@ -9805,14 +9867,7 @@
             "default": ""
           },
           "result": {
-            "type": "string",
-            "enum": [
-              "number",
-              "text",
-              "date",
-              "boolean"
-            ],
-            "title": "Result",
+            "$ref": "#/components/schemas/ComputedResult",
             "default": "number"
           },
           "writers": {
@@ -9832,6 +9887,24 @@
         ],
         "title": "FieldDefinition",
         "description": "One field of a type."
+      },
+      "FieldType": {
+        "type": "string",
+        "enum": [
+          "text",
+          "number",
+          "date",
+          "boolean",
+          "choice",
+          "person",
+          "reference",
+          "link",
+          "list",
+          "table",
+          "computed"
+        ],
+        "title": "FieldType",
+        "description": "What a field holds."
       },
       "FieldValue": {
         "properties": {
@@ -10957,14 +11030,7 @@
             ]
           },
           "fires": {
-            "type": "string",
-            "enum": [
-              "entering",
-              "leaving",
-              "both",
-              "changed"
-            ],
-            "title": "Fires",
+            "$ref": "#/components/schemas/WatchFires",
             "default": "entering"
           },
           "fields": {
@@ -11821,6 +11887,15 @@
         "title": "RelationDeclaration",
         "description": "One relation a version declares: to the target document (its slug), at its head unless `target_n` says."
       },
+      "RelationDirection": {
+        "type": "string",
+        "enum": [
+          "out",
+          "in"
+        ],
+        "title": "RelationDirection",
+        "description": "Which way a relation column reads: what a document relates to, or what relates to it."
+      },
       "RelationEdge": {
         "properties": {
           "id": {
@@ -12147,13 +12222,7 @@
             "title": "Id"
           },
           "status": {
-            "type": "string",
-            "enum": [
-              "live",
-              "removed",
-              "unknown"
-            ],
-            "title": "Status"
+            "$ref": "#/components/schemas/ResolvedStatus"
           },
           "slug": {
             "type": "string",
@@ -12211,6 +12280,16 @@
           "documents"
         ],
         "title": "ResolvedDocuments"
+      },
+      "ResolvedStatus": {
+        "type": "string",
+        "enum": [
+          "live",
+          "removed",
+          "unknown"
+        ],
+        "title": "ResolvedStatus",
+        "description": "What a document id names now."
       },
       "RoomMessage": {
         "additionalProperties": true,
@@ -13798,19 +13877,12 @@
           "fires": {
             "anyOf": [
               {
-                "type": "string",
-                "enum": [
-                  "entering",
-                  "leaving",
-                  "both",
-                  "changed"
-                ]
+                "$ref": "#/components/schemas/WatchFires"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Fires"
+            ]
           },
           "fields": {
             "anyOf": [
@@ -13935,6 +14007,17 @@
         ],
         "title": "WatchEventsView",
         "description": "The events after your cursor that tell you, oldest first."
+      },
+      "WatchFires": {
+        "type": "string",
+        "enum": [
+          "entering",
+          "leaving",
+          "both",
+          "changed"
+        ],
+        "title": "WatchFires",
+        "description": "What a watch tells of."
       },
       "WatchSettingsChange": {
         "properties": {

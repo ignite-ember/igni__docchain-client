@@ -27,8 +27,8 @@ import { App } from "@ignite-ember/igni-client";
 import { DocChain } from "@ignite-ember/artifacts-client";
 
 const app = App.fromEnvironment();
-const dc = DocChain.asApp(app, "https://docchain.example.com");
-const projects = await dc.findProjects();
+const docChain = DocChain.asApp(app, "https://docchain.example.com");
+const projects = await docChain.findProjects();
 ```
 
 An organisation admin switches DocChain on for the app in igni's portal. An app opens:
@@ -45,15 +45,15 @@ One method per operation of the service, in camelCase, with its types exported f
 described in [`openapi.json`](https://github.com/ignite-ember/igni__docchain-client/blob/main/openapi.json). They sit in three places:
 
 **Pass the thing, not its id.** Wherever a request takes an id, it also takes what the service answered:
-`type_id: risk`, `dc.addGroupMember(committee, …)`, `dc.watches.pause(watch)`, `notify: [committee, ana]`,
+`type_id: risk`, `doc_chain.addGroupMember(committee, …)`, `doc_chain.watches.pause(watch)`, `notify: [committee, ana]`,
 `slug: document`. The client sends the id, a group as `group:<id>`, a person by user id, an app as `app:<id>`, a
 document by its slug; a string is sent as it is.
 
-- **`dc.chain`**: one document's chain, its versions and what they were built on;
-- **`dc.graph`**: the documents graph, across documents;
-- **`dc`** itself: documents, folders, projects, sharing and comments.
+- **`doc_chain.chain`**: one document's chain, its versions and what they were built on;
+- **`doc_chain.graph`**: the documents graph, across documents;
+- **`doc_chain`** itself: documents, folders, projects, sharing and comments.
 
-**`dc.chain`: a document's chain**
+**`doc_chain.chain`: a document's chain**
 - `start` (publish a document: version 1), `append`, `read` (every version), `version`, `page`, `delete`;
 - `verify`: check the version history against its hash chain;
 - `lineage`, `passages`;
@@ -63,14 +63,14 @@ document by its slug; a string is sent as it is.
 - `readDraft`, `saveDraft`, `dropDraft`, `publishDraft`;
 - `setWriters`, `transfer`.
 
-**`dc.graph`: the documents graph**
+**`doc_chain.graph`: the documents graph**
 - `cypher`: your own read-only Cypher, below;
 - `search` (by meaning), `similar` (documents closest in meaning to one);
 - `relations` (out, in or both, by type and depth), `path` (fewest relations between two documents);
 - `projectRelations`, `projectLinks`;
 - `decideRelation` (confirm or dismiss a proposed relation), `setRelationTypes`.
 
-**`dc`**
+**`doc_chain`**
 - `listDocuments`, `tree`, `createFolder`, `updateFolder`, `deleteFolder`, `placeDocument`, `projectDocuments`;
 - `createProject`, `findProjects`, `readProject`, `projectStatus`, `setMetadataSchema`;
 - `bindFolder`, `unbindFolder`, `resolveFolder`;
@@ -78,26 +78,26 @@ document by its slug; a string is sent as it is.
 - `lockedDocument`, `askForAccess`, `waitingOn`, `settleAsk`;
 - `postComment`, `listComments`, `replyToComment`, `resolveComment`, `syncComments`, `commentEvents`.
 
-A version carries `metadata` and `relations` in `dc.chain.append`. A relation names a type, a target document and an
+A version carries `metadata` and `relations` in `doc_chain.chain.append`. A relation names a type, a target document and an
 optional `weight`: zero or more, up to 1,000,000,000. Search and project listings filter by metadata with
 `meta=key:value`.
 
 ```ts
-const found = await dc.graph.search({ q: "rollback plan", project_id: project });
+const found = await docChain.graph.search({ q: "rollback plan", project_id: project });
 const slug = found.hits![0].slug;
-await dc.postComment(slug, { version: 1, body: "Is step 3 still right?" });
-await dc.chain.append(slug, { content: "...", base_n: 1, sources: { pins: [] } });
-const report = await dc.chain.verify(slug);
+await docChain.postComment(slug, { version: 1, body: "Is step 3 still right?" });
+await docChain.chain.append(slug, { content: "...", base_n: 1, sources: { pins: [] } });
+const report = await docChain.chain.verify(slug);
 ```
 
 ## Cypher
 
-`dc.graph.cypher` runs your own Cypher over the graph, with your own parameters. It only reads, and it reads only the
+`doc_chain.graph.cypher` runs your own Cypher over the graph, with your own parameters. It only reads, and it reads only the
 documents the caller may open: the service rewrites the query to that before it runs. Name a project to read one, or
 leave it out to read every project the caller may see.
 
 ```ts
-const answer = await dc.graph.cypher({
+const answer = await docChain.graph.cypher({
   cypher:
     "MATCH (d:Document)-[:HAS_VERSION]->(v:Version {head: true}) " +
     "WHERE d.kind = $kind AND v.created_at >= $since " +
@@ -120,14 +120,14 @@ for (const row of answer.rows ?? []) console.log(row.id, row.name, row.version);
 - **Refused:** writes, procedure calls, `LOAD CSV`, more than one statement, and a parameter the query uses but you did
   not pass. Each is `Invalid` with the reason.
 
-**A dashboard asks its queries together.** `dc.graph.cypherMany` runs up to 20 queries as one: what you may see is
+**A dashboard asks its queries together.** `doc_chain.graph.cypherMany` runs up to 20 queries as one: what you may see is
 worked out once and every query is answered from it, so ten widgets cost one query over everything, not ten. Each
-answer is what `dc.graph.cypher` gives for that query alone; one refused says why in its own `error`, and the others
+answer is what `doc_chain.graph.cypher` gives for that query alone; one refused says why in its own `error`, and the others
 still run. In a batch, name every column (`RETURN a.name AS name`), and drop repeats with `DISTINCT` rather than a
 `UNION` (`UNION ALL` is fine).
 
 ```ts
-const { answers } = await dc.graph.cypherMany({
+const { answers } = await docChain.graph.cypherMany({
   project_id: project,
   queries: [
     { cypher: "MATCH (r:Risk) RETURN r.state AS state, count(*) AS n" },
@@ -146,13 +146,13 @@ A write is **strong** unless asked otherwise: it is in DocChain's graph, and so 
 comes back. A bulk load can be **eventual**: the data is committed at once and the graph follows a moment later.
 
 ```ts
-const dc = DocChain.asApp(app, url);                // strong: the default
-const bulk = dc.withConsistency("eventual");        // the same client, its writes eventual
+const docChain = DocChain.asApp(app, url);                // strong: the default
+const bulk = docChain.withConsistency("eventual");        // the same client, its writes eventual
 for (const page of pages) await bulk.chain.start(page);
-const found = await dc.projectDocuments(project); // waits until the load is in the graph
+const found = await docChain.projectDocuments(project); // waits until the load is in the graph
 ```
 
-An eventual write's answer names its change (`dc.lastChange`); the client's reads wait for the newest one it was
+An eventual write's answer names its change (`doc_chain.lastChange`); the client's reads wait for the newest one it was
 given, so it reads its own writes, and come back a few times while the graph catches up. `{ consistency: "eventual" }`
 makes every write eventual; `{ readsWait: false }` lets reads go without waiting.
 
@@ -163,16 +163,16 @@ own, the graph is written once for them all, and an item refused refuses the req
 `Item 2 (pricing): …`) with nothing of it kept.
 
 ```ts
-const done = await dc.bulkDocuments(project, {
+const done = await docChain.bulkDocuments(project, {
   documents: [
     { doc_id: "pricing", title: "Pricing", content: "# Pricing\n…", writers: ["cy@acme.test"] },
     { doc_id: "roadmap", title: "Roadmap", type: "Plan", content: "…", metadata: { quarter: "Q1" } },
   ],
 });
-await dc.bulkVersions({ versions: done.documents.map((d) => ({ slug: d.slug, base_n: d.n, content: "Next." })) });
+await docChain.bulkVersions({ versions: done.documents.map((d) => ({ slug: d.slug, base_n: d.n, content: "Next." })) });
 ```
 
-`dc.bulkAccess` adds readers and sets writers, `dc.bulkDelete` deletes; both their owner's only, as one by one.
+`doc_chain.bulkAccess` adds readers and sets writers, `doc_chain.bulkDelete` deletes; both their owner's only, as one by one.
 
 ## When the service says no
 
@@ -190,8 +190,8 @@ Each refusal is a `DocChainError` with the service's `status` and `detail`:
 ## The comment stream
 
 ```ts
-for await (const cursor of dc.commentEvents(last)) {
-  const changes = await dc.syncComments({ since: cursor });
+for await (const cursor of docChain.commentEvents(last)) {
+  const changes = await docChain.syncComments({ since: cursor });
 }
 ```
 

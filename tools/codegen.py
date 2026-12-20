@@ -8,7 +8,7 @@ Pydantic model per schema, and a `DocChainApi` with one async method per
 operation. TypeScript (`typescript/src/{models,api}.ts`): an
 interface per schema, and a `DocChainApi` with one method per operation.
 An operation named `chain_*`, `graph_*` or `watches_*` is a method of `DocChainApi.chain`,
-`.graph` or `.watches`, named by the rest (`chain_verify` is `dc.chain.verify`).
+`.graph` or `.watches`, named by the rest (`chain_verify` is `doc_chain.chain.verify`).
 Both call one transport method the hand-written client provides. The
 comment stream and the document room are hand-written beside them.
 """
@@ -172,6 +172,17 @@ def operations(document: dict[str, Any]) -> list[Operation]:
     return sorted(found, key=lambda operation: operation.name)
 
 
+def is_enum(schema: dict[str, Any]) -> bool:
+    """Whether a named schema is a set of string values rather than an object."""
+    return 'enum' in schema and schema.get('type') == 'string'
+
+
+def member_name(value: str) -> str:
+    """An enum member's name for a value: `not_required` is `NOT_REQUIRED`."""
+    name = re.sub(r'[^0-9A-Za-z]+', '_', value).strip('_').upper() or 'EMPTY'
+    return f'_{name}' if name[0].isdigit() else name
+
+
 class PythonTypes:
     """JSON Schema to a Python annotation."""
 
@@ -255,9 +266,10 @@ class PythonClient:
     def models(self) -> str:
         types = PythonTypes()
         body: list[str] = []
-        for name in sorted(self.schemas):
+        # Enums first: a model's default may name one of their members.
+        for name in sorted(self.schemas, key=lambda n: (not is_enum(self.schemas[n]), n)):
             body += ['', '', *self._model(name, self.schemas[name], types)]
-        body += ['', ''] + [f'{name}.model_rebuild()' for name in sorted(self.schemas)]
+        body += ['', ''] + [f'{name}.model_rebuild()' for name in sorted(self.schemas) if not is_enum(self.schemas[name])]
         head = [
             f'"""Every shape the client API sends or answers, as a Pydantic model.\n\n{BANNER}\n"""',
             '',
@@ -266,6 +278,8 @@ class PythonClient:
         ]
         if types.datetime:
             head.append('from datetime import datetime')
+        if getattr(self, 'enums', False):
+            head.append('from enum import StrEnum')
         if types.typing:
             head.append(f'from typing import {", ".join(sorted(types.typing))}')
         head += ['', 'from pydantic import BaseModel, ConfigDict, Field']
@@ -274,6 +288,13 @@ class PythonClient:
         return '\n'.join(head + body) + '\n'
 
     def _model(self, name: str, schema: dict[str, Any], types: PythonTypes) -> list[str]:
+        if is_enum(schema):
+            # A set of values the service names: an enum, whose members are the strings themselves.
+            self.enums = True
+            lines = [f'class {name}(StrEnum):']
+            lines += docstring(schema.get('description') or schema.get('title') or name, '    ')
+            lines += [''] + [f'    {member_name(value)} = {value!r}' for value in schema['enum']]
+            return lines
         lines = [f'class {name}(BaseModel):']
         lines += docstring(schema.get('description') or schema.get('title') or name, '    ')
         # Fields a newer service adds are kept, not refused.
@@ -298,7 +319,11 @@ class PythonClient:
                 default = spec.get('default')
                 if default is None and 'None' not in annotation.split(' | '):
                     annotation += ' | None'
-                arguments = ', '.join(part for part in (f'default={default!r}', alias) if part)
+                named = ref_name(spec) or next((ref_name(m) for m in spec.get('anyOf', []) if ref_name(m)), None)
+                given = repr(default)
+                if named and is_enum(self.schemas.get(named, {})) and isinstance(default, str):
+                    given = f'{named}.{member_name(default)}'
+                arguments = ', '.join(part for part in (f'default={given}', alias) if part)
                 value = f' = Field({arguments})'
             line = f'    {attribute}: {annotation}{value}'
             if len(line) > 120 and annotation.startswith('Literal[') and annotation.endswith(']'):
@@ -509,6 +534,12 @@ class TypeScriptClient:
             schema = self.schemas[name]
             required = set(schema.get('required', []))
             lines += ['', *jsdoc(schema.get('description') or schema.get('title') or name, '')]
+            if is_enum(schema):
+                # A set of values the service names: its members by name, and the type of any one of them.
+                lines.append(f'export const {name} = {{')
+                lines += [f'  {member_name(value)}: {json.dumps(value)},' for value in schema['enum']]
+                lines += ['} as const;', f'export type {name} = (typeof {name})[keyof typeof {name}];']
+                continue
             lines.append(f'export interface {name} {{')
             for prop, spec in schema.get('properties', {}).items():
                 optional = '' if prop in required else '?'

@@ -16,13 +16,13 @@ from igni_artifacts_client import DocChain
 from igni_artifacts_client.models import (
     AccessRuleInput,
     AddMember,
-    ApprovalStage,
+    ApprovalStageInput,
     Approver,
     BiColumnName,
     BiConfigChange,
     BiConfigInput,
     BiRelationColumn,
-    BiTypeConfig,
+    BiTypeConfigInput,
     BulkDelete,
     BulkDocumentAccess,
     ChoiceDetailInput,
@@ -140,15 +140,15 @@ class TestInABody:
 class TestInAPath:
     async def test_a_group_a_type_a_project_and_a_watch_stand_for_their_ids(self):
         service = Service({'id': 'g-1', 'project_id': 'p-1', 'name': 'committee', 'members': []})
-        dc = service.client()
+        doc_chain = service.client()
 
-        await dc.add_group_member(COMMITTEE, AddMember(member=ANA))
-        await dc.remove_group_member(COMMITTEE, BOT)
-        await dc.create_group(REGISTER, GroupName(name='reviewers'))
+        await doc_chain.add_group_member(COMMITTEE, AddMember(member=ANA))
+        await doc_chain.remove_group_member(COMMITTEE, BOT)
+        await doc_chain.create_group(REGISTER, GroupName(name='reviewers'))
         service.answer = {'types': []}
-        await dc.list_types(REGISTER)
+        await doc_chain.list_types(REGISTER)
         service.answer = WATCH
-        await dc.watches.pause(WatchView.model_validate(WATCH))
+        await doc_chain.watches.pause(WatchView.model_validate(WATCH))
 
         assert [r.url.path for r in service.seen] == [
             '/v1/docchain/groups/g-1/members',
@@ -196,7 +196,7 @@ class TestTheBiExport:
             BiConfigChange(
                 config=BiConfigInput(
                     types=[
-                        BiTypeConfig(
+                        BiTypeConfigInput(
                             type_id=RISK,
                             exclude_fields=['notes'],
                             column_names=[BiColumnName(field_id=impact, column='impact')],
@@ -245,7 +245,7 @@ class TestTypesWatchesAndDeletedDocuments:
 
 class TestStagesQueriesAndComputedFields:
     def test_a_stage_names_its_approvers_by_the_things(self):
-        stage = ApprovalStage(name='Review', approvers=[Approver(kind='group', id=COMMITTEE)])
+        stage = ApprovalStageInput(name='Review', approvers=[Approver(kind='group', id=COMMITTEE)])
 
         assert stage.approvers[0].id == 'g-1'
 
@@ -262,10 +262,12 @@ class TestStagesQueriesAndComputedFields:
                 'updated_at': '2026-12-20T00:00:00Z',
             }
         )
-        dc = service.client()
+        doc_chain = service.client()
 
-        await dc.graph.save_query(REGISTER, 'high_risks', SavedQuery(cypher='MATCH (r) RETURN r', parameters={'at': 4}))
-        await dc.graph.run_query(REGISTER, 'high_risks', RunSavedQuery(parameters={'at': 5}))
+        await doc_chain.graph.save_query(
+            REGISTER, 'high_risks', SavedQuery(cypher='MATCH (r) RETURN r', parameters={'at': 4})
+        )
+        await doc_chain.graph.run_query(REGISTER, 'high_risks', RunSavedQuery(parameters={'at': 5}))
 
         paths = [(r.method, r.url.path) for r in service.seen]
         assert paths == [

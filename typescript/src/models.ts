@@ -93,7 +93,7 @@ export interface AppendVersion {
 export interface ApprovalPolicyInput {
   approvers?: Array<Approver>;
   rule?: "any" | "all" | AtLeast;
-  stages?: Array<ApprovalStage>;
+  stages?: Array<ApprovalStageInput>;
   reasons?: Reasons;
   valid_for_days?: number | null;
 }
@@ -102,13 +102,20 @@ export interface ApprovalPolicyInput {
 export interface ApprovalPolicyOutput {
   approvers?: Array<Approver>;
   rule?: "any" | "all" | AtLeast;
-  stages?: Array<ApprovalStage>;
+  stages?: Array<ApprovalStageOutput>;
   reasons?: Reasons;
   valid_for_days?: number | null;
 }
 
 /** One step of an approval in order: its approvers, and how many of them must agree. */
-export interface ApprovalStage {
+export interface ApprovalStageInput {
+  name: string;
+  approvers: Array<Approver>;
+  rule?: "any" | "all" | AtLeast;
+}
+
+/** One step of an approval in order: its approvers, and how many of them must agree. */
+export interface ApprovalStageOutput {
   name: string;
   approvers: Array<Approver>;
   rule?: "any" | "all" | AtLeast;
@@ -116,9 +123,18 @@ export interface ApprovalStage {
 
 /** A person (by user id), an app (by app id), an app's end user (`<app id>/<their id>`), or a project group. */
 export interface Approver {
-  kind: "person" | "app" | "space" | "group";
+  kind: ApproverKind;
   id: Ref;
 }
+
+/** Who an approver is. */
+export const ApproverKind = {
+  PERSON: "person",
+  APP: "app",
+  SPACE: "space",
+  GROUP: "group",
+} as const;
+export type ApproverKind = (typeof ApproverKind)[keyof typeof ApproverKind];
 
 /** A request to be let in — for yourself, or for a colleague. */
 export interface AskForAccess {
@@ -171,12 +187,12 @@ export interface BiConfigChange {
 
 /** What the organisation's BI export holds beyond its defaults; empty, every type and field as it is. */
 export interface BiConfigInput {
-  types?: Array<BiTypeConfig>;
+  types?: Array<BiTypeConfigInput>;
 }
 
 /** What the organisation's BI export holds beyond its defaults; empty, every type and field as it is. */
 export interface BiConfigOutput {
-  types?: Array<BiTypeConfig>;
+  types?: Array<BiTypeConfigOutput>;
 }
 
 /** The configuration, and the version a change is made against. */
@@ -198,7 +214,7 @@ export interface BiLogin {
 export interface BiRelationColumn {
   type: string;
   column: string;
-  direction?: "out" | "in";
+  direction?: RelationDirection;
 }
 
 /** Whether the export is on, where it is read, and what it holds. */
@@ -212,8 +228,16 @@ export interface BiStatus {
 }
 
 /** How one type's table is made. */
-export interface BiTypeConfig {
+export interface BiTypeConfigInput {
   type_id: Ref;
+  exclude_fields?: Array<string>;
+  relation_columns?: Array<BiRelationColumn>;
+  column_names?: Array<BiColumnName>;
+}
+
+/** How one type's table is made. */
+export interface BiTypeConfigOutput {
+  type_id: string;
   exclude_fields?: Array<string>;
   relation_columns?: Array<BiRelationColumn>;
   column_names?: Array<BiColumnName>;
@@ -288,7 +312,7 @@ export interface BulkDocumentDone {
   doc_id: string;
   slug: string;
   n?: number;
-  outcome?: "created" | "updated" | "unchanged";
+  outcome?: BulkOutcome;
 }
 
 /** BulkDocuments */
@@ -300,6 +324,14 @@ export interface BulkDocuments {
 export interface BulkDocumentsDone {
   documents: Array<BulkDocumentDone>;
 }
+
+/** What one bulk item did. */
+export const BulkOutcome = {
+  CREATED: "created",
+  UPDATED: "updated",
+  UNCHANGED: "unchanged",
+} as const;
+export type BulkOutcome = (typeof BulkOutcome)[keyof typeof BulkOutcome];
 
 /** The next version of one document. */
 export interface BulkVersion {
@@ -422,6 +454,15 @@ export interface CommentRow {
   updated_at?: string | null;
 }
 
+/** What a computed field's expression gives. */
+export const ComputedResult = {
+  NUMBER: "number",
+  TEXT: "text",
+  DATE: "date",
+  BOOLEAN: "boolean",
+} as const;
+export type ComputedResult = (typeof ComputedResult)[keyof typeof ComputedResult];
+
 /** Exactly one of: `all`, `any`, `not`, a field comparison, `state`, or `within`. */
 export interface ConditionInput {
   all?: Array<ConditionInput> | null;
@@ -495,9 +536,15 @@ export interface DecisionReason {
 }
 
 /** A version's decision state. */
-export interface DecisionState {
-  [key: string]: unknown;
-}
+export const DecisionState = {
+  NOT_REQUIRED: "not_required",
+  PENDING: "pending",
+  APPROVED: "approved",
+  REJECTED: "rejected",
+  WITHDRAWN: "withdrawn",
+  EXPIRED: "expired",
+} as const;
+export type DecisionState = (typeof DecisionState)[keyof typeof DecisionState];
 
 /** DocumentAccessLog */
 export interface DocumentAccessLog {
@@ -597,9 +644,12 @@ export interface DueDecisions {
 }
 
 /** Why a version is due. */
-export interface DueKind {
-  [key: string]: unknown;
-}
+export const DueKind = {
+  AWAITING: "awaiting",
+  EXPIRES: "expires",
+  EXPIRED: "expired",
+} as const;
+export type DueKind = (typeof DueKind)[keyof typeof DueKind];
 
 /** `days` after (before, when negative) a document's date field (`field:<name>`) or the time it entered its state (`state`). */
 export interface DueMoment {
@@ -632,7 +682,7 @@ export interface FieldDefinitionInput {
   name: string;
   label?: string;
   description?: string;
-  type: "text" | "number" | "date" | "boolean" | "choice" | "person" | "reference" | "link" | "list" | "table" | "computed";
+  type: FieldType;
   required?: boolean;
   filterable?: boolean;
   default?: unknown;
@@ -646,7 +696,7 @@ export interface FieldDefinitionInput {
   grants?: "" | "read" | "write";
   columns?: Array<FieldDefinitionInput>;
   expression?: string;
-  result?: "number" | "text" | "date" | "boolean";
+  result?: ComputedResult;
   writers?: Array<Subject>;
 }
 
@@ -656,7 +706,7 @@ export interface FieldDefinitionOutput {
   name: string;
   label?: string;
   description?: string;
-  type: "text" | "number" | "date" | "boolean" | "choice" | "person" | "reference" | "link" | "list" | "table" | "computed";
+  type: FieldType;
   required?: boolean;
   filterable?: boolean;
   default?: unknown;
@@ -670,9 +720,25 @@ export interface FieldDefinitionOutput {
   grants?: "" | "read" | "write";
   columns?: Array<FieldDefinitionOutput>;
   expression?: string;
-  result?: "number" | "text" | "date" | "boolean";
+  result?: ComputedResult;
   writers?: Array<string>;
 }
+
+/** What a field holds. */
+export const FieldType = {
+  TEXT: "text",
+  NUMBER: "number",
+  DATE: "date",
+  BOOLEAN: "boolean",
+  CHOICE: "choice",
+  PERSON: "person",
+  REFERENCE: "reference",
+  LINK: "link",
+  LIST: "list",
+  TABLE: "table",
+  COMPUTED: "computed",
+} as const;
+export type FieldType = (typeof FieldType)[keyof typeof FieldType];
 
 /** One field of a typed document, with its value. */
 export interface FieldValue {
@@ -950,7 +1016,7 @@ export interface NewWatch {
   type_id?: Ref | null;
   document_ids?: Array<Ref>;
   condition?: ConditionInput | null;
-  fires?: "entering" | "leaving" | "both" | "changed";
+  fires?: WatchFires;
   fields?: Array<string>;
   due?: DueMoment | null;
   skip_actor?: boolean;
@@ -1114,9 +1180,15 @@ export interface Readiness {
 }
 
 /** Whether a document is ready to act on, worst first. */
-export interface ReadinessState {
-  [key: string]: unknown;
-}
+export const ReadinessState = {
+  REJECTED: "rejected",
+  HALTED: "halted",
+  BLOCKED: "blocked",
+  PENDING: "pending",
+  STALE: "stale",
+  READY: "ready",
+} as const;
+export type ReadinessState = (typeof ReadinessState)[keyof typeof ReadinessState];
 
 /** Whether each kind of decision must give a reason. */
 export interface Reasons {
@@ -1152,6 +1224,13 @@ export interface RelationDeclaration {
   rationale?: string;
   proposed?: boolean;
 }
+
+/** Which way a relation column reads: what a document relates to, or what relates to it. */
+export const RelationDirection = {
+  OUT: "out",
+  IN: "in",
+} as const;
+export type RelationDirection = (typeof RelationDirection)[keyof typeof RelationDirection];
 
 /** A relation with both ends named for the reader. */
 export interface RelationEdge {
@@ -1228,7 +1307,7 @@ export interface ResolveDocuments {
 /** One id: a document you may open, one that was deleted, or neither (or one you may not open). */
 export interface ResolvedDocument {
   id: string;
-  status: "live" | "removed" | "unknown";
+  status: ResolvedStatus;
   slug?: string;
   title?: string;
   removed_at?: string | null;
@@ -1240,6 +1319,14 @@ export interface ResolvedDocument {
 export interface ResolvedDocuments {
   documents: Array<ResolvedDocument>;
 }
+
+/** What a document id names now. */
+export const ResolvedStatus = {
+  LIVE: "live",
+  REMOVED: "removed",
+  UNKNOWN: "unknown",
+} as const;
+export type ResolvedStatus = (typeof ResolvedStatus)[keyof typeof ResolvedStatus];
 
 /** Anything a client sends on the socket. */
 export interface RoomMessage {
@@ -1596,7 +1683,7 @@ export interface WatchChange {
   if_version: number;
   name?: string | null;
   condition?: ConditionInput | null;
-  fires?: "entering" | "leaving" | "both" | "changed" | null;
+  fires?: WatchFires | null;
   fields?: Array<string> | null;
   skip_actor?: boolean | null;
   notify?: Array<Subject> | null;
@@ -1618,6 +1705,15 @@ export interface WatchEventsView {
   events: Array<WatchEventView>;
   next: number;
 }
+
+/** What a watch tells of. */
+export const WatchFires = {
+  ENTERING: "entering",
+  LEAVING: "leaving",
+  BOTH: "both",
+  CHANGED: "changed",
+} as const;
+export type WatchFires = (typeof WatchFires)[keyof typeof WatchFires];
 
 /** WatchSettingsChange */
 export interface WatchSettingsChange {

@@ -1,18 +1,18 @@
 """DocChain, from your own code: every call of the client API, as a person, an app or one of its spaces.
 
-    dc = DocChain.as_app(app, 'https://docchain.example.com')
-    found = await dc.graph.search(q='rollback', project_id=project)
-    rows = await dc.graph.cypher(
+    doc_chain = DocChain.as_app(app, 'https://docchain.example.com')
+    found = await doc_chain.graph.search(q='rollback', project_id=project)
+    rows = await doc_chain.graph.cypher(
         GraphCypherQuery(cypher='MATCH (d:Document {name: $name}) RETURN d', parameters={'name': 'Runbook'})
     )
 
 Writes are strong unless asked otherwise: in the graph before their answer. A bulk load can be eventual, and the
 client's reads still see its own writes (they wait for the newest change it was given):
 
-    bulk = dc.with_consistency('eventual')
+    bulk = doc_chain.with_consistency('eventual')
     for page in pages:
         await bulk.chain.start(page)
-    found = await dc.project_documents(project)   # waits until the load is in the graph
+    found = await doc_chain.project_documents(project)   # waits until the load is in the graph
 
 The calls are generated from the service's own description
 (`igni_artifacts_client.api`). This adds where the token comes from, the
