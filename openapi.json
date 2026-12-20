@@ -5785,6 +5785,77 @@
         }
       }
     },
+    "/v1/docchain/watches/settings": {
+      "get": {
+        "tags": [
+          "Watches"
+        ],
+        "summary": "The organisation's settings for watches",
+        "operationId": "watches_settings",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchSettingsView"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Watches"
+        ],
+        "summary": "Set the organisation's settings for watches",
+        "description": "An organisation admin's to set. A shorter window drops the older days at the keeper's next pass.",
+        "operationId": "watches_set_settings",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WatchSettingsChange"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WatchSettingsView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/docchain/watches/{watch_id}": {
       "get": {
         "tags": [
@@ -6004,6 +6075,184 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/WatchView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/watches/{watch_id}/webhook": {
+      "put": {
+        "tags": [
+          "Watches"
+        ],
+        "summary": "Send a watch's events to a URL",
+        "description": "Signed batches of its events, sent after the writes that made them, retried until taken. A new webhook sends\nwhat happens from now on; one set again sends on from where it stopped, under a new secret, shown this once.",
+        "operationId": "watches_set_webhook",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "watch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Watch Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WebhookSet"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WebhookSecret"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Watches"
+        ],
+        "summary": "Stop sending a watch's events to a URL",
+        "operationId": "watches_remove_webhook",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "watch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Watch Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/watches/{watch_id}/events/{seq}/recipients": {
+      "get": {
+        "tags": [
+          "Watches"
+        ],
+        "summary": "Everyone one of your watch's events tells now",
+        "description": "For an event whose webhook said `recipients_more`: the people it tells now, in user id order.",
+        "operationId": "watches_recipients",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "watch_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Watch Id"
+            }
+          },
+          {
+            "name": "seq",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "title": "Seq"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 320,
+              "description": "The last user id you have: the page after it",
+              "default": "",
+              "title": "After"
+            },
+            "description": "The last user id you have: the page after it"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 1000,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Recipients"
                 }
               }
             }
@@ -8342,6 +8591,29 @@
         "title": "DueKind",
         "description": "Why a version is due."
       },
+      "DueMoment": {
+        "properties": {
+          "of": {
+            "type": "string",
+            "pattern": "^(state|field:[a-z][a-z0-9_]{0,39})$",
+            "title": "Of"
+          },
+          "days": {
+            "type": "integer",
+            "maximum": 3650.0,
+            "minimum": -3650.0,
+            "title": "Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "of",
+          "days"
+        ],
+        "title": "DueMoment",
+        "description": "`days` after (before, when negative) a document's date field (`field:<name>`) or the time it entered its\nstate (`state`)."
+      },
       "EdgeEvidence": {
         "properties": {
           "edge_id": {
@@ -9791,6 +10063,16 @@
             "title": "Fires",
             "default": "entering"
           },
+          "due": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DueMoment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "notify": {
             "items": {
               "type": "string"
@@ -10500,6 +10782,47 @@
         "type": "object",
         "title": "Reasons",
         "description": "Whether each kind of decision must give a reason."
+      },
+      "Recipient": {
+        "properties": {
+          "user_id": {
+            "type": "string",
+            "title": "User Id"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "user_id"
+        ],
+        "title": "Recipient",
+        "description": "One person an event tells: their igni user id and address (an app's member id, for an app in a group)."
+      },
+      "Recipients": {
+        "properties": {
+          "recipients": {
+            "items": {
+              "$ref": "#/components/schemas/Recipient"
+            },
+            "type": "array",
+            "title": "Recipients"
+          },
+          "more": {
+            "type": "boolean",
+            "title": "More"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recipients",
+          "more"
+        ],
+        "title": "Recipients",
+        "description": "The people an event tells, in user id order, and whether there are more after them."
       },
       "RelationDecision": {
         "properties": {
@@ -12446,6 +12769,36 @@
         "title": "WatchEventsView",
         "description": "The events after your cursor that tell you, oldest first."
       },
+      "WatchSettingsChange": {
+        "properties": {
+          "retention_days": {
+            "type": "integer",
+            "maximum": 90.0,
+            "minimum": 1.0,
+            "title": "Retention Days"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "retention_days"
+        ],
+        "title": "WatchSettingsChange"
+      },
+      "WatchSettingsView": {
+        "properties": {
+          "retention_days": {
+            "type": "integer",
+            "title": "Retention Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "retention_days"
+        ],
+        "title": "WatchSettingsView",
+        "description": "The organisation's settings for its watches."
+      },
       "WatchView": {
         "properties": {
           "id": {
@@ -12499,6 +12852,16 @@
             "type": "string",
             "title": "Fires"
           },
+          "due": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DueMoment"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "notify": {
             "items": {
               "type": "string"
@@ -12518,6 +12881,16 @@
             "type": "string",
             "format": "date-time",
             "title": "Created At"
+          },
+          "webhook": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WebhookView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -12552,6 +12925,96 @@
           "watches"
         ],
         "title": "WatchesView"
+      },
+      "WebhookSecret": {
+        "properties": {
+          "webhook": {
+            "$ref": "#/components/schemas/WebhookView"
+          },
+          "secret": {
+            "type": "string",
+            "title": "Secret"
+          }
+        },
+        "type": "object",
+        "required": [
+          "webhook",
+          "secret"
+        ],
+        "title": "WebhookSecret",
+        "description": "The webhook as set, and its signing secret: shown this once. Check `X-DocChain-Signature` with it."
+      },
+      "WebhookSet": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "maxLength": 2000,
+            "minLength": 8,
+            "title": "Url"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "url"
+        ],
+        "title": "WebhookSet",
+        "description": "Where to send a watch's events. Setting it again (the same URL or another) makes a new secret and sends again\nfrom where it stopped."
+      },
+      "WebhookView": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "delivered_seq": {
+            "type": "integer",
+            "title": "Delivered Seq"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered At"
+          },
+          "failing_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Failing Since"
+          },
+          "last_error": {
+            "type": "string",
+            "title": "Last Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "state",
+          "delivered_seq",
+          "delivered_at",
+          "failing_since",
+          "last_error"
+        ],
+        "title": "WebhookView",
+        "description": "A watch's webhook, and how its sending goes. Never its secret."
       },
       "WhoHasAccess": {
         "properties": {

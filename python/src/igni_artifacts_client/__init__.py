@@ -12,6 +12,7 @@ from igni_artifacts_client.errors import (
     ServiceUnavailable,
 )
 from igni_artifacts_client.room import DocumentRoom
+from igni_artifacts_client.webhooks import WebhookBatch, WebhookEvent, WebhookRejected, verify_webhook
 
 __all__ = [
     'Consistency',
@@ -24,4 +25,8 @@ __all__ = [
     'NotSignedIn',
     'Busy',
     'ServiceUnavailable',
+    'verify_webhook',
+    'WebhookBatch',
+    'WebhookEvent',
+    'WebhookRejected',
 ]

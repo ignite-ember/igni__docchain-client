@@ -33,4 +33,18 @@ def test_chain_and_graph_operations_are_their_namespaces() -> None:
     assert {name for name in _calls(DocChainApi) if name.startswith(('chain_', 'graph_', 'watches_'))} == set()
     assert {'start', 'append', 'read', 'verify', 'lineage', 'staleness', 'stale'} <= _calls(ChainApi)
     assert {'cypher', 'search', 'similar', 'relations', 'path'} <= _calls(GraphApi)
-    assert {'create', 'list', 'get', 'update', 'delete', 'pause', 'resume', 'events'} == _calls(WatchesApi)
+    assert {
+        'create',
+        'list',
+        'get',
+        'update',
+        'delete',
+        'pause',
+        'resume',
+        'events',
+        'set_webhook',
+        'remove_webhook',
+        'recipients',
+        'settings',
+        'set_settings',
+    } == _calls(WatchesApi)
