@@ -10041,7 +10041,8 @@
             },
             "type": "array",
             "maxItems": 1000,
-            "title": "Document Ids"
+            "title": "Document Ids",
+            "description": "Particular documents, each by its id or its slug."
           },
           "condition": {
             "anyOf": [

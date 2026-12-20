@@ -18,8 +18,10 @@ def id_of(value: Any, name: str = 'id') -> Any:
         return value
     if name.endswith('_ids'):
         name = name[:-1]
-    # An approver's `id` is a person's user id or an app's id when it is not a group's.
-    for attribute in (name, 'id', *(('user_id', 'app_id') if name == 'id' else ())):
+    # An approver's `id` is a person's user id or an app's id when it is not a group's; a watch's documents may be
+    # named by their slugs.
+    fallbacks = {'id': ('user_id', 'app_id'), 'document_id': ('slug',)}.get(name, ())
+    for attribute in (name, 'id', *fallbacks):
         found = getattr(value, attribute, None)
         if isinstance(found, str) and found:
             return found

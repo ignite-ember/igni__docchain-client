@@ -41,12 +41,14 @@ describe("a thing stands for its id", () => {
       type_id: RISK,
       condition: { state: ["open"] },
       notify: [COMMITTEE, ANA, BOT, "field:owner"],
+      document_ids: [DOC, "d-2"],
     });
 
     expect(seen[0].body).toMatchObject({
       project_id: "p-1",
       type_id: "t-1",
       notify: ["group:g-1", "u-ana", "app:intake", "field:owner"],
+      document_ids: ["s-1", "d-2"],
       condition: { state: ["open"] },
     });
   });

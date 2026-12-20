@@ -27,8 +27,9 @@ function named(thing: Thing): string {
 export function idOf(value: Ref, name = "id"): string {
   if (typeof value === "string") return value;
   const field = name.endsWith("_ids") ? name.slice(0, -1) : name;
-  // An approver's `id` is a person's user id or an app's id when it is not a group's.
-  const fields = field === "id" ? ["id", "user_id", "app_id"] : [field, "id"];
+  // An approver's `id` is a person's user id or an app's id when it is not a group's; a watch's documents may be
+  // named by their slugs.
+  const fields = field === "id" ? ["id", "user_id", "app_id"] : field === "document_id" ? [field, "id", "slug"] : [field, "id"];
   for (const key of fields) {
     const found = text(value, key);
     if (found) return found;

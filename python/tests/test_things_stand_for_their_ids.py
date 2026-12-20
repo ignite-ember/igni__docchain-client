@@ -103,12 +103,12 @@ class TestInABody:
         access = BulkDocumentAccess(slug=DOC, readers=[COMMITTEE], writers=[ANA])
         assert (access.slug, access.readers, access.writers) == ('s-1', ['group:g-1'], ['u-ana'])
 
-    def test_a_watch_s_documents_are_named_by_what_carries_their_id(self):
+    def test_a_watch_s_documents_are_named_by_their_id_or_a_published_document_s_slug(self):
         event = WatchEventView(
             seq=1, at='2026-12-20T09:00:00Z', watch_id='w-1', event='entering', document_id='d-9', slug='s-9', n=1
         )
 
-        assert NewWatch(name='x', document_ids=[event, 'd-2']).document_ids == ['d-9', 'd-2']
+        assert NewWatch(name='x', document_ids=[event, DOC, 'd-2']).document_ids == ['d-9', 's-1', 'd-2']
 
     def test_a_string_is_sent_as_it_is(self):
         watch = NewWatch(name='x', project_id='p-9', type_id='t-9', notify=['group:g-9', 'role:admin'])
