@@ -131,12 +131,12 @@ still run. In a batch, name every column (`RETURN a.name AS name`), and drop rep
 `UNION` (`UNION ALL` is fine).
 
 ```python
-from igni_artifacts_client.models import GraphCypherBatch
+from igni_artifacts_client.models import BatchedQuery, GraphCypherBatch
 
-answers = await dc.graph.cypher_many(GraphCypherBatch.model_validate({'project_id': project, 'queries': [
-    {'cypher': 'MATCH (r:Risk) RETURN r.state AS state, count(*) AS n'},
-    {'cypher': 'MATCH (r:Risk) WHERE r.f_impact >= $least RETURN r.name AS name', 'parameters': {'least': 4}},
-]}))
+answers = await dc.graph.cypher_many(GraphCypherBatch(project_id=project, queries=[
+    BatchedQuery(cypher='MATCH (r:Risk) RETURN r.state AS state, count(*) AS n'),
+    BatchedQuery(cypher='MATCH (r:Risk) WHERE r.f_impact >= $least RETURN r.name AS name', parameters={'least': 4}),
+]))
 ```
 
 **Busy.** Queries over everything a reader may see are bounded per graph server; a busy one is answered 429. The
@@ -167,15 +167,15 @@ own, the graph is written once for them all, and an item refused refuses the req
 `Item 2 (pricing): …`) with nothing of it kept.
 
 ```python
-from igni_artifacts_client.models import BulkDocuments, BulkVersions
+from igni_artifacts_client.models import BulkDocument, BulkDocuments, BulkVersion, BulkVersions
 
-done = await dc.bulk_documents(project, BulkDocuments.model_validate({'documents': [
-    {'doc_id': 'pricing', 'title': 'Pricing', 'content': '# Pricing\n…', 'writers': ['cy@acme.test']},
-    {'doc_id': 'roadmap', 'title': 'Roadmap', 'type': 'Plan', 'content': '…', 'metadata': {'quarter': 'Q1'}},
-]}))
-await dc.bulk_versions(BulkVersions.model_validate({'versions': [
-    {'slug': d.slug, 'base_n': d.n, 'content': 'Next.'} for d in done.documents
-]}))
+done = await dc.bulk_documents(project, BulkDocuments(documents=[
+    BulkDocument(doc_id='pricing', title='Pricing', content='# Pricing\n…', writers=['cy@acme.test']),
+    BulkDocument(doc_id='roadmap', title='Roadmap', type='Plan', content='…', metadata={'quarter': 'Q1'}),
+]))
+await dc.bulk_versions(BulkVersions(versions=[
+    BulkVersion(slug=d.slug, base_n=d.n, content='Next.') for d in done.documents
+]))
 ```
 
 `dc.bulk_access` adds readers and sets writers, `dc.bulk_delete` deletes; both their owner's only, as one by one.

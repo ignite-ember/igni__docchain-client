@@ -21,6 +21,8 @@ async with DocChain.as_space(space, 'https://docchain.example.com') as dc:
         parameters={'k': 'finding'}))
 ```
 
+Types and access rules, what a caller can see and why, and watches with webhooks: [docs/EXAMPLES.md](docs/EXAMPLES.md).
+
 ## How the clients are made
 
 ```mermaid
