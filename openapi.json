@@ -3590,6 +3590,53 @@
         ]
       }
     },
+    "/v1/docchain/documents/erase": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Erase what is left of deleted documents: an organisation admin's, for a request to be forgotten",
+        "description": "Their ids resolve as unknown from then on. A live document is untouched: delete it first.",
+        "operationId": "erase_removed_documents",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResolveDocuments"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErasedDocuments"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/docchain/projects": {
       "post": {
         "tags": [
@@ -10163,6 +10210,20 @@
         ],
         "title": "EdgeReview",
         "description": "An advisory verdict on a proposed source, and the two versions it was formed on.\n\nOnly valid for that pair: either side moving makes it a statement\nabout text nobody is looking at, so whoever reads it compares."
+      },
+      "ErasedDocuments": {
+        "properties": {
+          "erased": {
+            "type": "integer",
+            "title": "Erased"
+          }
+        },
+        "type": "object",
+        "required": [
+          "erased"
+        ],
+        "title": "ErasedDocuments",
+        "description": "How many deleted documents' tombstones were erased."
       },
       "FieldDefinition-Input": {
         "properties": {

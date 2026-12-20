@@ -46,6 +46,7 @@ import type {
   DueDecisions,
   EdgeEvidence,
   EdgeReview,
+  ErasedDocuments,
   FieldLibrary,
   Folder,
   FolderProject,
@@ -655,6 +656,11 @@ export class DocChainApi {
   /** Who this document is shared with. */
   documentRoster(slug: Slug): Promise<DocumentRoster> {
     return this.call<DocumentRoster>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/people`, {});
+  }
+
+  /** Their ids resolve as unknown from then on. */
+  eraseRemovedDocuments(body: ResolveDocuments): Promise<ErasedDocuments> {
+    return this.call<ErasedDocuments>("POST", `/v1/docchain/documents/erase`, { body });
   }
 
   /** Fields defined once for the project, each with the types using it. */
