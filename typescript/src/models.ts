@@ -503,6 +503,12 @@ export interface DueKind {
   [key: string]: unknown;
 }
 
+/** `days` after (before, when negative) a document's date field (`field:<name>`) or the time it entered its state (`state`). */
+export interface DueMoment {
+  of: string;
+  days: number;
+}
+
 /** Why an edge is believed, which is not the same as who said so. */
 export interface EdgeEvidence {
   edge_id: string;
@@ -838,6 +844,7 @@ export interface NewWatch {
   document_ids?: Array<string>;
   condition?: ConditionInput | null;
   fires?: "entering" | "leaving" | "both";
+  due?: DueMoment | null;
   notify?: Array<string>;
 }
 
@@ -1007,6 +1014,18 @@ export interface Reasons {
   approve?: "optional" | "required";
   reject?: "optional" | "required";
   withdraw?: "optional" | "required";
+}
+
+/** One person an event tells: their igni user id and address (an app's member id, for an app in a group). */
+export interface Recipient {
+  user_id: string;
+  email?: string;
+}
+
+/** The people an event tells, in user id order, and whether there are more after them. */
+export interface Recipients {
+  recipients: Array<Recipient>;
+  more: boolean;
 }
 
 /** RelationDecision */
@@ -1435,6 +1454,16 @@ export interface WatchEventsView {
   next: number;
 }
 
+/** WatchSettingsChange */
+export interface WatchSettingsChange {
+  retention_days: number;
+}
+
+/** The organisation's settings for its watches. */
+export interface WatchSettingsView {
+  retention_days: number;
+}
+
 /** A watch as its owner reads it. */
 export interface WatchView {
   id: string;
@@ -1444,15 +1473,38 @@ export interface WatchView {
   document_ids: Array<string>;
   condition: ConditionOutput | null;
   fires: string;
+  due?: DueMoment | null;
   notify: Array<string>;
   state: string;
   version: number;
   created_at: string;
+  webhook?: WebhookView | null;
 }
 
 /** WatchesView */
 export interface WatchesView {
   watches: Array<WatchView>;
+}
+
+/** The webhook as set, and its signing secret: shown this once. */
+export interface WebhookSecret {
+  webhook: WebhookView;
+  secret: string;
+}
+
+/** Where to send a watch's events. */
+export interface WebhookSet {
+  url: string;
+}
+
+/** A watch's webhook, and how its sending goes. */
+export interface WebhookView {
+  url: string;
+  state: string;
+  delivered_seq: number;
+  delivered_at: string | null;
+  failing_since: string | null;
+  last_error: string;
 }
 
 /** WhoHasAccess */

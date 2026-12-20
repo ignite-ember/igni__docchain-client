@@ -84,6 +84,7 @@ from igni_artifacts_client.models import (
     ProjectRow,
     ProjectStatus,
     Readiness,
+    Recipients,
     RelationDecision,
     RelationEdges,
     RelationRow,
@@ -109,7 +110,11 @@ from igni_artifacts_client.models import (
     WatchChange,
     WatchesView,
     WatchEventsView,
+    WatchSettingsChange,
+    WatchSettingsView,
     WatchView,
+    WebhookSecret,
+    WebhookSet,
     WriterGrant,
 )
 
@@ -623,12 +628,56 @@ class WatchesApi:
             answer=WatchView,
         )
 
+    async def recipients(self, watch_id: str, seq: int, *, after: str = '', limit: int = 1000) -> Recipients:
+        """For an event whose webhook said `recipients_more`: the people it tells now, in user id order."""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/watches/{_segment(watch_id)}/events/{_segment(seq)}/recipients',
+            params={'after': after, 'limit': limit},
+            answer=Recipients,
+        )
+
+    async def remove_webhook(self, watch_id: str) -> None:
+        """Stop sending a watch's events to a URL"""
+        return await self._call(
+            'DELETE',
+            f'/v1/docchain/watches/{_segment(watch_id)}/webhook',
+            answer=None,
+            kind='none',
+        )
+
     async def resume(self, watch_id: str) -> WatchView:
         """It fires from now on: what changed while it was paused is recorded, not announced."""
         return await self._call(
             'POST',
             f'/v1/docchain/watches/{_segment(watch_id)}/resume',
             answer=WatchView,
+        )
+
+    async def set_settings(self, body: WatchSettingsChange) -> WatchSettingsView:
+        """An organisation admin's to set."""
+        return await self._call(
+            'PUT',
+            '/v1/docchain/watches/settings',
+            body=body,
+            answer=WatchSettingsView,
+        )
+
+    async def set_webhook(self, watch_id: str, body: WebhookSet) -> WebhookSecret:
+        """Signed batches of its events, sent after the writes that made them, retried until taken."""
+        return await self._call(
+            'PUT',
+            f'/v1/docchain/watches/{_segment(watch_id)}/webhook',
+            body=body,
+            answer=WebhookSecret,
+        )
+
+    async def settings(self) -> WatchSettingsView:
+        """The organisation's settings for watches"""
+        return await self._call(
+            'GET',
+            '/v1/docchain/watches/settings',
+            answer=WatchSettingsView,
         )
 
     async def update(self, watch_id: str, body: WatchChange) -> WatchView:

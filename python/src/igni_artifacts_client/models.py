@@ -636,6 +636,16 @@ class DueKind(BaseModel):
     pass
 
 
+class DueMoment(BaseModel):
+    """`days` after (before, when negative) a document's date field (`field:<name>`) or the time it entered its
+    state (`state`).
+    """
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    of: str
+    days: int
+
+
 class EdgeEvidence(BaseModel):
     """Why an edge is believed, which is not the same as who said so."""
 
@@ -1051,6 +1061,7 @@ class NewWatch(BaseModel):
     document_ids: list[str] = Field(default_factory=list)
     condition: ConditionInput | None = Field(default=None)
     fires: Literal['entering', 'leaving', 'both'] = Field(default='entering')
+    due: DueMoment | None = Field(default=None)
     notify: list[str] = Field(default_factory=list)
 
 
@@ -1264,6 +1275,22 @@ class Reasons(BaseModel):
     approve: Literal['optional', 'required'] = Field(default='optional')
     reject: Literal['optional', 'required'] = Field(default='required')
     withdraw: Literal['optional', 'required'] = Field(default='required')
+
+
+class Recipient(BaseModel):
+    """One person an event tells: their igni user id and address (an app's member id, for an app in a group)."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    user_id: str
+    email: str = Field(default='')
+
+
+class Recipients(BaseModel):
+    """The people an event tells, in user id order, and whether there are more after them."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    recipients: list[Recipient]
+    more: bool
 
 
 class RelationDecision(BaseModel):
@@ -1784,6 +1811,20 @@ class WatchEventsView(BaseModel):
     next: int
 
 
+class WatchSettingsChange(BaseModel):
+    """WatchSettingsChange"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    retention_days: int
+
+
+class WatchSettingsView(BaseModel):
+    """The organisation's settings for its watches."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    retention_days: int
+
+
 class WatchView(BaseModel):
     """A watch as its owner reads it."""
 
@@ -1795,10 +1836,12 @@ class WatchView(BaseModel):
     document_ids: list[str]
     condition: ConditionOutput | None
     fires: str
+    due: DueMoment | None = Field(default=None)
     notify: list[str]
     state: str
     version: int
     created_at: datetime
+    webhook: WebhookView | None = Field(default=None)
 
 
 class WatchesView(BaseModel):
@@ -1806,6 +1849,33 @@ class WatchesView(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     watches: list[WatchView]
+
+
+class WebhookSecret(BaseModel):
+    """The webhook as set, and its signing secret: shown this once."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    webhook: WebhookView
+    secret: str
+
+
+class WebhookSet(BaseModel):
+    """Where to send a watch's events."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    url: str
+
+
+class WebhookView(BaseModel):
+    """A watch's webhook, and how its sending goes."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    url: str
+    state: str
+    delivered_seq: int
+    delivered_at: datetime | None
+    failing_since: datetime | None
+    last_error: str
 
 
 class WhoHasAccess(BaseModel):
@@ -1908,6 +1978,7 @@ DraftState.model_rebuild()
 DueDecision.model_rebuild()
 DueDecisions.model_rebuild()
 DueKind.model_rebuild()
+DueMoment.model_rebuild()
 EdgeEvidence.model_rebuild()
 EdgeReview.model_rebuild()
 FieldDefinitionInput.model_rebuild()
@@ -1970,6 +2041,8 @@ ProjectTaken.model_rebuild()
 Readiness.model_rebuild()
 ReadinessState.model_rebuild()
 Reasons.model_rebuild()
+Recipient.model_rebuild()
+Recipients.model_rebuild()
 RelationDecision.model_rebuild()
 RelationDeclaration.model_rebuild()
 RelationEdge.model_rebuild()
@@ -2016,8 +2089,13 @@ VersionRow.model_rebuild()
 WatchChange.model_rebuild()
 WatchEventView.model_rebuild()
 WatchEventsView.model_rebuild()
+WatchSettingsChange.model_rebuild()
+WatchSettingsView.model_rebuild()
 WatchView.model_rebuild()
 WatchesView.model_rebuild()
+WebhookSecret.model_rebuild()
+WebhookSet.model_rebuild()
+WebhookView.model_rebuild()
 WhoHasAccess.model_rebuild()
 Within.model_rebuild()
 WriterGrant.model_rebuild()

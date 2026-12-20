@@ -78,6 +78,7 @@ import type {
   ProjectRow,
   ProjectStatus,
   Readiness,
+  Recipients,
   RelationDecision,
   RelationEdges,
   RelationRow,
@@ -102,8 +103,12 @@ import type {
   VersionRow,
   WatchChange,
   WatchEventsView,
+  WatchSettingsChange,
+  WatchSettingsView,
   WatchView,
   WatchesView,
+  WebhookSecret,
+  WebhookSet,
   WriterGrant,
 } from "./models.js";
 
@@ -398,9 +403,34 @@ export class WatchesApi {
     return this.call<WatchView>("POST", `/v1/docchain/watches/${encodeURIComponent(String(watchId))}/pause`, {});
   }
 
+  /** For an event whose webhook said `recipients_more`: the people it tells now, in user id order. */
+  recipients(watchId: string, seq: number, query: { after?: string; limit?: number } = {}): Promise<Recipients> {
+    return this.call<Recipients>("GET", `/v1/docchain/watches/${encodeURIComponent(String(watchId))}/events/${encodeURIComponent(String(seq))}/recipients`, { query });
+  }
+
+  /** Stop sending a watch's events to a URL */
+  removeWebhook(watchId: string): Promise<void> {
+    return this.call<void>("DELETE", `/v1/docchain/watches/${encodeURIComponent(String(watchId))}/webhook`, { kind: "none" });
+  }
+
   /** It fires from now on: what changed while it was paused is recorded, not announced. */
   resume(watchId: string): Promise<WatchView> {
     return this.call<WatchView>("POST", `/v1/docchain/watches/${encodeURIComponent(String(watchId))}/resume`, {});
+  }
+
+  /** An organisation admin's to set. */
+  setSettings(body: WatchSettingsChange): Promise<WatchSettingsView> {
+    return this.call<WatchSettingsView>("PUT", `/v1/docchain/watches/settings`, { body });
+  }
+
+  /** Signed batches of its events, sent after the writes that made them, retried until taken. */
+  setWebhook(watchId: string, body: WebhookSet): Promise<WebhookSecret> {
+    return this.call<WebhookSecret>("PUT", `/v1/docchain/watches/${encodeURIComponent(String(watchId))}/webhook`, { body });
+  }
+
+  /** The organisation's settings for watches */
+  settings(): Promise<WatchSettingsView> {
+    return this.call<WatchSettingsView>("GET", `/v1/docchain/watches/settings`, {});
   }
 
   /** A changed condition fires from now on, as a new watch does: what meets it is recorded, not announced. */
