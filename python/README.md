@@ -16,7 +16,7 @@ DocChain takes the token igni server gives an identity for DocChain's own URL. T
 | Caller | Constructor | Token from |
 |---|---|---|
 | An app, as itself | `DocChain.as_app(app, url)` | igni-client's `App.token_for(url)` |
-| One of an app's spaces (acts as its app) | `DocChain.as_space(space, url)` | igni-client's `Space.token_for(url)` |
+| One of an app's spaces (an end user, with access of its own) | `DocChain.as_space(space, url)` | igni-client's `Space.token_for(url)` |
 | A person | `DocChain.as_person(person, url)` | igni-client's `Person` or `ApiKey` `.token_for(url)` |
 | Code running inside igni (an extension, a VM) | `DocChain.inside_igni()` | igni's loopback door (`IGNI_SERVICE_TOKEN_URL`, `IGNI_SERVICE_TOKEN_SECRET`); the URL is the one igni names |
 | Anything else | `DocChain.with_token(url, supply)` | `supply()`, sync or async |
@@ -39,6 +39,15 @@ An organisation admin switches DocChain on for the app in igni's portal. An app 
 - a private document only once its owner names the app (`app:<app id>`) in the share dialog, as they would name a colleague.
 
 An app never opens a document shared with an email domain, nor anything in another organisation.
+
+**Acting for somebody.** An app carrying out one of its people's requests says whom it acts for, and DocChain records
+them beside the app, in the hash, on each version and decision it writes. It is the app's word: it changes nothing the
+app may do. Only an app may say it.
+
+```python
+for_ada = doc_chain.acting_for('u_ada')        # the same connection; every call says X-DocChain-Acting-For: u_ada
+await for_ada.chain.append(slug, AppendVersion(content='…', base_n=3))
+```
 
 ## The calls
 
