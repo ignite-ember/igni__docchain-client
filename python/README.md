@@ -27,7 +27,7 @@ DocChain takes the token igni server gives an identity for DocChain's own URL. T
 from igni_client import App
 from doc_chain import DocChain
 
-app = App.from_environment()
+app = App('app-review-bot', server='https://igni.acme.internal', key_file='app-key.pem')
 async with DocChain.as_app(app, 'https://docchain.example.com') as doc_chain:
     projects = await doc_chain.find_projects()
 ```
