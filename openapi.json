@@ -9898,6 +9898,11 @@
             "title": "Actor Name",
             "default": ""
           },
+          "acting_for": {
+            "type": "string",
+            "title": "Acting For",
+            "default": ""
+          },
           "reason": {
             "type": "string",
             "title": "Reason",
@@ -10700,6 +10705,18 @@
             "$ref": "#/components/schemas/ComputedResult",
             "default": "number"
           },
+          "json_schema": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Json Schema"
+          },
           "group": {
             "type": "string",
             "maxLength": 40,
@@ -10865,6 +10882,18 @@
             "$ref": "#/components/schemas/ComputedResult",
             "default": "number"
           },
+          "json_schema": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Json Schema"
+          },
           "group": {
             "type": "string",
             "maxLength": 40,
@@ -10959,7 +10988,8 @@
           "link",
           "list",
           "table",
-          "computed"
+          "computed",
+          "json"
         ],
         "title": "FieldType",
         "description": "What a field holds."
@@ -15448,6 +15478,17 @@
               }
             ],
             "title": "Author Email"
+          },
+          "acting_for": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acting For"
           },
           "created_at": {
             "anyOf": [

@@ -73,6 +73,7 @@ class FieldType(StrEnum):
     LIST = 'list'
     TABLE = 'table'
     COMPUTED = 'computed'
+    JSON = 'json'
 
 
 class ReadinessState(StrEnum):
@@ -727,6 +728,7 @@ class DecisionEntry(BaseModel):
     actor_kind: str
     actor_id: str
     actor_name: str = Field(default='')
+    acting_for: str = Field(default='')
     reason: str = Field(default='')
     basis: list[Basis] = Field(default_factory=list)
     policy: ApprovalPolicyOutput | None = Field(default=None)
@@ -959,6 +961,7 @@ class FieldDefinitionInput(BaseModel):
     columns: list[FieldDefinitionInput] = Field(default_factory=list)
     expression: str = Field(default='')
     result: ComputedResult = Field(default=ComputedResult.NUMBER)
+    json_schema: dict[str, Any] | None = Field(default=None)
     group: str = Field(default='')
     protected: bool = Field(default=False)
     retired: bool = Field(default=False)
@@ -991,6 +994,7 @@ class FieldDefinitionOutput(BaseModel):
     columns: list[FieldDefinitionOutput] = Field(default_factory=list)
     expression: str = Field(default='')
     result: ComputedResult = Field(default=ComputedResult.NUMBER)
+    json_schema: dict[str, Any] | None = Field(default=None)
     group: str = Field(default='')
     protected: bool = Field(default=False)
     retired: bool = Field(default=False)
@@ -2309,6 +2313,7 @@ class VersionRow(BaseModel):
     content: str
     sources: dict[str, Any] = Field(default_factory=dict)
     author_email: str | None = Field(default=None)
+    acting_for: str | None = Field(default=None)
     created_at: datetime | None = Field(default=None)
 
 

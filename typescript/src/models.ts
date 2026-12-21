@@ -521,6 +521,7 @@ export interface DecisionEntry {
   actor_kind: string;
   actor_id: string;
   actor_name?: string;
+  acting_for?: string;
   reason?: string;
   basis?: Array<Basis>;
   policy?: ApprovalPolicyOutput | null;
@@ -724,6 +725,7 @@ export interface FieldDefinitionInput {
   columns?: Array<FieldDefinitionInput>;
   expression?: string;
   result?: ComputedResult;
+  json_schema?: Record<string, unknown> | null;
   group?: string;
   protected?: boolean;
   retired?: boolean;
@@ -754,6 +756,7 @@ export interface FieldDefinitionOutput {
   columns?: Array<FieldDefinitionOutput>;
   expression?: string;
   result?: ComputedResult;
+  json_schema?: Record<string, unknown> | null;
   group?: string;
   protected?: boolean;
   retired?: boolean;
@@ -786,6 +789,7 @@ export const FieldType = {
   LIST: "list",
   TABLE: "table",
   COMPUTED: "computed",
+  JSON: "json",
 } as const;
 export type FieldType = (typeof FieldType)[keyof typeof FieldType];
 
@@ -1860,6 +1864,7 @@ export interface VersionRow {
   content: string;
   sources?: Record<string, unknown>;
   author_email?: string | null;
+  acting_for?: string | null;
   created_at?: string | null;
 }
 
