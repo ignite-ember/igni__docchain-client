@@ -682,6 +682,11 @@ export interface EdgeReview {
   source_n: number;
 }
 
+/** How many deleted documents' tombstones were erased. */
+export interface ErasedDocuments {
+  erased: number;
+}
+
 /** One field of a type. */
 export interface FieldDefinitionInput {
   id?: string;

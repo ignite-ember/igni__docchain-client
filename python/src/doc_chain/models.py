@@ -905,6 +905,13 @@ class EdgeReview(BaseModel):
     source_n: int
 
 
+class ErasedDocuments(BaseModel):
+    """How many deleted documents' tombstones were erased."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    erased: int
+
+
 class FieldDefinitionInput(BaseModel):
     """One field of a type."""
 
@@ -2433,6 +2440,7 @@ DueDecisions.model_rebuild()
 DueMoment.model_rebuild()
 EdgeEvidence.model_rebuild()
 EdgeReview.model_rebuild()
+ErasedDocuments.model_rebuild()
 FieldDefinitionInput.model_rebuild()
 FieldDefinitionOutput.model_rebuild()
 FieldGroup.model_rebuild()

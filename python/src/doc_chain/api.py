@@ -52,6 +52,7 @@ from doc_chain.models import (
     DueDecisions,
     EdgeEvidence,
     EdgeReview,
+    ErasedDocuments,
     FieldLibrary,
     Folder,
     FolderProject,
@@ -980,6 +981,15 @@ class DocChainApi:
             'GET',
             f'/v1/docchain/shared/{_segment(slug_of(slug))}/people',
             answer=DocumentRoster,
+        )
+
+    async def erase_removed_documents(self, body: ResolveDocuments) -> ErasedDocuments:
+        """Their ids resolve as unknown from then on."""
+        return await self._call(
+            'POST',
+            '/v1/docchain/documents/erase',
+            body=body,
+            answer=ErasedDocuments,
         )
 
     async def field_library(self, project_id: Ref) -> FieldLibrary:
