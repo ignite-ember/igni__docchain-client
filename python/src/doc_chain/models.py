@@ -751,6 +751,28 @@ class DefinedType(BaseModel):
     outcome: Literal['created', 'unchanged', 'changed']
 
 
+class DeletedFieldInput(BaseModel):
+    """A field taken off a type: hidden from every read, filter, graph and export, its values kept in the
+    versions.
+    """
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    field: FieldDefinitionInput
+    deleted_at: datetime
+    deleted_by: str = Field(default='')
+
+
+class DeletedFieldOutput(BaseModel):
+    """A field taken off a type: hidden from every read, filter, graph and export, its values kept in the
+    versions.
+    """
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    field: FieldDefinitionOutput
+    deleted_at: datetime
+    deleted_by: str = Field(default='')
+
+
 class DocumentAccessLog(BaseModel):
     """DocumentAccessLog"""
 
@@ -929,6 +951,8 @@ class FieldDefinitionInput(BaseModel):
     with_time: bool = Field(default=False)
     choices: list[str] = Field(default_factory=list)
     choice_details: list[ChoiceDetailInput] = Field(default_factory=list)
+    fixed_choices: bool = Field(default=False)
+    removed_choices: list[str] = Field(default_factory=list)
     multiple: bool = Field(default=False)
     system: str = Field(default='')
     grants: Literal['', 'read', 'write'] = Field(default='')
@@ -959,6 +983,8 @@ class FieldDefinitionOutput(BaseModel):
     with_time: bool = Field(default=False)
     choices: list[str] = Field(default_factory=list)
     choice_details: list[ChoiceDetailOutput] = Field(default_factory=list)
+    fixed_choices: bool = Field(default=False)
+    removed_choices: list[str] = Field(default_factory=list)
     multiple: bool = Field(default=False)
     system: str = Field(default='')
     grants: Literal['', 'read', 'write'] = Field(default='')
@@ -2141,6 +2167,7 @@ class TypeDefinitionInput(BaseModel):
     states: list[StateDefinition] = Field(default_factory=list)
     transitions: list[TransitionDefinition] = Field(default_factory=list)
     access: list[AccessRuleInput] = Field(default_factory=list)
+    deleted_fields: list[DeletedFieldInput] = Field(default_factory=list)
 
 
 class TypeDefinitionOutput(BaseModel):
@@ -2155,6 +2182,7 @@ class TypeDefinitionOutput(BaseModel):
     states: list[StateDefinition] = Field(default_factory=list)
     transitions: list[TransitionDefinition] = Field(default_factory=list)
     access: list[AccessRuleOutput] = Field(default_factory=list)
+    deleted_fields: list[DeletedFieldOutput] = Field(default_factory=list)
 
 
 class TypeHistory(BaseModel):
@@ -2489,6 +2517,8 @@ DecideEdge.model_rebuild()
 DecisionEntry.model_rebuild()
 DecisionReason.model_rebuild()
 DefinedType.model_rebuild()
+DeletedFieldInput.model_rebuild()
+DeletedFieldOutput.model_rebuild()
 DocumentAccessLog.model_rebuild()
 DocumentAccessView.model_rebuild()
 DocumentDecisions.model_rebuild()

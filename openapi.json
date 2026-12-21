@@ -10010,6 +10010,56 @@
         "title": "DefinedType",
         "description": "A type as `define` left it, and what that took."
       },
+      "DeletedField-Input": {
+        "properties": {
+          "field": {
+            "$ref": "#/components/schemas/FieldDefinition-Input"
+          },
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Deleted At"
+          },
+          "deleted_by": {
+            "type": "string",
+            "title": "Deleted By",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "deleted_at"
+        ],
+        "title": "DeletedField",
+        "description": "A field taken off a type: hidden from every read, filter, graph and export, its values kept in the versions."
+      },
+      "DeletedField-Output": {
+        "properties": {
+          "field": {
+            "$ref": "#/components/schemas/FieldDefinition-Output"
+          },
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Deleted At"
+          },
+          "deleted_by": {
+            "type": "string",
+            "title": "Deleted By",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "field",
+          "deleted_at"
+        ],
+        "title": "DeletedField",
+        "description": "A field taken off a type: hidden from every read, filter, graph and export, its values kept in the versions."
+      },
       "DocumentAccessLog": {
         "properties": {
           "entries": {
@@ -10598,6 +10648,19 @@
             "maxItems": 200,
             "title": "Choice Details"
           },
+          "fixed_choices": {
+            "type": "boolean",
+            "title": "Fixed Choices",
+            "default": false
+          },
+          "removed_choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Removed Choices"
+          },
           "multiple": {
             "type": "boolean",
             "title": "Multiple",
@@ -10749,6 +10812,19 @@
             "type": "array",
             "maxItems": 200,
             "title": "Choice Details"
+          },
+          "fixed_choices": {
+            "type": "boolean",
+            "title": "Fixed Choices",
+            "default": false
+          },
+          "removed_choices": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Removed Choices"
           },
           "multiple": {
             "type": "boolean",
@@ -14833,6 +14909,14 @@
             "type": "array",
             "maxItems": 100,
             "title": "Access"
+          },
+          "deleted_fields": {
+            "items": {
+              "$ref": "#/components/schemas/DeletedField-Input"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Deleted Fields"
           }
         },
         "additionalProperties": false,
@@ -14902,6 +14986,14 @@
             "type": "array",
             "maxItems": 100,
             "title": "Access"
+          },
+          "deleted_fields": {
+            "items": {
+              "$ref": "#/components/schemas/DeletedField-Output"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "title": "Deleted Fields"
           }
         },
         "additionalProperties": false,

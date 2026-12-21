@@ -552,6 +552,20 @@ export interface DefinedType {
   outcome: "created" | "unchanged" | "changed";
 }
 
+/** A field taken off a type: hidden from every read, filter, graph and export, its values kept in the versions. */
+export interface DeletedFieldInput {
+  field: FieldDefinitionInput;
+  deleted_at: string;
+  deleted_by?: string;
+}
+
+/** A field taken off a type: hidden from every read, filter, graph and export, its values kept in the versions. */
+export interface DeletedFieldOutput {
+  field: FieldDefinitionOutput;
+  deleted_at: string;
+  deleted_by?: string;
+}
+
 /** DocumentAccessLog */
 export interface DocumentAccessLog {
   entries?: Array<AccessLogEntry>;
@@ -702,6 +716,8 @@ export interface FieldDefinitionInput {
   with_time?: boolean;
   choices?: Array<string>;
   choice_details?: Array<ChoiceDetailInput>;
+  fixed_choices?: boolean;
+  removed_choices?: Array<string>;
   multiple?: boolean;
   system?: string;
   grants?: "" | "read" | "write";
@@ -730,6 +746,8 @@ export interface FieldDefinitionOutput {
   with_time?: boolean;
   choices?: Array<string>;
   choice_details?: Array<ChoiceDetailOutput>;
+  fixed_choices?: boolean;
+  removed_choices?: Array<string>;
   multiple?: boolean;
   system?: string;
   grants?: "" | "read" | "write";
@@ -1726,6 +1744,7 @@ export interface TypeDefinitionInput {
   states?: Array<StateDefinition>;
   transitions?: Array<TransitionDefinition>;
   access?: Array<AccessRuleInput>;
+  deleted_fields?: Array<DeletedFieldInput>;
 }
 
 /** What a type is: its name, its fields, and the states its documents move through. */
@@ -1738,6 +1757,7 @@ export interface TypeDefinitionOutput {
   states?: Array<StateDefinition>;
   transitions?: Array<TransitionDefinition>;
   access?: Array<AccessRuleOutput>;
+  deleted_fields?: Array<DeletedFieldOutput>;
 }
 
 /** TypeHistory */
