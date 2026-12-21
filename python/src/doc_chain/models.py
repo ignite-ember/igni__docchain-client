@@ -1033,6 +1033,16 @@ class GrantView(BaseModel):
     identity: str
 
 
+class GraphConnection(BaseModel):
+    """How to reach a graph: checked by connecting before it is kept."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    uri: str
+    username: str = Field(default='neo4j')
+    password: str
+    database: str = Field(default='neo4j')
+
+
 class GraphCypherAnswers(BaseModel):
     """Each query's answer, in the order asked; a query refused or failed says why in its own `error`."""
 
@@ -1058,6 +1068,19 @@ class GraphCypherQuery(BaseModel):
     project_id: Ref | None = Field(default=None)
     semantic_query: str = Field(default='')
     max_rows: int = Field(default=1000)
+
+
+class GraphShown(BaseModel):
+    """An organisation's graph as the settings page shows it."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    org_id: str
+    configured: bool
+    uri: str = Field(default='')
+    username: str = Field(default='')
+    database: str = Field(default='')
+    updated_by: str = Field(default='')
+    updated_at: datetime | None = Field(default=None)
 
 
 class Group(BaseModel):
@@ -1378,6 +1401,17 @@ class NewRelease(BaseModel):
     notes: str = Field(default='')
 
 
+class NewReplica(BaseModel):
+    """NewReplica"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    uri: str
+    username: str = Field(default='neo4j')
+    password: str
+    database: str = Field(default='neo4j')
+    name: str
+
+
 class NewWatch(BaseModel):
     """A condition over documents, and who is told when a document starts or stops meeting it."""
 
@@ -1435,6 +1469,15 @@ class OrganisationApps(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     apps: list[OrganisationApp] = Field(default_factory=list)
+
+
+class OrganisationStorage(BaseModel):
+    """An organisation's graph as DocChain keeps it: never the password."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    org_id: str
+    name: str
+    graph: GraphShown
 
 
 class OwnerTransferred(BaseModel):
@@ -1747,6 +1790,20 @@ class Repin(BaseModel):
     to_n: int
 
 
+class ReplicaShown(BaseModel):
+    """A replica as the settings page shows it: never the password."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    id: str
+    name: str
+    uri: str
+    username: str
+    database: str
+    state: str
+    error: str = Field(default='')
+    updated_at: datetime | None = Field(default=None)
+
+
 class ResolveComment(BaseModel):
     """ResolveComment"""
 
@@ -2023,6 +2080,13 @@ class StateView(BaseModel):
     name: str
     label: str = Field(default='')
     final: bool = Field(default=False)
+
+
+class StorageReplicas(BaseModel):
+    """StorageReplicas"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    replicas: list[ReplicaShown]
 
 
 class SubscriberView(BaseModel):
@@ -2450,9 +2514,11 @@ Folder.model_rebuild()
 FolderProject.model_rebuild()
 FolderRow.model_rebuild()
 GrantView.model_rebuild()
+GraphConnection.model_rebuild()
 GraphCypherAnswers.model_rebuild()
 GraphCypherBatch.model_rebuild()
 GraphCypherQuery.model_rebuild()
+GraphShown.model_rebuild()
 Group.model_rebuild()
 GroupChange.model_rebuild()
 GroupHistory.model_rebuild()
@@ -2486,11 +2552,13 @@ Named.model_rebuild()
 NamedApprover.model_rebuild()
 NewLibrary.model_rebuild()
 NewRelease.model_rebuild()
+NewReplica.model_rebuild()
 NewWatch.model_rebuild()
 OccupantView.model_rebuild()
 OfferedLibrary.model_rebuild()
 OrganisationApp.model_rebuild()
 OrganisationApps.model_rebuild()
+OrganisationStorage.model_rebuild()
 OwnerTransferred.model_rebuild()
 Passage.model_rebuild()
 Passages.model_rebuild()
@@ -2521,6 +2589,7 @@ RelationType.model_rebuild()
 RelationVocabulary.model_rebuild()
 ReleaseView.model_rebuild()
 Repin.model_rebuild()
+ReplicaShown.model_rebuild()
 ResolveComment.model_rebuild()
 ResolveDocuments.model_rebuild()
 ResolvedDocument.model_rebuild()
@@ -2546,6 +2615,7 @@ StaleRow.model_rebuild()
 StaleTree.model_rebuild()
 StateDefinition.model_rebuild()
 StateView.model_rebuild()
+StorageReplicas.model_rebuild()
 SubscriberView.model_rebuild()
 TransferOwner.model_rebuild()
 TransitionDefinition.model_rebuild()

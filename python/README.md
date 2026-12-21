@@ -52,6 +52,7 @@ app as `app:<id>`, a document by its slug; a string is sent as it is.
 
 - **`doc_chain.chain`**: one document's chain, its versions and what they were built on;
 - **`doc_chain.graph`**: the documents graph, across documents;
+- **`doc_chain.storage`**: an organisation's graph and its replicas, for an igni super admin;
 - **`doc_chain`** itself: documents, folders, projects, sharing and comments.
 
 **`doc_chain.chain`: a document's chain**
@@ -70,6 +71,10 @@ app as `app:<id>`, a document by its slug; a string is sent as it is.
 - `relations` (out, in or both, by type and depth), `path` (fewest relations between two documents);
 - `project_relations`, `project_links`;
 - `decide_relation` (confirm or dismiss a proposed relation), `set_relation_types`.
+
+**`doc_chain.storage`** (an igni super admin's, for any organisation igni gives DocChain)
+- `organisation`, `set` (connects, checks, keeps: DocChain is on), `remove` (DocChain is off; the graph is untouched);
+- `replicas`, `add_replica`, `remove_replica`.
 
 **`doc_chain`**
 - `list_documents`, `tree`, `create_folder`, `update_folder`, `delete_folder`, `place_document`, `project_documents`;

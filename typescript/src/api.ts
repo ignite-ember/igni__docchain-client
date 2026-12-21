@@ -52,6 +52,7 @@ import type {
   FolderProject,
   FolderRow,
   GrantView,
+  GraphConnection,
   GraphCypherAnswers,
   GraphCypherBatch,
   GraphCypherQuery,
@@ -75,9 +76,11 @@ import type {
   Move,
   NewLibrary,
   NewRelease,
+  NewReplica,
   NewWatch,
   OfferedLibrary,
   OrganisationApps,
+  OrganisationStorage,
   OwnerTransferred,
   Passages,
   PlaceDocument,
@@ -113,6 +116,7 @@ import type {
   SharedDocumentPublished,
   StaleQueue,
   StaleTree,
+  StorageReplicas,
   TransferOwner,
   TypeDefinitionInput,
   TypeHistory,
@@ -544,18 +548,55 @@ export class BiApi {
   }
 }
 
+/** `storage`: An organisation's graph and its replicas (an igni super admin's). */
+export class StorageApi {
+  constructor(protected readonly call: Call) {}
+
+  /** Add a replica: filled from Postgres while the others serve, then read like them */
+  addReplica(orgId: Ref, body: NewReplica): Promise<StorageReplicas> {
+    return this.call<StorageReplicas>("POST", `/v1/docchain/storage/${encodeURIComponent(String(idOf(orgId, "org_id")))}/replicas`, { body });
+  }
+
+  /** An organisation's graph, if it has one */
+  organisation(orgId: Ref): Promise<OrganisationStorage> {
+    return this.call<OrganisationStorage>("GET", `/v1/docchain/storage/${encodeURIComponent(String(idOf(orgId, "org_id")))}`, {});
+  }
+
+  /** Forget an organisation's graph, switching DocChain off for it; the graph itself is untouched */
+  remove(orgId: Ref): Promise<void> {
+    return this.call<void>("DELETE", `/v1/docchain/storage/${encodeURIComponent(String(idOf(orgId, "org_id")))}`, { kind: "none" });
+  }
+
+  /** Stop using a replica; its graph is left as it is */
+  removeReplica(orgId: Ref, replicaId: Ref): Promise<StorageReplicas> {
+    return this.call<StorageReplicas>("DELETE", `/v1/docchain/storage/${encodeURIComponent(String(idOf(orgId, "org_id")))}/replicas/${encodeURIComponent(String(idOf(replicaId, "replica_id")))}`, {});
+  }
+
+  /** An organisation's graph replicas and their states */
+  replicas(orgId: Ref): Promise<StorageReplicas> {
+    return this.call<StorageReplicas>("GET", `/v1/docchain/storage/${encodeURIComponent(String(idOf(orgId, "org_id")))}/replicas`, {});
+  }
+
+  /** Connects and checks it is Neo4j 5 or later first: a graph that does not answer is never kept. */
+  set(orgId: Ref, body: GraphConnection): Promise<OrganisationStorage> {
+    return this.call<OrganisationStorage>("PUT", `/v1/docchain/storage/${encodeURIComponent(String(idOf(orgId, "org_id")))}`, { body });
+  }
+}
+
 /** Every operation of the client API. */
 export class DocChainApi {
   readonly chain: ChainApi;
   readonly graph: GraphApi;
   readonly watches: WatchesApi;
   readonly bi: BiApi;
+  readonly storage: StorageApi;
 
   constructor(protected readonly call: Call) {
     this.chain = new ChainApi(call);
     this.graph = new GraphApi(call);
     this.watches = new WatchesApi(call);
     this.bi = new BiApi(call);
+    this.storage = new StorageApi(call);
   }
 
   /** A read-only project of your organisation's, holding a copy of each release from now on. */

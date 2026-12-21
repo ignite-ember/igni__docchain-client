@@ -806,6 +806,14 @@ export interface GrantView {
   identity: string;
 }
 
+/** How to reach a graph: checked by connecting before it is kept. */
+export interface GraphConnection {
+  uri: string;
+  username?: string;
+  password: string;
+  database?: string;
+}
+
 /** Each query's answer, in the order asked; a query refused or failed says why in its own `error`. */
 export interface GraphCypherAnswers {
   answers: Array<CypherAnswer>;
@@ -825,6 +833,17 @@ export interface GraphCypherQuery {
   project_id?: Ref | null;
   semantic_query?: string;
   max_rows?: number;
+}
+
+/** An organisation's graph as the settings page shows it. */
+export interface GraphShown {
+  org_id: string;
+  configured: boolean;
+  uri?: string;
+  username?: string;
+  database?: string;
+  updated_by?: string;
+  updated_at?: string | null;
 }
 
 /** A project's group and who is in it. */
@@ -1079,6 +1098,15 @@ export interface NewRelease {
   notes?: string;
 }
 
+/** NewReplica */
+export interface NewReplica {
+  uri: string;
+  username?: string;
+  password: string;
+  database?: string;
+  name: string;
+}
+
 /** A condition over documents, and who is told when a document starts or stops meeting it. */
 export interface NewWatch {
   name: string;
@@ -1126,6 +1154,13 @@ export interface OrganisationApp {
 /** The organisation's apps a document could be shared with. */
 export interface OrganisationApps {
   apps?: Array<OrganisationApp>;
+}
+
+/** An organisation's graph as DocChain keeps it: never the password. */
+export interface OrganisationStorage {
+  org_id: string;
+  name: string;
+  graph: GraphShown;
 }
 
 /** OwnerTransferred */
@@ -1396,6 +1431,18 @@ export interface Repin {
   to_n: number;
 }
 
+/** A replica as the settings page shows it: never the password. */
+export interface ReplicaShown {
+  id: string;
+  name: string;
+  uri: string;
+  username: string;
+  database: string;
+  state: string;
+  error?: string;
+  updated_at?: string | null;
+}
+
 /** ResolveComment */
 export interface ResolveComment {
   status: string;
@@ -1630,6 +1677,11 @@ export interface StateView {
   name: string;
   label?: string;
   final?: boolean;
+}
+
+/** StorageReplicas */
+export interface StorageReplicas {
+  replicas: Array<ReplicaShown>;
 }
 
 /** An organisation holding a library: the release it holds, and why the last copy failed, if it did. */

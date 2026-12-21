@@ -58,6 +58,7 @@ from doc_chain.models import (
     FolderProject,
     FolderRow,
     GrantView,
+    GraphConnection,
     GraphCypherAnswers,
     GraphCypherBatch,
     GraphCypherQuery,
@@ -81,9 +82,11 @@ from doc_chain.models import (
     Move,
     NewLibrary,
     NewRelease,
+    NewReplica,
     NewWatch,
     OfferedLibrary,
     OrganisationApps,
+    OrganisationStorage,
     OwnerTransferred,
     Passages,
     PlaceDocument,
@@ -119,6 +122,7 @@ from doc_chain.models import (
     SharedDocumentPublished,
     StaleQueue,
     StaleTree,
+    StorageReplicas,
     TransferOwner,
     TypeDefinitionInput,
     TypedFields,
@@ -778,6 +782,67 @@ class BiApi:
         )
 
 
+class StorageApi:
+    """`storage`: An organisation's graph and its replicas (an igni super admin's)."""
+
+    def __init__(self, call: Callable[..., Awaitable[Any]]) -> None:
+        self._call = call
+
+    async def add_replica(self, org_id: Ref, body: NewReplica) -> StorageReplicas:
+        """Add a replica: filled from Postgres while the others serve, then read like them"""
+        return await self._call(
+            'POST',
+            f'/v1/docchain/storage/{_segment(id_of(org_id, "org_id"))}/replicas',
+            body=body,
+            answer=StorageReplicas,
+        )
+
+    async def organisation(self, org_id: Ref) -> OrganisationStorage:
+        """An organisation's graph, if it has one"""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/storage/{_segment(id_of(org_id, "org_id"))}',
+            answer=OrganisationStorage,
+        )
+
+    async def remove(self, org_id: Ref) -> None:
+        """Forget an organisation's graph, switching DocChain off for it; the graph itself is untouched"""
+        return await self._call(
+            'DELETE',
+            f'/v1/docchain/storage/{_segment(id_of(org_id, "org_id"))}',
+            answer=None,
+            kind='none',
+        )
+
+    async def remove_replica(self, org_id: Ref, replica_id: Ref) -> StorageReplicas:
+        """Stop using a replica; its graph is left as it is"""
+        return await self._call(
+            'DELETE',
+            (
+                f'/v1/docchain/storage/{_segment(id_of(org_id, "org_id"))}/replicas'
+                f'/{_segment(id_of(replica_id, "replica_id"))}'
+            ),
+            answer=StorageReplicas,
+        )
+
+    async def replicas(self, org_id: Ref) -> StorageReplicas:
+        """An organisation's graph replicas and their states"""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/storage/{_segment(id_of(org_id, "org_id"))}/replicas',
+            answer=StorageReplicas,
+        )
+
+    async def set(self, org_id: Ref, body: GraphConnection) -> OrganisationStorage:
+        """Connects and checks it is Neo4j 5 or later first: a graph that does not answer is never kept."""
+        return await self._call(
+            'PUT',
+            f'/v1/docchain/storage/{_segment(id_of(org_id, "org_id"))}',
+            body=body,
+            answer=OrganisationStorage,
+        )
+
+
 class DocChainApi:
     """Every operation of the client API; the client provides `_call`."""
 
@@ -785,6 +850,7 @@ class DocChainApi:
     graph: GraphApi
     watches: WatchesApi
     bi: BiApi
+    storage: StorageApi
 
     async def _call(
         self,

@@ -7208,6 +7208,305 @@
           }
         ]
       }
+    },
+    "/v1/docchain/storage/{org_id}": {
+      "get": {
+        "tags": [
+          "Storage"
+        ],
+        "summary": "An organisation's graph, if it has one",
+        "operationId": "storage_organisation",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganisationStorage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Storage"
+        ],
+        "summary": "Set an organisation's graph, switching DocChain on for it",
+        "description": "Connects and checks it is Neo4j 5 or later first: a graph that does not answer is never kept.",
+        "operationId": "storage_set",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GraphConnection"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganisationStorage"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Storage"
+        ],
+        "summary": "Forget an organisation's graph, switching DocChain off for it; the graph itself is untouched",
+        "operationId": "storage_remove",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/storage/{org_id}/replicas": {
+      "get": {
+        "tags": [
+          "Storage"
+        ],
+        "summary": "An organisation's graph replicas and their states",
+        "operationId": "storage_replicas",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageReplicas"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Storage"
+        ],
+        "summary": "Add a replica: filled from Postgres while the others serve, then read like them",
+        "operationId": "storage_add_replica",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewReplica"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageReplicas"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/storage/{org_id}/replicas/{replica_id}": {
+      "delete": {
+        "tags": [
+          "Storage"
+        ],
+        "summary": "Stop using a replica; its graph is left as it is",
+        "operationId": "storage_remove_replica",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "org_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Org Id"
+            }
+          },
+          {
+            "name": "replica_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Replica Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StorageReplicas"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "x-igni-websockets": {
@@ -10741,6 +11040,46 @@
         "title": "GrantView",
         "description": "Let one more person read this document."
       },
+      "GraphConnection": {
+        "properties": {
+          "uri": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "pattern": "^(bolt|neo4j)(\\+s|\\+ssc)?://",
+            "title": "Uri"
+          },
+          "username": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Username",
+            "default": "neo4j"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "format": "password",
+            "title": "Password",
+            "writeOnly": true
+          },
+          "database": {
+            "type": "string",
+            "maxLength": 63,
+            "minLength": 1,
+            "title": "Database",
+            "default": "neo4j"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "uri",
+          "password"
+        ],
+        "title": "GraphConnection",
+        "description": "How to reach a graph: checked by connecting before it is kept."
+      },
       "GraphCypherAnswers": {
         "properties": {
           "answers": {
@@ -10845,6 +11184,57 @@
         ],
         "title": "GraphCypherQuery",
         "description": "A read-only query, its parameters, and where it reads."
+      },
+      "GraphShown": {
+        "properties": {
+          "org_id": {
+            "type": "string",
+            "title": "Org Id"
+          },
+          "configured": {
+            "type": "boolean",
+            "title": "Configured"
+          },
+          "uri": {
+            "type": "string",
+            "title": "Uri",
+            "default": ""
+          },
+          "username": {
+            "type": "string",
+            "title": "Username",
+            "default": ""
+          },
+          "database": {
+            "type": "string",
+            "title": "Database",
+            "default": ""
+          },
+          "updated_by": {
+            "type": "string",
+            "title": "Updated By",
+            "default": ""
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "org_id",
+          "configured"
+        ],
+        "title": "GraphShown",
+        "description": "An organisation's graph as the settings page shows it. Never the password."
       },
       "Group": {
         "properties": {
@@ -11788,6 +12178,52 @@
         "type": "object",
         "title": "NewRelease"
       },
+      "NewReplica": {
+        "properties": {
+          "uri": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "pattern": "^(bolt|neo4j)(\\+s|\\+ssc)?://",
+            "title": "Uri"
+          },
+          "username": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Username",
+            "default": "neo4j"
+          },
+          "password": {
+            "type": "string",
+            "minLength": 1,
+            "format": "password",
+            "title": "Password",
+            "writeOnly": true
+          },
+          "database": {
+            "type": "string",
+            "maxLength": 63,
+            "minLength": 1,
+            "title": "Database",
+            "default": "neo4j"
+          },
+          "name": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Name"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "uri",
+          "password",
+          "name"
+        ],
+        "title": "NewReplica"
+      },
       "NewWatch": {
         "properties": {
           "name": {
@@ -12013,6 +12449,29 @@
         "type": "object",
         "title": "OrganisationApps",
         "description": "The organisation's apps a document could be shared with."
+      },
+      "OrganisationStorage": {
+        "properties": {
+          "org_id": {
+            "type": "string",
+            "title": "Org Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "graph": {
+            "$ref": "#/components/schemas/GraphShown"
+          }
+        },
+        "type": "object",
+        "required": [
+          "org_id",
+          "name",
+          "graph"
+        ],
+        "title": "OrganisationStorage",
+        "description": "An organisation's graph as DocChain keeps it: never the password."
       },
       "OwnerTransferred": {
         "properties": {
@@ -13119,6 +13578,62 @@
         ],
         "title": "Repin"
       },
+      "ReplicaShown": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "uri": {
+            "type": "string",
+            "title": "Uri"
+          },
+          "username": {
+            "type": "string",
+            "title": "Username"
+          },
+          "database": {
+            "type": "string",
+            "title": "Database"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "default": ""
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "uri",
+          "username",
+          "database",
+          "state"
+        ],
+        "title": "ReplicaShown",
+        "description": "A replica as the settings page shows it: never the password."
+      },
       "ResolveComment": {
         "properties": {
           "status": {
@@ -14109,6 +14624,22 @@
         ],
         "title": "StateView",
         "description": "Where a typed document stands among its type's states."
+      },
+      "StorageReplicas": {
+        "properties": {
+          "replicas": {
+            "items": {
+              "$ref": "#/components/schemas/ReplicaShown"
+            },
+            "type": "array",
+            "title": "Replicas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "replicas"
+        ],
+        "title": "StorageReplicas"
       },
       "SubscriberView": {
         "properties": {
