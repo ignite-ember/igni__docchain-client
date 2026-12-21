@@ -26,7 +26,7 @@ DocChain takes the token igni server gives an identity for DocChain's own URL. T
 import { App } from "@ignite-ember/igni-client";
 import { DocChain } from "@ignite-ember/doc-chain";
 
-const app = App.fromEnvironment();
+const app = new App("app-review-bot", { server: "https://igni.acme.internal", keyFile: "app-key.pem" });
 const docChain = DocChain.asApp(app, "https://docchain.example.com");
 const projects = await docChain.findProjects();
 ```
