@@ -521,6 +521,7 @@ export interface DecisionEntry {
   actor_kind: string;
   actor_id: string;
   actor_name?: string;
+  acting_for?: string;
   reason?: string;
   basis?: Array<Basis>;
   policy?: ApprovalPolicyOutput | null;
@@ -550,6 +551,20 @@ export type DecisionState = (typeof DecisionState)[keyof typeof DecisionState];
 export interface DefinedType {
   type: DocumentType;
   outcome: "created" | "unchanged" | "changed";
+}
+
+/** A field taken off a type: hidden from every read, filter, graph and export, its values kept in the versions. */
+export interface DeletedFieldInput {
+  field: FieldDefinitionInput;
+  deleted_at: string;
+  deleted_by?: string;
+}
+
+/** A field taken off a type: hidden from every read, filter, graph and export, its values kept in the versions. */
+export interface DeletedFieldOutput {
+  field: FieldDefinitionOutput;
+  deleted_at: string;
+  deleted_by?: string;
 }
 
 /** DocumentAccessLog */
@@ -702,12 +717,15 @@ export interface FieldDefinitionInput {
   with_time?: boolean;
   choices?: Array<string>;
   choice_details?: Array<ChoiceDetailInput>;
+  fixed_choices?: boolean;
+  removed_choices?: Array<string>;
   multiple?: boolean;
   system?: string;
   grants?: "" | "read" | "write";
   columns?: Array<FieldDefinitionInput>;
   expression?: string;
   result?: ComputedResult;
+  json_schema?: Record<string, unknown> | null;
   group?: string;
   protected?: boolean;
   retired?: boolean;
@@ -730,12 +748,15 @@ export interface FieldDefinitionOutput {
   with_time?: boolean;
   choices?: Array<string>;
   choice_details?: Array<ChoiceDetailOutput>;
+  fixed_choices?: boolean;
+  removed_choices?: Array<string>;
   multiple?: boolean;
   system?: string;
   grants?: "" | "read" | "write";
   columns?: Array<FieldDefinitionOutput>;
   expression?: string;
   result?: ComputedResult;
+  json_schema?: Record<string, unknown> | null;
   group?: string;
   protected?: boolean;
   retired?: boolean;
@@ -768,6 +789,7 @@ export const FieldType = {
   LIST: "list",
   TABLE: "table",
   COMPUTED: "computed",
+  JSON: "json",
 } as const;
 export type FieldType = (typeof FieldType)[keyof typeof FieldType];
 
@@ -806,6 +828,14 @@ export interface GrantView {
   identity: string;
 }
 
+/** How to reach a graph: checked by connecting before it is kept. */
+export interface GraphConnection {
+  uri: string;
+  username?: string;
+  password: string;
+  database?: string;
+}
+
 /** Each query's answer, in the order asked; a query refused or failed says why in its own `error`. */
 export interface GraphCypherAnswers {
   answers: Array<CypherAnswer>;
@@ -825,6 +855,17 @@ export interface GraphCypherQuery {
   project_id?: Ref | null;
   semantic_query?: string;
   max_rows?: number;
+}
+
+/** An organisation's graph as the settings page shows it. */
+export interface GraphShown {
+  org_id: string;
+  configured: boolean;
+  uri?: string;
+  username?: string;
+  database?: string;
+  updated_by?: string;
+  updated_at?: string | null;
 }
 
 /** A project's group and who is in it. */
@@ -1079,6 +1120,15 @@ export interface NewRelease {
   notes?: string;
 }
 
+/** NewReplica */
+export interface NewReplica {
+  uri: string;
+  username?: string;
+  password: string;
+  database?: string;
+  name: string;
+}
+
 /** A condition over documents, and who is told when a document starts or stops meeting it. */
 export interface NewWatch {
   name: string;
@@ -1126,6 +1176,13 @@ export interface OrganisationApp {
 /** The organisation's apps a document could be shared with. */
 export interface OrganisationApps {
   apps?: Array<OrganisationApp>;
+}
+
+/** An organisation's graph as DocChain keeps it: never the password. */
+export interface OrganisationStorage {
+  org_id: string;
+  name: string;
+  graph: GraphShown;
 }
 
 /** OwnerTransferred */
@@ -1396,6 +1453,18 @@ export interface Repin {
   to_n: number;
 }
 
+/** A replica as the settings page shows it: never the password. */
+export interface ReplicaShown {
+  id: string;
+  name: string;
+  uri: string;
+  username: string;
+  database: string;
+  state: string;
+  error?: string;
+  updated_at?: string | null;
+}
+
 /** ResolveComment */
 export interface ResolveComment {
   status: string;
@@ -1632,6 +1701,11 @@ export interface StateView {
   final?: boolean;
 }
 
+/** StorageReplicas */
+export interface StorageReplicas {
+  replicas: Array<ReplicaShown>;
+}
+
 /** An organisation holding a library: the release it holds, and why the last copy failed, if it did. */
 export interface SubscriberView {
   org_id: string;
@@ -1674,6 +1748,7 @@ export interface TypeDefinitionInput {
   states?: Array<StateDefinition>;
   transitions?: Array<TransitionDefinition>;
   access?: Array<AccessRuleInput>;
+  deleted_fields?: Array<DeletedFieldInput>;
 }
 
 /** What a type is: its name, its fields, and the states its documents move through. */
@@ -1686,6 +1761,7 @@ export interface TypeDefinitionOutput {
   states?: Array<StateDefinition>;
   transitions?: Array<TransitionDefinition>;
   access?: Array<AccessRuleOutput>;
+  deleted_fields?: Array<DeletedFieldOutput>;
 }
 
 /** TypeHistory */
@@ -1788,6 +1864,7 @@ export interface VersionRow {
   content: string;
   sources?: Record<string, unknown>;
   author_email?: string | null;
+  acting_for?: string | null;
   created_at?: string | null;
 }
 

@@ -15,7 +15,7 @@ DocChain takes the token igni server gives an identity for DocChain's own URL. T
 | Caller | Constructor | Token from |
 |---|---|---|
 | An app, as itself | `DocChain.asApp(app, url)` | igni-client's `App.tokenFor(url)` |
-| One of an app's spaces (acts as its app) | `DocChain.asSpace(space, url)` | igni-client's `Space.tokenFor(url)` |
+| One of an app's spaces (an end user, with access of its own) | `DocChain.asSpace(space, url)` | igni-client's `Space.tokenFor(url)` |
 | A person | `DocChain.asPerson(person, url)` | igni-client's `Person` or `ApiKey` `.tokenFor(url)` |
 | Code running inside igni (an extension, a VM) | `DocChain.insideIgni()` | igni's loopback door (`IGNI_SERVICE_TOKEN_URL`, `IGNI_SERVICE_TOKEN_SECRET`); the URL is the one igni names |
 | Anything else | `DocChain.withToken(url, supply)` | `supply()`, sync or async |
@@ -39,6 +39,15 @@ An organisation admin switches DocChain on for the app in igni's portal. An app 
 
 An app never opens a document shared with an email domain, nor anything in another organisation.
 
+**Acting for somebody.** An app carrying out one of its people's requests says whom it acts for, and DocChain records
+them beside the app, in the hash, on each version and decision it writes. It is the app's word: it changes nothing the
+app may do. Only an app may say it.
+
+```ts
+const forAda = docChain.actingFor("u_ada"); // the same connection; every call says X-DocChain-Acting-For: u_ada
+await forAda.chain.append(slug, { content: "…", base_n: 3 });
+```
+
 ## The calls
 
 One method per operation of the service, in camelCase, with its types exported from the package. Every operation is
@@ -51,6 +60,7 @@ document by its slug; a string is sent as it is.
 
 - **`doc_chain.chain`**: one document's chain, its versions and what they were built on;
 - **`doc_chain.graph`**: the documents graph, across documents;
+- **`doc_chain.storage`**: an organisation's graph and its replicas, for an igni super admin;
 - **`doc_chain`** itself: documents, folders, projects, sharing and comments.
 
 **`doc_chain.chain`: a document's chain**
@@ -69,6 +79,10 @@ document by its slug; a string is sent as it is.
 - `relations` (out, in or both, by type and depth), `path` (fewest relations between two documents);
 - `projectRelations`, `projectLinks`;
 - `decideRelation` (confirm or dismiss a proposed relation), `setRelationTypes`.
+
+**`doc_chain.storage`** (an igni super admin's, for any organisation igni gives DocChain)
+- `organisation`, `set` (connects, checks, keeps: DocChain is on), `remove` (DocChain is off; the graph is untouched);
+- `replicas`, `addReplica`, `removeReplica`.
 
 **`doc_chain`**
 - `listDocuments`, `tree`, `createFolder`, `updateFolder`, `deleteFolder`, `placeDocument`, `projectDocuments`;

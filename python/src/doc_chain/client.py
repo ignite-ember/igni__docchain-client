@@ -42,6 +42,8 @@ from doc_chain.tokens.supplied import Supplied
 
 #: How many times a read waiting for the graph comes back before it gives up.
 CATCH_UP_TRIES = 3
+#: Whom an app says it acts for (`DocChain.acting_for`).
+ACTING_FOR = 'X-DocChain-Acting-For'
 
 
 class DocChain(DocChainApi):
@@ -57,6 +59,7 @@ class DocChain(DocChainApi):
         consistency: Consistency = 'strong',
         reads_wait: bool = True,
         _changes: Changes | None = None,
+        _acting_for: str = '',
     ) -> None:
         """`consistency`: how its writes reach the graph. `reads_wait`: whether its reads wait for its own eventual
         writes (on by default)."""
@@ -70,6 +73,7 @@ class DocChain(DocChainApi):
         self.consistency: Consistency = consistency
         self._reads_wait = reads_wait
         self._changes = _changes or Changes()
+        self._acting_for = _acting_for
         self.chain = ChainApi(self._call)
         self.graph = GraphApi(self._call)
         self.watches = WatchesApi(self._call)
@@ -109,6 +113,22 @@ class DocChain(DocChainApi):
             consistency=consistency,
             reads_wait=self._reads_wait,
             _changes=self._changes,
+            _acting_for=self._acting_for,
+        )
+        view._url = self._url
+        return view
+
+    def acting_for(self, person: str) -> DocChain:
+        """This app's client acting for `person` (a user id, or its own id for its end user): DocChain records them
+        beside the app, in the hash, on each version and decision it writes. It changes nothing the app may do."""
+        view = DocChain(
+            self._url,
+            self._tokens,
+            http=self._http,
+            consistency=self.consistency,
+            reads_wait=self._reads_wait,
+            _changes=self._changes,
+            _acting_for=person,
         )
         view._url = self._url
         return view
@@ -247,9 +267,10 @@ class DocChain(DocChainApi):
         return response
 
     def _consistency_headers(self, method: str) -> dict[str, str]:
+        acting = {ACTING_FOR: self._acting_for} if self._acting_for else {}
         if method.upper() in ('GET', 'HEAD'):
-            return {AFTER: str(self._changes.newest)} if self._reads_wait and self._changes.newest else {}
-        return {ASK: 'eventual'} if self.consistency == 'eventual' else {}
+            return {AFTER: str(self._changes.newest), **acting} if self._reads_wait and self._changes.newest else acting
+        return {ASK: 'eventual', **acting} if self.consistency == 'eventual' else acting
 
     async def _headers(self, fresh: bool) -> dict[str, str]:
         return {'Authorization': f'Bearer {await self._tokens.token(fresh=fresh)}'}

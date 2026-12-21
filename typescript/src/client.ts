@@ -32,6 +32,8 @@ export interface ClientOptions {
   consistency?: Consistency;
   /** Whether its reads wait for its own eventual writes; on by default. */
   readsWait?: boolean;
+  /** Whom an app says it acts for, recorded beside it on what it writes (`actingFor`). */
+  actingFor?: string;
 }
 
 /** How many times a read waiting for the graph comes back before it gives up. */
@@ -74,6 +76,12 @@ export class DocChain extends DocChainApi {
   /** This client, its writes `consistency`: the same token and the changes it has been given. */
   withConsistency(consistency: Consistency): DocChain {
     return new DocChain(this.url, this.tokens, { ...this.options, consistency }, this.changes);
+  }
+
+  /** This app's client acting for `person` (a user id, or its own id for its end user): DocChain records them beside
+   * the app, in the hash, on each version and decision it writes. It changes nothing the app may do. */
+  actingFor(person: string): DocChain {
+    return new DocChain(this.url, this.tokens, { ...this.options, actingFor: person }, this.changes);
   }
 
   /** The newest change an eventual write of this client was given (0: none); its reads wait for it. */
@@ -200,7 +208,8 @@ export class DocChain extends DocChainApi {
     for (const [name, value] of Object.entries(call.query ?? {})) {
       if (value !== undefined && value !== null) url.searchParams.set(name, String(value));
     }
-    const extra = this.consistencyHeaders(method);
+    const extra: Record<string, string> = this.consistencyHeaders(method);
+    if (this.options.actingFor) extra["X-DocChain-Acting-For"] = this.options.actingFor;
     const attempt = async (fresh: boolean) =>
       this.fetcher(url, {
         method,

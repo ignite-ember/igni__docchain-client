@@ -80,6 +80,7 @@ NAMESPACES = {
     'graph': ('GraphApi', 'The documents graph: Cypher, search, relations and paths.'),
     'watches': ('WatchesApi', 'Watches: conditions over documents, and the events that tell whom they name.'),
     'bi': ('BiApi', "The BI export: how current it is, and what it holds (an admin's)."),
+    'storage': ('StorageApi', "An organisation's graph and its replicas (an igni super admin's)."),
 }
 
 
