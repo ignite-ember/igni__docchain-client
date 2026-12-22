@@ -13,6 +13,7 @@ import type {
   AskForAccess,
   BiConfigChange,
   BiConfigView,
+  BiLogin,
   BiStatus,
   BindFolder,
   BlockedBy,
@@ -22,8 +23,12 @@ import type {
   BulkDeleted,
   BulkDocuments,
   BulkDocumentsDone,
+  BulkMoves,
+  BulkMovesDone,
   BulkVersions,
   BulkVersionsDone,
+  Carrying,
+  CarryingView,
   ChainReport,
   ChangeType,
   Colleagues,
@@ -35,6 +40,7 @@ import type {
   DecideEdge,
   DecisionReason,
   DefinedType,
+  DeletedDocuments,
   DocumentAccessLog,
   DocumentAccessView,
   DocumentDecisions,
@@ -47,6 +53,9 @@ import type {
   EdgeEvidence,
   EdgeReview,
   ErasedDocuments,
+  ExportAsked,
+  ExportPage,
+  ExportStarted,
   FieldLibrary,
   Folder,
   FolderProject,
@@ -71,6 +80,8 @@ import type {
   Lineage,
   LineageEdge,
   LockedDocument,
+  MayAnswer,
+  MayAsked,
   MentionOptions,
   MetadataSchema,
   Move,
@@ -93,6 +104,7 @@ import type {
   ProjectRelations,
   ProjectRow,
   ProjectStatus,
+  PurgeAnswer,
   Readiness,
   Recipients,
   RelationDecision,
@@ -108,6 +120,9 @@ import type {
   SaveDraft,
   SavedQueries,
   SavedQuery,
+  SavedQueryAnswers,
+  SavedQueryBatch,
+  SavedQuerySavers,
   SavedQueryView,
   SearchResults,
   SettleAsk,
@@ -160,11 +175,14 @@ const SHAPES: Record<string, Shape> = {
   "BulkDocument": { audience: "subject", writers: "subject", relations: { shape: "RelationDeclaration" } },
   "BulkDocumentAccess": { slug: "slug", readers: "subject", writers: "subject" },
   "BulkDocuments": { documents: { shape: "BulkDocument" } },
+  "BulkMove": { slug: "slug" },
+  "BulkMoves": { moves: { shape: "BulkMove" } },
   "BulkVersion": { slug: "slug", relations: { shape: "RelationDeclaration" } },
   "BulkVersions": { versions: { shape: "BulkVersion" } },
   "ChangeType": { definition: { shape: "TypeDefinitionInput" } },
   "CreateFolder": { parent_id: "ref", folder_id: "ref" },
   "DeletedFieldInput": { field: { shape: "FieldDefinitionInput" } },
+  "ExportAsked": { project_id: "ref" },
   "FieldDefinitionInput": { columns: { shape: "FieldDefinitionInput" }, writers: "subject" },
   "GraphCypherBatch": { project_id: "ref" },
   "GraphCypherQuery": { project_id: "ref" },
@@ -173,6 +191,7 @@ const SHAPES: Record<string, Shape> = {
   "PlaceDocument": { parent_id: "ref" },
   "PostComment": { parent_id: "ref" },
   "RelationDeclaration": { target: "slug" },
+  "SavedQuerySavers": { saver_ids: "ref" },
   "SharedDocumentPublish": { audience: "subject", project_id: "ref", approval_policy: { shape: "ApprovalPolicyInput" } },
   "TransferOwner": { user_id: "ref" },
   "TransitionDefinition": { by: "subject" },
@@ -228,9 +247,14 @@ export class ChainApi {
     return this.call<DocumentDecisions>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/decisions`, {});
   }
 
-  /** Unpublish a shared document. */
+  /** Mark a document deleted: out of every read, every version kept, until undeleted or purged. */
   delete(slug: Slug): Promise<void> {
     return this.call<void>("DELETE", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}`, { kind: "none" });
+  }
+
+  /** Documents marked deleted that the caller may undelete or purge, the latest first */
+  deleted(query: { limit?: number; before?: string | null } = {}): Promise<DeletedDocuments> {
+    return this.call<DeletedDocuments>("GET", `/v1/docchain/deleted`, { query });
   }
 
   /** Throw the edit in progress away: its text was written as a version another way. */
@@ -286,6 +310,11 @@ export class ChainApi {
   /** Turn the draft into a version. */
   publishDraft(slug: Slug): Promise<DraftPublished> {
     return this.call<DraftPublished>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/draft/publish`, {});
+  }
+
+  /** Refused (409) while anything blocks it, naming each; a dry run answers what would be purged, in order, or what blocks it, and removes nothing. */
+  purge(slug: Slug, query: { with_dependents?: boolean; dry_run?: boolean } = {}): Promise<PurgeAnswer> {
+    return this.call<PurgeAnswer>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/purge`, { query });
   }
 
   /** Pull a co-authored chain */
@@ -363,6 +392,11 @@ export class ChainApi {
     return this.call<OwnerTransferred>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/owner`, { body: resolve(SHAPES, "TransferOwner", body) });
   }
 
+  /** Undelete a document: back as it was, every version and hash the same */
+  undelete(slug: Slug): Promise<void> {
+    return this.call<void>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/undelete`, { kind: "none" });
+  }
+
   /** Verify a document's version history against its hash chain */
   verify(slug: Slug): Promise<ChainReport> {
     return this.call<ChainReport>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/chain`, {});
@@ -388,6 +422,11 @@ export class ChainApi {
 export class GraphApi {
   constructor(protected readonly call: Call) {}
 
+  /** A project's carrying rules */
+  carrying(projectId: Ref): Promise<CarryingView> {
+    return this.call<CarryingView>("GET", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/carrying`, {});
+  }
+
   /** Run your own read-only Cypher over the documents you may open, in one project or all of them */
   cypher(body: GraphCypherQuery): Promise<CypherAnswer> {
     return this.call<CypherAnswer>("POST", `/v1/docchain/graph/cypher`, { body: resolve(SHAPES, "GraphCypherQuery", body) });
@@ -401,6 +440,11 @@ export class GraphApi {
   /** By whoever may write its source document; outside the version's hash, as a derivation edge's judgement is. */
   decideRelation(relationId: Ref, body: RelationDecision): Promise<RelationRow> {
     return this.call<RelationRow>("POST", `/v1/docchain/relations/${encodeURIComponent(String(idOf(relationId, "relation_id")))}/decision`, { body });
+  }
+
+  /** Of `documents` (slugs), the ones the caller may take `action` on: readable, and a rule of their type granting `action:<action>` names them, its condition holding now. */
+  may(body: MayAsked): Promise<MayAnswer> {
+    return this.call<MayAnswer>("POST", `/v1/docchain/may`, { body });
   }
 
   /** The chain of fewest relations between two documents (weighed routes: Cypher over RELATES) */
@@ -423,6 +467,11 @@ export class GraphApi {
     return this.call<SavedQueries>("GET", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/queries`, {});
   }
 
+  /** A page of your export: each document as its pinned version holds it */
+  readExport(exportId: Ref, query: { after?: number; limit?: number; content?: boolean } = {}): Promise<ExportPage> {
+    return this.call<ExportPage>("GET", `/v1/docchain/exports/${encodeURIComponent(String(idOf(exportId, "export_id")))}`, { query });
+  }
+
   /** A document's typed relations, walked by type and depth */
   relations(slug: Slug, query: { type?: Array<string>; depth?: number; direction?: string; include_candidates?: boolean } = {}): Promise<RelationEdges> {
     return this.call<RelationEdges>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/relations`, { query });
@@ -431,6 +480,11 @@ export class GraphApi {
   /** Remove a project's saved query */
   removeQuery(projectId: Ref, name: string): Promise<void> {
     return this.call<void>("DELETE", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/queries/${encodeURIComponent(String(name))}`, { kind: "none" });
+  }
+
+  /** Each query as `run_query` would answer it, but what the caller may see is worked out once for all of them, in one transaction. */
+  runQueries(projectId: Ref, body: SavedQueryBatch): Promise<SavedQueryAnswers> {
+    return this.call<SavedQueryAnswers>("POST", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/queries/run-many`, { body });
   }
 
   /** Run a project's saved query over what you may open */
@@ -448,6 +502,11 @@ export class GraphApi {
     return this.call<SearchResults>("GET", `/v1/docchain/shared/search`, { query: resolve(SHAPES, "?search", query) as Record<string, unknown> });
   }
 
+  /** By the project's creator or an organisation's admin: who, named in which fields of a type, reads or writes what reaches such a document along which relations, in at most how many hops. */
+  setCarrying(projectId: Ref, body: Carrying): Promise<CarryingView> {
+    return this.call<CarryingView>("PUT", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/carrying`, { body });
+  }
+
   /** By the project's creator or an organisation's admin: the types bind everybody who files in it. */
   setRelationTypes(projectId: Ref, body: RelationVocabulary): Promise<ProjectRow> {
     return this.call<ProjectRow>("PUT", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/relation-types`, { body });
@@ -456,6 +515,11 @@ export class GraphApi {
   /** Documents closest in meaning to this one, among those you can open. */
   similar(slug: Slug, query: { limit?: number } = {}): Promise<SearchResults> {
     return this.call<SearchResults>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/similar`, { query });
+  }
+
+  /** Decided once: what you may see now, each document at its head version now. */
+  startExport(body: ExportAsked): Promise<ExportStarted> {
+    return this.call<ExportStarted>("POST", `/v1/docchain/exports`, { body: resolve(SHAPES, "ExportAsked", body) });
   }
 }
 
@@ -536,6 +600,21 @@ export class BiApi {
   /** The BI export's configuration */
   config(): Promise<BiConfigView> {
     return this.call<BiConfigView>("GET", `/v1/docchain/bi/config`, {});
+  }
+
+  /** Switch off the BI export for this organisation */
+  disable(): Promise<BiStatus> {
+    return this.call<BiStatus>("POST", `/v1/docchain/bi/disable`, {});
+  }
+
+  /** Switch on the BI export for this organisation: its login, with the password shown this once */
+  enable(): Promise<BiLogin> {
+    return this.call<BiLogin>("POST", `/v1/docchain/bi/enable`, {});
+  }
+
+  /** A new password for the BI export's login, shown this once; the old one stops working */
+  newPassword(): Promise<BiLogin> {
+    return this.call<BiLogin>("POST", `/v1/docchain/bi/password`, {});
   }
 
   /** Fields left out, relation columns, pinned column names; the tables are made again within moments. */
@@ -621,23 +700,28 @@ export class DocChainApi {
   }
 
   /** Up to 1,000 documents, as one change. */
-  bulkAccess(body: BulkAccess): Promise<BulkAccessDone> {
-    return this.call<BulkAccessDone>("PUT", `/v1/docchain/bulk/access`, { body: resolve(SHAPES, "BulkAccess", body) });
+  bulkAccess(body: BulkAccess, query: { keep_going?: boolean; dry_run?: boolean } = {}): Promise<BulkAccessDone> {
+    return this.call<BulkAccessDone>("PUT", `/v1/docchain/bulk/access`, { query, body: resolve(SHAPES, "BulkAccess", body) });
   }
 
   /** Up to 1,000 of the caller's documents, as one change. */
-  bulkDelete(body: BulkDelete): Promise<BulkDeleted> {
-    return this.call<BulkDeleted>("POST", `/v1/docchain/bulk/delete`, { body: resolve(SHAPES, "BulkDelete", body) });
+  bulkDelete(body: BulkDelete, query: { keep_going?: boolean; dry_run?: boolean } = {}): Promise<BulkDeleted> {
+    return this.call<BulkDeleted>("POST", `/v1/docchain/bulk/delete`, { query, body: resolve(SHAPES, "BulkDelete", body) });
   }
 
   /** Up to 1,000 documents into one project, as one change. */
-  bulkDocuments(projectId: Ref, body: BulkDocuments): Promise<BulkDocumentsDone> {
-    return this.call<BulkDocumentsDone>("POST", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/bulk/documents`, { body: resolve(SHAPES, "BulkDocuments", body) });
+  bulkDocuments(projectId: Ref, body: BulkDocuments, query: { keep_going?: boolean; dry_run?: boolean } = {}): Promise<BulkDocumentsDone> {
+    return this.call<BulkDocumentsDone>("POST", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/bulk/documents`, { query, body: resolve(SHAPES, "BulkDocuments", body) });
+  }
+
+  /** Up to 1,000 documents, as one change: each moved as a single move would be, by whoever its transition names, recorded in its ledger. */
+  bulkMoves(body: BulkMoves, query: { keep_going?: boolean; dry_run?: boolean } = {}): Promise<BulkMovesDone> {
+    return this.call<BulkMovesDone>("POST", `/v1/docchain/bulk/moves`, { query, body: resolve(SHAPES, "BulkMoves", body) });
   }
 
   /** Up to 1,000 versions, as one change: each as a single write would be, against its own `base_n`. */
-  bulkVersions(body: BulkVersions): Promise<BulkVersionsDone> {
-    return this.call<BulkVersionsDone>("POST", `/v1/docchain/bulk/versions`, { body: resolve(SHAPES, "BulkVersions", body) });
+  bulkVersions(body: BulkVersions, query: { keep_going?: boolean; dry_run?: boolean } = {}): Promise<BulkVersionsDone> {
+    return this.call<BulkVersionsDone>("POST", `/v1/docchain/bulk/versions`, { query, body: resolve(SHAPES, "BulkVersions", body) });
   }
 
   /** Add, rename, change or remove fields. */
@@ -658,6 +742,11 @@ export class DocChainApi {
   /** Create Group */
   createGroup(projectId: Ref, body: GroupName): Promise<Group> {
     return this.call<Group>("POST", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/groups`, { body });
+  }
+
+  /** A group of the whole organisation (a role, say): an organisation admin's to make and manage. */
+  createOrgGroup(body: GroupName): Promise<Group> {
+    return this.call<Group>("POST", `/v1/docchain/groups`, { body });
   }
 
   /** 409 with the existing project when the name is taken, case aside: the caller offers to join it. */
@@ -743,6 +832,11 @@ export class DocChainApi {
   /** List Groups */
   listGroups(projectId: Ref): Promise<GroupList> {
     return this.call<GroupList>("GET", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/groups`, {});
+  }
+
+  /** The organisation's own groups, named in any of its projects. */
+  listOrgGroups(): Promise<GroupList> {
+    return this.call<GroupList>("GET", `/v1/docchain/groups`, {});
   }
 
   /** List Types */
@@ -858,6 +952,11 @@ export class DocChainApi {
   /** By the project's creator or an organisation's admin: the keys bind everybody who files in it. */
   setMetadataSchema(projectId: Ref, body: MetadataSchema): Promise<ProjectRow> {
     return this.call<ProjectRow>("PUT", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/metadata-schema`, { body });
+  }
+
+  /** By the project's creator or an organisation's admin: who else may save queries; empty = only them. */
+  setSavedQuerySavers(projectId: Ref, body: SavedQuerySavers): Promise<ProjectRow> {
+    return this.call<ProjectRow>("PUT", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/saved-query-savers`, { body: resolve(SHAPES, "SavedQuerySavers", body) });
   }
 
   /** Let them in, or do not. */

@@ -36,14 +36,14 @@ export interface AccessLogEntry {
 /** Grants `who` `grants` on the type's documents, those `when` holds for. */
 export interface AccessRuleInput {
   who: Subject;
-  grants: "read" | "write" | "create";
+  grants: string;
   when?: ConditionInput | null;
 }
 
 /** Grants `who` `grants` on the type's documents, those `when` holds for. */
 export interface AccessRuleOutput {
   who: string;
-  grants: "read" | "write" | "create";
+  grants: string;
   when?: ConditionOutput | null;
 }
 
@@ -161,6 +161,12 @@ export interface BatchedQuery {
   parameters?: Record<string, unknown>;
 }
 
+/** One saved query of a batch: its name and its own parameters. */
+export interface BatchedSavedQuery {
+  name: string;
+  parameters?: Record<string, unknown>;
+}
+
 /** One document below another: how far down, how it is reached, its decision and its readiness. */
 export interface Below {
   document_id?: string;
@@ -273,6 +279,8 @@ export interface BulkAccess {
 /** BulkAccessDone */
 export interface BulkAccessDone {
   slugs: Array<string>;
+  refused?: Array<BulkRefused>;
+  dry_run?: boolean;
 }
 
 /** BulkDelete */
@@ -283,6 +291,8 @@ export interface BulkDelete {
 /** BulkDeleted */
 export interface BulkDeleted {
   slugs: Array<string>;
+  refused?: Array<BulkRefused>;
+  dry_run?: boolean;
 }
 
 /** One document to publish, and what its first version says, if anything. */
@@ -323,6 +333,33 @@ export interface BulkDocuments {
 /** BulkDocumentsDone */
 export interface BulkDocumentsDone {
   documents: Array<BulkDocumentDone>;
+  refused?: Array<BulkRefused>;
+  dry_run?: boolean;
+}
+
+/** One document moved along one of its type's transitions. */
+export interface BulkMove {
+  slug: Slug;
+  to: string;
+  reason?: string;
+}
+
+/** BulkMoveDone */
+export interface BulkMoveDone {
+  slug: string;
+  state: string;
+}
+
+/** BulkMoves */
+export interface BulkMoves {
+  moves: Array<BulkMove>;
+}
+
+/** BulkMovesDone */
+export interface BulkMovesDone {
+  moves: Array<BulkMoveDone>;
+  refused?: Array<BulkRefused>;
+  dry_run?: boolean;
 }
 
 /** What one bulk item did. */
@@ -332,6 +369,14 @@ export const BulkOutcome = {
   UNCHANGED: "unchanged",
 } as const;
 export type BulkOutcome = (typeof BulkOutcome)[keyof typeof BulkOutcome];
+
+/** An item a call that keeps going left out: by its place, with what its single request would have answered. */
+export interface BulkRefused {
+  i: number;
+  name: string;
+  status: number;
+  detail: string;
+}
 
 /** The next version of one document. */
 export interface BulkVersion {
@@ -357,6 +402,29 @@ export interface BulkVersions {
 /** BulkVersionsDone */
 export interface BulkVersionsDone {
   versions: Array<BulkVersionDone>;
+  refused?: Array<BulkRefused>;
+  dry_run?: boolean;
+}
+
+/** A carrying rule as a person writes it: by names. */
+export interface CarryRule {
+  grants?: "read" | "write";
+  to: string;
+  fields: Array<string>;
+  via: Array<string>;
+  hops?: number;
+  from?: Array<string>;
+}
+
+/** A project's carrying rules (`docs/ACCESS_RULES.md`, "Carrying by named fields"). */
+export interface Carrying {
+  rules?: Array<CarryRule>;
+}
+
+/** CarryingView */
+export interface CarryingView {
+  rules: Array<CarryRule>;
+  warnings?: Array<string>;
 }
 
 /** The first place a chain does not hold, and what is wrong there. */
@@ -499,6 +567,12 @@ export interface CreateProject {
   name: string;
 }
 
+/** The first stage still waiting for approvals on the head version. */
+export interface CurrentApprovalStage {
+  name: string;
+  approvers?: Array<NamedApprover>;
+}
+
 /** What a query returned, or why it did not run. */
 export interface CypherAnswer {
   columns?: Array<string>;
@@ -553,6 +627,21 @@ export interface DefinedType {
   outcome: "created" | "unchanged" | "changed";
 }
 
+/** A document marked deleted, as its deleter may see it. */
+export interface DeletedDocument {
+  slug: string;
+  title: string;
+  project_id?: string | null;
+  deleted_at: string;
+  deleted_by: string;
+}
+
+/** A page of documents marked deleted, the latest first; `next` asks for the page after it. */
+export interface DeletedDocuments {
+  documents?: Array<DeletedDocument>;
+  next?: string | null;
+}
+
 /** A field taken off a type: hidden from every read, filter, graph and export, its values kept in the versions. */
 export interface DeletedFieldInput {
   field: FieldDefinitionInput;
@@ -586,6 +675,7 @@ export interface DocumentDecisions {
   versions?: Array<VersionDecision>;
   entries?: Array<DecisionEntry>;
   approvers?: Array<NamedApprover>;
+  current_stage?: CurrentApprovalStage | null;
   yours?: YourDecisions;
 }
 
@@ -672,11 +762,14 @@ export const DueKind = {
 } as const;
 export type DueKind = (typeof DueKind)[keyof typeof DueKind];
 
-/** `days` after (before, when negative) a document's date field (`field:<name>`) or the time it entered its state (`state`). */
+/** `days` after (before, when negative) a document's date field (`field:<name>`) or the time it entered its state (`state`), at a specific time of day in a time zone. */
 export interface DueMoment {
   of: string;
   days: number;
+  zone?: string;
+  at?: string | null;
   every_days?: number | null;
+  late?: boolean;
 }
 
 /** Why an edge is believed, which is not the same as who said so. */
@@ -702,6 +795,47 @@ export interface ErasedDocuments {
   erased: number;
 }
 
+/** What to export: every document the caller may see in a project, of a type, or that their own query names. */
+export interface ExportAsked {
+  project_id?: Ref | null;
+  type?: string | null;
+  cypher?: string | null;
+  parameters?: Record<string, unknown>;
+}
+
+/** ExportPage */
+export interface ExportPage {
+  export_id: string;
+  count: number;
+  expires_at: string;
+  items: Array<ExportedVersion>;
+  next_after?: number | null;
+}
+
+/** ExportStarted */
+export interface ExportStarted {
+  export_id: string;
+  count: number;
+  created_at: string;
+  expires_at: string;
+}
+
+/** One document of an export, as its pinned version holds it; `removed` once the document is gone. */
+export interface ExportedVersion {
+  i: number;
+  document_id: string;
+  n: number;
+  removed?: boolean;
+  slug?: string;
+  title?: string;
+  created_at?: string | null;
+  author_id?: string;
+  acting_for?: string;
+  chain_hash?: string;
+  values?: Record<string, unknown>;
+  content?: string | null;
+}
+
 /** One field of a type. */
 export interface FieldDefinitionInput {
   id?: string;
@@ -723,6 +857,7 @@ export interface FieldDefinitionInput {
   system?: string;
   grants?: "" | "read" | "write";
   columns?: Array<FieldDefinitionInput>;
+  unique?: boolean;
   expression?: string;
   result?: ComputedResult;
   json_schema?: Record<string, unknown> | null;
@@ -754,6 +889,7 @@ export interface FieldDefinitionOutput {
   system?: string;
   grants?: "" | "read" | "write";
   columns?: Array<FieldDefinitionOutput>;
+  unique?: boolean;
   expression?: string;
   result?: ComputedResult;
   json_schema?: Record<string, unknown> | null;
@@ -868,7 +1004,7 @@ export interface GraphShown {
   updated_at?: string | null;
 }
 
-/** A project's group and who is in it. */
+/** A project's group, or the organisation's, and who is in it. */
 export interface Group {
   id: string;
   project_id: string;
@@ -998,6 +1134,7 @@ export interface LibraryView {
   org_id: string;
   project_id: string;
   newest_release?: number;
+  allowed_organisations?: Array<string>;
 }
 
 /** What a version was built on, and what was built on it. */
@@ -1035,6 +1172,19 @@ export interface LockedDocument {
   owner_email?: string;
   asked?: boolean;
   declined?: boolean;
+}
+
+/** Which documents a caller may take an action on: the rest refused, a document they may not read among them. */
+export interface MayAnswer {
+  action: string;
+  allowed: Array<string>;
+  refused: Array<string>;
+}
+
+/** Whether the caller may take one of a type's own actions on these documents. */
+export interface MayAsked {
+  action: string;
+  documents: Array<string>;
 }
 
 /** One person a comment could name, and whether they could read it. */
@@ -1113,11 +1263,13 @@ export interface NamedApprover {
 /** NewLibrary */
 export interface NewLibrary {
   name?: string;
+  allowed_organisations?: Array<string>;
 }
 
 /** NewRelease */
 export interface NewRelease {
   notes?: string;
+  document_versions?: Record<string, number>;
 }
 
 /** NewReplica */
@@ -1138,7 +1290,7 @@ export interface NewWatch {
   condition?: ConditionInput | null;
   fires?: WatchFires;
   fields?: Array<string>;
-  due?: DueMoment | null;
+  due?: Array<DueMoment>;
   skip_actor?: boolean;
   notify?: Array<Subject>;
 }
@@ -1160,6 +1312,7 @@ export interface OfferedLibrary {
   org_id: string;
   project_id: string;
   newest_release?: number;
+  allowed_organisations?: Array<string>;
   accepted?: boolean;
   copy_project_id?: string;
   release_n?: number;
@@ -1288,6 +1441,8 @@ export interface ProjectRow {
   created_at?: string | null;
   metadata_schema?: Record<string, string>;
   relation_types?: Record<string, RelationType>;
+  carrying?: Array<StoredCarryRule>;
+  saved_query_saver_ids?: Array<string>;
 }
 
 /** A project's header: what it holds, and what is waiting on somebody. */
@@ -1313,9 +1468,30 @@ export interface PublishedLibrary {
   org_id: string;
   project_id: string;
   newest_release?: number;
+  allowed_organisations?: Array<string>;
   offered_to?: Array<string>;
   releases?: Array<ReleaseView>;
   subscribers?: Array<SubscriberView>;
+}
+
+/** What was purged, ends of chains first; or, refused, what blocks it and nothing purged. */
+export interface PurgeAnswer {
+  purged?: Array<PurgedDocument>;
+  blocked?: Array<PurgeBlock>;
+  dry_run?: boolean;
+}
+
+/** Why one document cannot be purged now. */
+export interface PurgeBlock {
+  slug: string;
+  title: string;
+  reason: string;
+}
+
+/** A document purged, or that would be. */
+export interface PurgedDocument {
+  slug: string;
+  title: string;
 }
 
 /** A document's readiness, and why. */
@@ -1495,6 +1671,7 @@ export interface ResolvedDocuments {
 /** What a document id names now. */
 export const ResolvedStatus = {
   LIVE: "live",
+  DELETED: "deleted",
   REMOVED: "removed",
   UNKNOWN: "unknown",
 } as const;
@@ -1539,6 +1716,23 @@ export interface SavedQuery {
   cypher: string;
   parameters?: Record<string, unknown>;
   if_version?: number;
+}
+
+/** Each saved query's answer, in the order asked; a query refused or failed says why in its own `error`. */
+export interface SavedQueryAnswers {
+  answers: Array<CypherAnswer>;
+}
+
+/** Several saved queries answered as one, from one reading of what the caller may see. */
+export interface SavedQueryBatch {
+  queries: Array<BatchedSavedQuery>;
+  semantic_query?: string;
+  max_rows?: number;
+}
+
+/** Who may save a project's queries besides creator and admin: identities (group:<id>, user id, app:<id>). */
+export interface SavedQuerySavers {
+  saver_ids?: Array<Ref>;
 }
 
 /** SavedQueryView */
@@ -1706,6 +1900,16 @@ export interface StorageReplicas {
   replicas: Array<ReplicaShown>;
 }
 
+/** A carrying rule as a project keeps it: by the permanent ids of its types and fields. */
+export interface StoredCarryRule {
+  grants?: "read" | "write";
+  to_type_id: string;
+  field_ids: Array<string>;
+  via: Array<string>;
+  hops?: number;
+  from_type_ids?: Array<string>;
+}
+
 /** An organisation holding a library: the release it holds, and why the last copy failed, if it did. */
 export interface SubscriberView {
   org_id: string;
@@ -1748,6 +1952,7 @@ export interface TypeDefinitionInput {
   states?: Array<StateDefinition>;
   transitions?: Array<TransitionDefinition>;
   access?: Array<AccessRuleInput>;
+  actions?: Array<string>;
   deleted_fields?: Array<DeletedFieldInput>;
 }
 
@@ -1761,6 +1966,7 @@ export interface TypeDefinitionOutput {
   states?: Array<StateDefinition>;
   transitions?: Array<TransitionDefinition>;
   access?: Array<AccessRuleOutput>;
+  actions?: Array<string>;
   deleted_fields?: Array<DeletedFieldOutput>;
 }
 
@@ -1875,6 +2081,7 @@ export interface WatchChange {
   condition?: ConditionInput | null;
   fires?: WatchFires | null;
   fields?: Array<string> | null;
+  due?: Array<DueMoment> | null;
   skip_actor?: boolean | null;
   notify?: Array<Subject> | null;
 }
@@ -1925,7 +2132,7 @@ export interface WatchView {
   condition: ConditionOutput | null;
   fires: string;
   fields?: Array<string>;
-  due?: DueMoment | null;
+  due?: Array<DueMoment>;
   skip_actor?: boolean;
   notify: Array<string>;
   state: string;

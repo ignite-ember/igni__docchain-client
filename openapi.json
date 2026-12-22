@@ -1809,6 +1809,53 @@
         }
       }
     },
+    "/v1/docchain/may": {
+      "post": {
+        "tags": [
+          "Types"
+        ],
+        "summary": "Who may take a type's action",
+        "description": "Of `documents` (slugs), the ones the caller may take `action` on: readable, and a rule of their type granting\n`action:<action>` names them, its condition holding now. DocChain answers; the application acts.",
+        "operationId": "graph_may",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MayAsked"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MayAnswer"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/docchain/projects/{project_id}/groups": {
       "get": {
         "tags": [
@@ -1939,6 +1986,108 @@
             "description": "Unprocessable Content"
           }
         }
+      }
+    },
+    "/v1/docchain/groups": {
+      "get": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "List Org Groups",
+        "description": "The organisation's own groups, named in any of its projects.",
+        "operationId": "list_org_groups",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "Groups"
+        ],
+        "summary": "Create Org Group",
+        "description": "A group of the whole organisation (a role, say): an organisation admin's to make and manage.",
+        "operationId": "create_org_group",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupName"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Group"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Conflict",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Content",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GroupRefusal"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/v1/docchain/groups/{group_id}": {
@@ -2511,6 +2660,30 @@
               "type": "string",
               "title": "Project Id"
             }
+          },
+          {
+            "name": "keep_going",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Keep each item that holds; leave out, and name in `refused`, each refused one",
+              "default": false,
+              "title": "Keep Going"
+            },
+            "description": "Keep each item that holds; leave out, and name in `refused`, each refused one"
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the call and keep nothing: the answer is what it would do",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the call and keep nothing: the answer is what it would do"
           }
         ],
         "requestBody": {
@@ -2555,15 +2728,46 @@
         "summary": "Write the next version of many documents",
         "description": "Up to 1,000 versions, as one change: each as a single write would be, against its own `base_n`.",
         "operationId": "bulk_versions",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "keep_going",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Keep each item that holds; leave out, and name in `refused`, each refused one",
+              "default": false,
+              "title": "Keep Going"
+            },
+            "description": "Keep each item that holds; leave out, and name in `refused`, each refused one"
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the call and keep nothing: the answer is what it would do",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the call and keep nothing: the answer is what it would do"
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/BulkVersions"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -2586,12 +2790,7 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       }
     },
     "/v1/docchain/bulk/access": {
@@ -2602,15 +2801,46 @@
         "summary": "Set many documents' readers and writers",
         "description": "Up to 1,000 documents, as one change. `readers` adds named readers (a grant only adds, as one does);\n`writers` replaces the writers. Their owner's only, as one by one.",
         "operationId": "bulk_access",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "keep_going",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Keep each item that holds; leave out, and name in `refused`, each refused one",
+              "default": false,
+              "title": "Keep Going"
+            },
+            "description": "Keep each item that holds; leave out, and name in `refused`, each refused one"
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the call and keep nothing: the answer is what it would do",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the call and keep nothing: the answer is what it would do"
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/BulkAccess"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -2633,12 +2863,7 @@
               }
             }
           }
-        },
-        "security": [
-          {
-            "HTTPBearer": []
-          }
-        ]
+        }
       }
     },
     "/v1/docchain/bulk/delete": {
@@ -2649,15 +2874,46 @@
         "summary": "Delete many documents",
         "description": "Up to 1,000 of the caller's documents, as one change.",
         "operationId": "bulk_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "keep_going",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Keep each item that holds; leave out, and name in `refused`, each refused one",
+              "default": false,
+              "title": "Keep Going"
+            },
+            "description": "Keep each item that holds; leave out, and name in `refused`, each refused one"
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the call and keep nothing: the answer is what it would do",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the call and keep nothing: the answer is what it would do"
+          }
+        ],
         "requestBody": {
+          "required": true,
           "content": {
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/BulkDelete"
               }
             }
-          },
-          "required": true
+          }
         },
         "responses": {
           "200": {
@@ -2680,12 +2936,80 @@
               }
             }
           }
-        },
+        }
+      }
+    },
+    "/v1/docchain/bulk/moves": {
+      "post": {
+        "tags": [
+          "Bulk"
+        ],
+        "summary": "Move many documents along their types' transitions",
+        "description": "Up to 1,000 documents, as one change: each moved as a single move would be, by whoever its transition names,\nrecorded in its ledger.",
+        "operationId": "bulk_moves",
         "security": [
           {
             "HTTPBearer": []
           }
-        ]
+        ],
+        "parameters": [
+          {
+            "name": "keep_going",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Keep each item that holds; leave out, and name in `refused`, each refused one",
+              "default": false,
+              "title": "Keep Going"
+            },
+            "description": "Keep each item that holds; leave out, and name in `refused`, each refused one"
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Try the call and keep nothing: the answer is what it would do",
+              "default": false,
+              "title": "Dry Run"
+            },
+            "description": "Try the call and keep nothing: the answer is what it would do"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BulkMoves"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BulkMovesDone"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v1/docchain/shared/search": {
@@ -3404,7 +3728,7 @@
           "Documents"
         ],
         "summary": "Chain Delete",
-        "description": "Unpublish a shared document.",
+        "description": "Mark a document deleted: out of every read, every version kept, until undeleted or purged.",
         "operationId": "chain_delete",
         "security": [
           {
@@ -3468,6 +3792,181 @@
               "text/html": {
                 "schema": {
                   "type": "string"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/deleted": {
+      "get": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Documents marked deleted that the caller may undelete or purge, the latest first",
+        "operationId": "chain_deleted",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 1000,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "before",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Before"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DeletedDocuments"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/undelete": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Undelete a document: back as it was, every version and hash the same",
+        "operationId": "chain_undelete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/purge": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Purge a deleted document for good, with what was built on it if asked: ends of chains first",
+        "description": "Refused (409) while anything blocks it, naming each; a dry run answers what would be purged, in order, or what blocks it, and removes nothing.",
+        "operationId": "chain_purge",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "with_dependents",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "With Dependents"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Dry Run"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurgeAnswer"
                 }
               }
             }
@@ -4092,6 +4591,64 @@
             "application/json": {
               "schema": {
                 "$ref": "#/components/schemas/MetadataSchema"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/projects/{project_id}/saved-query-savers": {
+      "put": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "Set who may save queries besides the creator and org admins",
+        "description": "By the project's creator or an organisation's admin: who else may save queries; empty = only them.",
+        "operationId": "set_saved_query_savers",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedQuerySavers"
               }
             }
           }
@@ -5763,6 +6320,70 @@
         }
       }
     },
+    "/v1/docchain/projects/{project_id}/queries/run-many": {
+      "post": {
+        "tags": [
+          "Graph"
+        ],
+        "summary": "Run up to 20 of a project's saved queries as one",
+        "description": "Each query as `run_query` would answer it, but what the caller may see is worked out once for all of them, in one\ntransaction. A query refused, or one that failed, says why in its own answer.",
+        "operationId": "graph_run_queries",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SavedQueryBatch"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SavedQueryAnswers"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The query failed as it ran."
+          },
+          "429": {
+            "description": "The graph is busy with such queries; see Retry-After."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/docchain/projects/{project_id}/queries/{name}/run": {
       "post": {
         "tags": [
@@ -5821,6 +6442,136 @@
           },
           "429": {
             "description": "The graph is busy with such queries; see Retry-After."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/exports": {
+      "post": {
+        "tags": [
+          "Graph"
+        ],
+        "summary": "Start an export of what you may see, each document pinned to its version now",
+        "description": "Decided once: what you may see now, each document at its head version now. Read it in pages for a day.",
+        "operationId": "graph_start_export",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ExportAsked"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportStarted"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/docchain/exports/{export_id}": {
+      "get": {
+        "tags": [
+          "Graph"
+        ],
+        "summary": "A page of your export: each document as its pinned version holds it",
+        "operationId": "graph_read_export",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "export_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Export Id"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "description": "The last item read (`next_after`); -1 from the start",
+              "default": -1,
+              "title": "After"
+            },
+            "description": "The last item read (`next_after`); -1 from the start"
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 5000,
+              "minimum": 1,
+              "default": 1000,
+              "title": "Limit"
+            }
+          },
+          {
+            "name": "content",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Each version's text too",
+              "default": false,
+              "title": "Content"
+            },
+            "description": "Each version's text too"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportPage"
+                }
+              }
+            }
           },
           "422": {
             "description": "Validation Error",
@@ -6104,6 +6855,109 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/OfferedLibrary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/projects/{project_id}/carrying": {
+      "get": {
+        "tags": [
+          "Relations"
+        ],
+        "summary": "A project's carrying rules",
+        "operationId": "graph_carrying",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarryingView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "Relations"
+        ],
+        "summary": "Set a project's carrying rules",
+        "description": "By the project's creator or an organisation's admin: who, named in which fields of a type, reads or writes what\nreaches such a document along which relations, in at most how many hops.",
+        "operationId": "graph_set_carrying",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Carrying"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CarryingView"
                 }
               }
             }
@@ -7209,6 +8063,84 @@
         ]
       }
     },
+    "/v1/docchain/bi/enable": {
+      "post": {
+        "tags": [
+          "BI export"
+        ],
+        "summary": "Switch on the BI export for this organisation: its login, with the password shown this once",
+        "operationId": "bi_enable",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiLogin"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/docchain/bi/password": {
+      "post": {
+        "tags": [
+          "BI export"
+        ],
+        "summary": "A new password for the BI export's login, shown this once; the old one stops working",
+        "operationId": "bi_new_password",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiLogin"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/docchain/bi/disable": {
+      "post": {
+        "tags": [
+          "BI export"
+        ],
+        "summary": "Switch off the BI export for this organisation",
+        "operationId": "bi_disable",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/v1/docchain/storage/{org_id}": {
       "get": {
         "tags": [
@@ -7667,11 +8599,6 @@
           },
           "grants": {
             "type": "string",
-            "enum": [
-              "read",
-              "write",
-              "create"
-            ],
             "title": "Grants"
           },
           "when": {
@@ -7702,11 +8629,6 @@
           },
           "grants": {
             "type": "string",
-            "enum": [
-              "read",
-              "write",
-              "create"
-            ],
             "title": "Grants"
           },
           "when": {
@@ -8251,6 +9173,28 @@
         "title": "BatchedQuery",
         "description": "One query of a batch: its text and its own parameters."
       },
+      "BatchedSavedQuery": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parameters"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "BatchedSavedQuery",
+        "description": "One saved query of a batch: its name and its own parameters."
+      },
       "Below": {
         "properties": {
           "document_id": {
@@ -8700,6 +9644,18 @@
             },
             "type": "array",
             "title": "Slugs"
+          },
+          "refused": {
+            "items": {
+              "$ref": "#/components/schemas/BulkRefused"
+            },
+            "type": "array",
+            "title": "Refused"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": false
           }
         },
         "type": "object",
@@ -8734,6 +9690,18 @@
             },
             "type": "array",
             "title": "Slugs"
+          },
+          "refused": {
+            "items": {
+              "$ref": "#/components/schemas/BulkRefused"
+            },
+            "type": "array",
+            "title": "Refused"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": false
           }
         },
         "type": "object",
@@ -8950,6 +9918,18 @@
             },
             "type": "array",
             "title": "Documents"
+          },
+          "refused": {
+            "items": {
+              "$ref": "#/components/schemas/BulkRefused"
+            },
+            "type": "array",
+            "title": "Refused"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": false
           }
         },
         "type": "object",
@@ -8957,6 +9937,98 @@
           "documents"
         ],
         "title": "BulkDocumentsDone"
+      },
+      "BulkMove": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "to": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "To"
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 2000,
+            "title": "Reason",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "slug",
+          "to"
+        ],
+        "title": "BulkMove",
+        "description": "One document moved along one of its type's transitions."
+      },
+      "BulkMoveDone": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "state": {
+            "type": "string",
+            "title": "State"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "state"
+        ],
+        "title": "BulkMoveDone"
+      },
+      "BulkMoves": {
+        "properties": {
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/BulkMove"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Moves"
+          }
+        },
+        "type": "object",
+        "required": [
+          "moves"
+        ],
+        "title": "BulkMoves"
+      },
+      "BulkMovesDone": {
+        "properties": {
+          "moves": {
+            "items": {
+              "$ref": "#/components/schemas/BulkMoveDone"
+            },
+            "type": "array",
+            "title": "Moves"
+          },
+          "refused": {
+            "items": {
+              "$ref": "#/components/schemas/BulkRefused"
+            },
+            "type": "array",
+            "title": "Refused"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "moves"
+        ],
+        "title": "BulkMovesDone"
       },
       "BulkOutcome": {
         "type": "string",
@@ -8967,6 +10039,35 @@
         ],
         "title": "BulkOutcome",
         "description": "What one bulk item did."
+      },
+      "BulkRefused": {
+        "properties": {
+          "i": {
+            "type": "integer",
+            "title": "I"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "status": {
+            "type": "integer",
+            "title": "Status"
+          },
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "required": [
+          "i",
+          "name",
+          "status",
+          "detail"
+        ],
+        "title": "BulkRefused",
+        "description": "An item a call that keeps going left out: by its place, with what its single request would have answered."
       },
       "BulkVersion": {
         "properties": {
@@ -9074,6 +10175,18 @@
             },
             "type": "array",
             "title": "Versions"
+          },
+          "refused": {
+            "items": {
+              "$ref": "#/components/schemas/BulkRefused"
+            },
+            "type": "array",
+            "title": "Refused"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": false
           }
         },
         "type": "object",
@@ -9081,6 +10194,105 @@
           "versions"
         ],
         "title": "BulkVersionsDone"
+      },
+      "CarryRule": {
+        "properties": {
+          "grants": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write"
+            ],
+            "title": "Grants",
+            "default": "read"
+          },
+          "to": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "To"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Fields"
+          },
+          "via": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Via"
+          },
+          "hops": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Hops",
+            "default": 1
+          },
+          "from": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "From"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "to",
+          "fields",
+          "via"
+        ],
+        "title": "CarryRule",
+        "description": "A carrying rule as a person writes it: by names."
+      },
+      "Carrying": {
+        "properties": {
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/CarryRule"
+            },
+            "type": "array",
+            "maxItems": 100,
+            "title": "Rules"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "Carrying",
+        "description": "A project's carrying rules (`docs/ACCESS_RULES.md`, \"Carrying by named fields\")."
+      },
+      "CarryingView": {
+        "properties": {
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/CarryRule"
+            },
+            "type": "array",
+            "title": "Rules"
+          },
+          "warnings": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Warnings"
+          }
+        },
+        "type": "object",
+        "required": [
+          "rules"
+        ],
+        "title": "CarryingView"
       },
       "ChainBreak": {
         "properties": {
@@ -9812,6 +11024,27 @@
         "title": "CreateProject",
         "description": "A name somebody typed. Never a folder's name filled in on their behalf."
       },
+      "CurrentApprovalStage": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "approvers": {
+            "items": {
+              "$ref": "#/components/schemas/NamedApprover"
+            },
+            "type": "array",
+            "title": "Approvers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "CurrentApprovalStage",
+        "description": "The first stage still waiting for approvals on the head version."
+      },
       "CypherAnswer": {
         "properties": {
           "columns": {
@@ -10015,6 +11248,73 @@
         "title": "DefinedType",
         "description": "A type as `define` left it, and what that took."
       },
+      "DeletedDocument": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "deleted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Deleted At"
+          },
+          "deleted_by": {
+            "type": "string",
+            "title": "Deleted By"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "title",
+          "deleted_at",
+          "deleted_by"
+        ],
+        "title": "DeletedDocument",
+        "description": "A document marked deleted, as its deleter may see it."
+      },
+      "DeletedDocuments": {
+        "properties": {
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/DeletedDocument"
+            },
+            "type": "array",
+            "title": "Documents"
+          },
+          "next": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next"
+          }
+        },
+        "type": "object",
+        "title": "DeletedDocuments",
+        "description": "A page of documents marked deleted, the latest first; `next` asks for the page after it."
+      },
       "DeletedField-Input": {
         "properties": {
           "field": {
@@ -10135,6 +11435,16 @@
             },
             "type": "array",
             "title": "Approvers"
+          },
+          "current_stage": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CurrentApprovalStage"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "yours": {
             "$ref": "#/components/schemas/YourDecisions"
@@ -10461,6 +11771,25 @@
             "minimum": -3650.0,
             "title": "Days"
           },
+          "zone": {
+            "type": "string",
+            "maxLength": 50,
+            "minLength": 1,
+            "title": "Zone",
+            "default": "UTC"
+          },
+          "at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([01]\\d|2[0-3]):[0-5]\\d$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "At"
+          },
           "every_days": {
             "anyOf": [
               {
@@ -10473,6 +11802,11 @@
               }
             ],
             "title": "Every Days"
+          },
+          "late": {
+            "type": "boolean",
+            "title": "Late",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -10482,7 +11816,7 @@
           "days"
         ],
         "title": "DueMoment",
-        "description": "`days` after (before, when negative) a document's date field (`field:<name>`) or the time it entered its\nstate (`state`)."
+        "description": "`days` after (before, when negative) a document's date field (`field:<name>`) or the time it entered its\nstate (`state`), at a specific time of day in a time zone."
       },
       "EdgeEvidence": {
         "properties": {
@@ -10578,6 +11912,210 @@
         ],
         "title": "ErasedDocuments",
         "description": "How many deleted documents' tombstones were erased."
+      },
+      "ExportAsked": {
+        "properties": {
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "type": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type"
+          },
+          "cypher": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 20000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cypher"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parameters"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "ExportAsked",
+        "description": "What to export: every document the caller may see in a project, of a type, or that their own query names."
+      },
+      "ExportPage": {
+        "properties": {
+          "export_id": {
+            "type": "string",
+            "title": "Export Id"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ExportedVersion"
+            },
+            "type": "array",
+            "title": "Items"
+          },
+          "next_after": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next After"
+          }
+        },
+        "type": "object",
+        "required": [
+          "export_id",
+          "count",
+          "expires_at",
+          "items"
+        ],
+        "title": "ExportPage"
+      },
+      "ExportStarted": {
+        "properties": {
+          "export_id": {
+            "type": "string",
+            "title": "Export Id"
+          },
+          "count": {
+            "type": "integer",
+            "title": "Count"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "export_id",
+          "count",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "ExportStarted"
+      },
+      "ExportedVersion": {
+        "properties": {
+          "i": {
+            "type": "integer",
+            "title": "I"
+          },
+          "document_id": {
+            "type": "string",
+            "title": "Document Id"
+          },
+          "n": {
+            "type": "integer",
+            "title": "N"
+          },
+          "removed": {
+            "type": "boolean",
+            "title": "Removed",
+            "default": false
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug",
+            "default": ""
+          },
+          "title": {
+            "type": "string",
+            "title": "Title",
+            "default": ""
+          },
+          "created_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Created At"
+          },
+          "author_id": {
+            "type": "string",
+            "title": "Author Id",
+            "default": ""
+          },
+          "acting_for": {
+            "type": "string",
+            "title": "Acting For",
+            "default": ""
+          },
+          "chain_hash": {
+            "type": "string",
+            "title": "Chain Hash",
+            "default": ""
+          },
+          "values": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Values",
+            "default": {}
+          },
+          "content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Content"
+          }
+        },
+        "type": "object",
+        "required": [
+          "i",
+          "document_id",
+          "n"
+        ],
+        "title": "ExportedVersion",
+        "description": "One document of an export, as its pinned version holds it; `removed` once the document is gone."
       },
       "FieldDefinition-Input": {
         "properties": {
@@ -10694,6 +12232,11 @@
             "type": "array",
             "maxItems": 50,
             "title": "Columns"
+          },
+          "unique": {
+            "type": "boolean",
+            "title": "Unique",
+            "default": false
           },
           "expression": {
             "type": "string",
@@ -10871,6 +12414,11 @@
             "type": "array",
             "maxItems": 50,
             "title": "Columns"
+          },
+          "unique": {
+            "type": "boolean",
+            "title": "Unique",
+            "default": false
           },
           "expression": {
             "type": "string",
@@ -11376,7 +12924,7 @@
           "name"
         ],
         "title": "Group",
-        "description": "A project's group and who is in it."
+        "description": "A project's group, or the organisation's, and who is in it."
       },
       "GroupChange": {
         "properties": {
@@ -11800,6 +13348,13 @@
             "type": "integer",
             "title": "Newest Release",
             "default": 0
+          },
+          "allowed_organisations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Organisations"
           }
         },
         "type": "object",
@@ -11972,6 +13527,64 @@
         "type": "object",
         "title": "LockedDocument",
         "description": "What somebody who cannot read a document is told about it.\n\nThe title and who owns it, and nothing else. Enough to know which\ndocument the link they were sent points at and who to ask for it;\nnot enough to be a way of reading it.\n\n``open`` is true when they can in fact read it, in which case\nnothing else here is filled in — the caller should be reading the\ndocument rather than looking at this."
+      },
+      "MayAnswer": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "allowed": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed"
+          },
+          "refused": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Refused"
+          }
+        },
+        "type": "object",
+        "required": [
+          "action",
+          "allowed",
+          "refused"
+        ],
+        "title": "MayAnswer",
+        "description": "Which documents a caller may take an action on: the rest refused, a document they may not read among them."
+      },
+      "MayAsked": {
+        "properties": {
+          "action": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "pattern": "^[a-z][a-z0-9_]{0,39}$",
+            "title": "Action"
+          },
+          "documents": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "minItems": 1,
+            "title": "Documents"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "action",
+          "documents"
+        ],
+        "title": "MayAsked",
+        "description": "Whether the caller may take one of a type's own actions on these documents."
       },
       "MentionCandidate": {
         "properties": {
@@ -12265,6 +13878,13 @@
             "maxLength": 200,
             "title": "Name",
             "default": ""
+          },
+          "allowed_organisations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Organisations"
           }
         },
         "additionalProperties": false,
@@ -12278,6 +13898,13 @@
             "maxLength": 4000,
             "title": "Notes",
             "default": ""
+          },
+          "document_versions": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Document Versions"
           }
         },
         "additionalProperties": false,
@@ -12396,14 +14023,12 @@
             "title": "Fields"
           },
           "due": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/DueMoment"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "items": {
+              "$ref": "#/components/schemas/DueMoment"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Due"
           },
           "skip_actor": {
             "type": "boolean",
@@ -12486,6 +14111,13 @@
             "type": "integer",
             "title": "Newest Release",
             "default": 0
+          },
+          "allowed_organisations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Organisations"
           },
           "accepted": {
             "type": "boolean",
@@ -13022,6 +14654,20 @@
             },
             "type": "object",
             "title": "Relation Types"
+          },
+          "carrying": {
+            "items": {
+              "$ref": "#/components/schemas/StoredCarryRule"
+            },
+            "type": "array",
+            "title": "Carrying"
+          },
+          "saved_query_saver_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Saved Query Saver Ids"
           }
         },
         "type": "object",
@@ -13112,6 +14758,13 @@
             "title": "Newest Release",
             "default": 0
           },
+          "allowed_organisations": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Allowed Organisations"
+          },
           "offered_to": {
             "items": {
               "type": "string"
@@ -13143,6 +14796,75 @@
         ],
         "title": "PublishedLibrary",
         "description": "A library of the caller's organisation: to whom it is offered, its releases, who holds which."
+      },
+      "PurgeAnswer": {
+        "properties": {
+          "purged": {
+            "items": {
+              "$ref": "#/components/schemas/PurgedDocument"
+            },
+            "type": "array",
+            "title": "Purged"
+          },
+          "blocked": {
+            "items": {
+              "$ref": "#/components/schemas/PurgeBlock"
+            },
+            "type": "array",
+            "title": "Blocked"
+          },
+          "dry_run": {
+            "type": "boolean",
+            "title": "Dry Run",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "PurgeAnswer",
+        "description": "What was purged, ends of chains first; or, refused, what blocks it and nothing purged."
+      },
+      "PurgeBlock": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "title",
+          "reason"
+        ],
+        "title": "PurgeBlock",
+        "description": "Why one document cannot be purged now."
+      },
+      "PurgedDocument": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "title"
+        ],
+        "title": "PurgedDocument",
+        "description": "A document purged, or that would be."
       },
       "Readiness": {
         "properties": {
@@ -13856,6 +15578,7 @@
         "type": "string",
         "enum": [
           "live",
+          "deleted",
           "removed",
           "unknown"
         ],
@@ -14007,6 +15730,71 @@
         ],
         "title": "SavedQuery",
         "description": "A query to keep on a project, by name: its Cypher, what it is for, and its parameters' defaults."
+      },
+      "SavedQueryAnswers": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/CypherAnswer"
+            },
+            "type": "array",
+            "title": "Answers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answers"
+        ],
+        "title": "SavedQueryAnswers",
+        "description": "Each saved query's answer, in the order asked; a query refused or failed says why in its own `error`."
+      },
+      "SavedQueryBatch": {
+        "properties": {
+          "queries": {
+            "items": {
+              "$ref": "#/components/schemas/BatchedSavedQuery"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Queries"
+          },
+          "semantic_query": {
+            "type": "string",
+            "maxLength": 1000,
+            "title": "Semantic Query",
+            "default": ""
+          },
+          "max_rows": {
+            "type": "integer",
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Max Rows",
+            "default": 1000
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "queries"
+        ],
+        "title": "SavedQueryBatch",
+        "description": "Several saved queries answered as one, from one reading of what the caller may see."
+      },
+      "SavedQuerySavers": {
+        "properties": {
+          "saver_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Saver Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SavedQuerySavers",
+        "description": "Who may save a project's queries besides creator and admin: identities (group:<id>, user id, app:<id>)."
       },
       "SavedQueryView": {
         "properties": {
@@ -14747,6 +16535,58 @@
         ],
         "title": "StorageReplicas"
       },
+      "StoredCarryRule": {
+        "properties": {
+          "grants": {
+            "type": "string",
+            "enum": [
+              "read",
+              "write"
+            ],
+            "title": "Grants",
+            "default": "read"
+          },
+          "to_type_id": {
+            "type": "string",
+            "title": "To Type Id"
+          },
+          "field_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Field Ids"
+          },
+          "via": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Via"
+          },
+          "hops": {
+            "type": "integer",
+            "title": "Hops",
+            "default": 1
+          },
+          "from_type_ids": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "From Type Ids"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "to_type_id",
+          "field_ids",
+          "via"
+        ],
+        "title": "StoredCarryRule",
+        "description": "A carrying rule as a project keeps it: by the permanent ids of its types and fields."
+      },
       "SubscriberView": {
         "properties": {
           "org_id": {
@@ -14824,7 +16664,7 @@
               "type": "string"
             },
             "type": "array",
-            "maxItems": 20,
+            "maxItems": 100,
             "title": "By"
           },
           "reason": {
@@ -14940,6 +16780,14 @@
             "maxItems": 100,
             "title": "Access"
           },
+          "actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Actions"
+          },
           "deleted_fields": {
             "items": {
               "$ref": "#/components/schemas/DeletedField-Input"
@@ -15016,6 +16864,14 @@
             "type": "array",
             "maxItems": 100,
             "title": "Access"
+          },
+          "actions": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 50,
+            "title": "Actions"
           },
           "deleted_fields": {
             "items": {
@@ -15565,6 +17421,21 @@
             ],
             "title": "Fields"
           },
+          "due": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/DueMoment"
+                },
+                "type": "array",
+                "maxItems": 50
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Due"
+          },
           "skip_actor": {
             "anyOf": [
               {
@@ -15776,14 +17647,11 @@
             "title": "Fields"
           },
           "due": {
-            "anyOf": [
-              {
-                "$ref": "#/components/schemas/DueMoment"
-              },
-              {
-                "type": "null"
-              }
-            ]
+            "items": {
+              "$ref": "#/components/schemas/DueMoment"
+            },
+            "type": "array",
+            "title": "Due"
           },
           "skip_actor": {
             "type": "boolean",

@@ -98,6 +98,7 @@ class ResolvedStatus(StrEnum):
     """What a document id names now."""
 
     LIVE = 'live'
+    DELETED = 'deleted'
     REMOVED = 'removed'
     UNKNOWN = 'unknown'
 
@@ -149,7 +150,7 @@ class AccessRuleInput(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     who: Subject
-    grants: Literal['read', 'write', 'create']
+    grants: str
     when: ConditionInput | None = Field(default=None)
 
 
@@ -158,7 +159,7 @@ class AccessRuleOutput(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     who: str
-    grants: Literal['read', 'write', 'create']
+    grants: str
     when: ConditionOutput | None = Field(default=None)
 
 
@@ -290,6 +291,14 @@ class BatchedQuery(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     cypher: str
+    parameters: dict[str, Any] = Field(default_factory=dict)
+
+
+class BatchedSavedQuery(BaseModel):
+    """One saved query of a batch: its name and its own parameters."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    name: str
     parameters: dict[str, Any] = Field(default_factory=dict)
 
 
@@ -439,6 +448,8 @@ class BulkAccessDone(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     slugs: list[str]
+    refused: list[BulkRefused] = Field(default_factory=list)
+    dry_run: bool = Field(default=False)
 
 
 class BulkDelete(BaseModel):
@@ -453,6 +464,8 @@ class BulkDeleted(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     slugs: list[str]
+    refused: list[BulkRefused] = Field(default_factory=list)
+    dry_run: bool = Field(default=False)
 
 
 class BulkDocument(BaseModel):
@@ -503,6 +516,51 @@ class BulkDocumentsDone(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     documents: list[BulkDocumentDone]
+    refused: list[BulkRefused] = Field(default_factory=list)
+    dry_run: bool = Field(default=False)
+
+
+class BulkMove(BaseModel):
+    """One document moved along one of its type's transitions."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    slug: Slug
+    to: str
+    reason: str = Field(default='')
+
+
+class BulkMoveDone(BaseModel):
+    """BulkMoveDone"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    slug: str
+    state: str
+
+
+class BulkMoves(BaseModel):
+    """BulkMoves"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    moves: list[BulkMove]
+
+
+class BulkMovesDone(BaseModel):
+    """BulkMovesDone"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    moves: list[BulkMoveDone]
+    refused: list[BulkRefused] = Field(default_factory=list)
+    dry_run: bool = Field(default=False)
+
+
+class BulkRefused(BaseModel):
+    """An item a call that keeps going left out: by its place, with what its single request would have answered."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    i: int
+    name: str
+    status: int
+    detail: str
 
 
 class BulkVersion(BaseModel):
@@ -537,6 +595,35 @@ class BulkVersionsDone(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     versions: list[BulkVersionDone]
+    refused: list[BulkRefused] = Field(default_factory=list)
+    dry_run: bool = Field(default=False)
+
+
+class CarryRule(BaseModel):
+    """A carrying rule as a person writes it: by names."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    grants: Literal['read', 'write'] = Field(default='read')
+    to: str
+    fields: list[str]
+    via: list[str]
+    hops: int = Field(default=1)
+    from_: list[str] = Field(default_factory=list, alias='from')
+
+
+class Carrying(BaseModel):
+    """A project's carrying rules (`docs/ACCESS_RULES.md`, "Carrying by named fields")."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    rules: list[CarryRule] = Field(default_factory=list)
+
+
+class CarryingView(BaseModel):
+    """CarryingView"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    rules: list[CarryRule]
+    warnings: list[str] = Field(default_factory=list)
 
 
 class ChainBreak(BaseModel):
@@ -700,6 +787,14 @@ class CreateProject(BaseModel):
     name: str
 
 
+class CurrentApprovalStage(BaseModel):
+    """The first stage still waiting for approvals on the head version."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    name: str
+    approvers: list[NamedApprover] = Field(default_factory=list)
+
+
 class CypherAnswer(BaseModel):
     """What a query returned, or why it did not run."""
 
@@ -753,6 +848,25 @@ class DefinedType(BaseModel):
     outcome: Literal['created', 'unchanged', 'changed']
 
 
+class DeletedDocument(BaseModel):
+    """A document marked deleted, as its deleter may see it."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    slug: str
+    title: str
+    project_id: str | None = Field(default=None)
+    deleted_at: datetime
+    deleted_by: str
+
+
+class DeletedDocuments(BaseModel):
+    """A page of documents marked deleted, the latest first; `next` asks for the page after it."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    documents: list[DeletedDocument] = Field(default_factory=list)
+    next: datetime | None = Field(default=None)
+
+
 class DeletedFieldInput(BaseModel):
     """A field taken off a type: hidden from every read, filter, graph and export, its values kept in the
     versions.
@@ -800,6 +914,7 @@ class DocumentDecisions(BaseModel):
     versions: list[VersionDecision] = Field(default_factory=list)
     entries: list[DecisionEntry] = Field(default_factory=list)
     approvers: list[NamedApprover] = Field(default_factory=list)
+    current_stage: CurrentApprovalStage | None = Field(default=None)
     yours: YourDecisions | None = Field(default=None)
 
 
@@ -898,13 +1013,16 @@ class DueDecisions(BaseModel):
 
 class DueMoment(BaseModel):
     """`days` after (before, when negative) a document's date field (`field:<name>`) or the time it entered its
-    state (`state`).
+    state (`state`), at a specific time of day in a time zone.
     """
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     of: str
     days: int
+    zone: str = Field(default='UTC')
+    at: str | None = Field(default=None)
     every_days: int | None = Field(default=None)
+    late: bool = Field(default=False)
 
 
 class EdgeEvidence(BaseModel):
@@ -936,6 +1054,55 @@ class ErasedDocuments(BaseModel):
     erased: int
 
 
+class ExportAsked(BaseModel):
+    """What to export: every document the caller may see in a project, of a type, or that their own query names."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    project_id: Ref | None = Field(default=None)
+    type: str | None = Field(default=None)
+    cypher: str | None = Field(default=None)
+    parameters: dict[str, Any] = Field(default_factory=dict)
+
+
+class ExportPage(BaseModel):
+    """ExportPage"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    export_id: str
+    count: int
+    expires_at: datetime
+    items: list[ExportedVersion]
+    next_after: int | None = Field(default=None)
+
+
+class ExportStarted(BaseModel):
+    """ExportStarted"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    export_id: str
+    count: int
+    created_at: datetime
+    expires_at: datetime
+
+
+class ExportedVersion(BaseModel):
+    """One document of an export, as its pinned version holds it; `removed` once the document is gone."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    i: int
+    document_id: str
+    n: int
+    removed: bool = Field(default=False)
+    slug: str = Field(default='')
+    title: str = Field(default='')
+    created_at: datetime | None = Field(default=None)
+    author_id: str = Field(default='')
+    acting_for: str = Field(default='')
+    chain_hash: str = Field(default='')
+    values: dict[str, Any] = Field(default={})
+    content: str | None = Field(default=None)
+
+
 class FieldDefinitionInput(BaseModel):
     """One field of a type."""
 
@@ -959,6 +1126,7 @@ class FieldDefinitionInput(BaseModel):
     system: str = Field(default='')
     grants: Literal['', 'read', 'write'] = Field(default='')
     columns: list[FieldDefinitionInput] = Field(default_factory=list)
+    unique: bool = Field(default=False)
     expression: str = Field(default='')
     result: ComputedResult = Field(default=ComputedResult.NUMBER)
     json_schema: dict[str, Any] | None = Field(default=None)
@@ -992,6 +1160,7 @@ class FieldDefinitionOutput(BaseModel):
     system: str = Field(default='')
     grants: Literal['', 'read', 'write'] = Field(default='')
     columns: list[FieldDefinitionOutput] = Field(default_factory=list)
+    unique: bool = Field(default=False)
     expression: str = Field(default='')
     result: ComputedResult = Field(default=ComputedResult.NUMBER)
     json_schema: dict[str, Any] | None = Field(default=None)
@@ -1114,7 +1283,7 @@ class GraphShown(BaseModel):
 
 
 class Group(BaseModel):
-    """A project's group and who is in it."""
+    """A project's group, or the organisation's, and who is in it."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     id: str
@@ -1281,6 +1450,7 @@ class LibraryView(BaseModel):
     org_id: str
     project_id: str
     newest_release: int = Field(default=0)
+    allowed_organisations: list[str] = Field(default_factory=list)
 
 
 class Lineage(BaseModel):
@@ -1324,6 +1494,23 @@ class LockedDocument(BaseModel):
     owner_email: str = Field(default='')
     asked: bool = Field(default=False)
     declined: bool = Field(default=False)
+
+
+class MayAnswer(BaseModel):
+    """Which documents a caller may take an action on: the rest refused, a document they may not read among them."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    action: str
+    allowed: list[str]
+    refused: list[str]
+
+
+class MayAsked(BaseModel):
+    """Whether the caller may take one of a type's own actions on these documents."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    action: str
+    documents: list[str]
 
 
 class MentionCandidate(BaseModel):
@@ -1422,6 +1609,7 @@ class NewLibrary(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     name: str = Field(default='')
+    allowed_organisations: list[str] = Field(default_factory=list)
 
 
 class NewRelease(BaseModel):
@@ -1429,6 +1617,7 @@ class NewRelease(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     notes: str = Field(default='')
+    document_versions: dict[str, int] = Field(default_factory=dict)
 
 
 class NewReplica(BaseModel):
@@ -1453,7 +1642,7 @@ class NewWatch(BaseModel):
     condition: ConditionInput | None = Field(default=None)
     fires: WatchFires = Field(default=WatchFires.ENTERING)
     fields: list[str] = Field(default_factory=list)
-    due: DueMoment | None = Field(default=None)
+    due: list[DueMoment] = Field(default_factory=list)
     skip_actor: bool = Field(default=False)
     notify: list[Subject] = Field(default_factory=list)
 
@@ -1479,6 +1668,7 @@ class OfferedLibrary(BaseModel):
     org_id: str
     project_id: str
     newest_release: int = Field(default=0)
+    allowed_organisations: list[str] = Field(default_factory=list)
     accepted: bool = Field(default=False)
     copy_project_id: str = Field(default='')
     release_n: int = Field(default=0)
@@ -1641,6 +1831,8 @@ class ProjectRow(BaseModel):
     created_at: datetime | None = Field(default=None)
     metadata_schema: dict[str, str] = Field(default_factory=dict)
     relation_types: dict[str, RelationType] = Field(default_factory=dict)
+    carrying: list[StoredCarryRule] = Field(default_factory=list)
+    saved_query_saver_ids: list[str] = Field(default_factory=list)
 
 
 class ProjectStatus(BaseModel):
@@ -1672,9 +1864,36 @@ class PublishedLibrary(BaseModel):
     org_id: str
     project_id: str
     newest_release: int = Field(default=0)
+    allowed_organisations: list[str] = Field(default_factory=list)
     offered_to: list[str] = Field(default_factory=list)
     releases: list[ReleaseView] = Field(default_factory=list)
     subscribers: list[SubscriberView] = Field(default_factory=list)
+
+
+class PurgeAnswer(BaseModel):
+    """What was purged, ends of chains first; or, refused, what blocks it and nothing purged."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    purged: list[PurgedDocument] = Field(default_factory=list)
+    blocked: list[PurgeBlock] = Field(default_factory=list)
+    dry_run: bool = Field(default=False)
+
+
+class PurgeBlock(BaseModel):
+    """Why one document cannot be purged now."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    slug: str
+    title: str
+    reason: str
+
+
+class PurgedDocument(BaseModel):
+    """A document purged, or that would be."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    slug: str
+    title: str
 
 
 class Readiness(BaseModel):
@@ -1922,6 +2141,29 @@ class SavedQuery(BaseModel):
     if_version: int = Field(default=0)
 
 
+class SavedQueryAnswers(BaseModel):
+    """Each saved query's answer, in the order asked; a query refused or failed says why in its own `error`."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    answers: list[CypherAnswer]
+
+
+class SavedQueryBatch(BaseModel):
+    """Several saved queries answered as one, from one reading of what the caller may see."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    queries: list[BatchedSavedQuery]
+    semantic_query: str = Field(default='')
+    max_rows: int = Field(default=1000)
+
+
+class SavedQuerySavers(BaseModel):
+    """Who may save a project's queries besides creator and admin: identities (group:<id>, user id, app:<id>)."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    saver_ids: list[Ref] = Field(default_factory=list)
+
+
 class SavedQueryView(BaseModel):
     """SavedQueryView"""
 
@@ -2119,6 +2361,18 @@ class StorageReplicas(BaseModel):
     replicas: list[ReplicaShown]
 
 
+class StoredCarryRule(BaseModel):
+    """A carrying rule as a project keeps it: by the permanent ids of its types and fields."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    grants: Literal['read', 'write'] = Field(default='read')
+    to_type_id: str
+    field_ids: list[str]
+    via: list[str]
+    hops: int = Field(default=1)
+    from_type_ids: list[str] = Field(default_factory=list)
+
+
 class SubscriberView(BaseModel):
     """An organisation holding a library: the release it holds, and why the last copy failed, if it did."""
 
@@ -2171,6 +2425,7 @@ class TypeDefinitionInput(BaseModel):
     states: list[StateDefinition] = Field(default_factory=list)
     transitions: list[TransitionDefinition] = Field(default_factory=list)
     access: list[AccessRuleInput] = Field(default_factory=list)
+    actions: list[str] = Field(default_factory=list)
     deleted_fields: list[DeletedFieldInput] = Field(default_factory=list)
 
 
@@ -2186,6 +2441,7 @@ class TypeDefinitionOutput(BaseModel):
     states: list[StateDefinition] = Field(default_factory=list)
     transitions: list[TransitionDefinition] = Field(default_factory=list)
     access: list[AccessRuleOutput] = Field(default_factory=list)
+    actions: list[str] = Field(default_factory=list)
     deleted_fields: list[DeletedFieldOutput] = Field(default_factory=list)
 
 
@@ -2326,6 +2582,7 @@ class WatchChange(BaseModel):
     condition: ConditionInput | None = Field(default=None)
     fires: WatchFires | None = Field(default=None)
     fields: list[str] | None = Field(default=None)
+    due: list[DueMoment] | None = Field(default=None)
     skip_actor: bool | None = Field(default=None)
     notify: list[Subject] | None = Field(default=None)
 
@@ -2377,7 +2634,7 @@ class WatchView(BaseModel):
     condition: ConditionOutput | None
     fires: str
     fields: list[str] = Field(default_factory=list)
-    due: DueMoment | None = Field(default=None)
+    due: list[DueMoment] = Field(default_factory=list)
     skip_actor: bool = Field(default=False)
     notify: list[str]
     state: str
@@ -2475,6 +2732,7 @@ AskForAccess.model_rebuild()
 AtLeast.model_rebuild()
 Basis.model_rebuild()
 BatchedQuery.model_rebuild()
+BatchedSavedQuery.model_rebuild()
 Below.model_rebuild()
 BiColumnName.model_rebuild()
 BiConfigChange.model_rebuild()
@@ -2498,10 +2756,18 @@ BulkDocumentAccess.model_rebuild()
 BulkDocumentDone.model_rebuild()
 BulkDocuments.model_rebuild()
 BulkDocumentsDone.model_rebuild()
+BulkMove.model_rebuild()
+BulkMoveDone.model_rebuild()
+BulkMoves.model_rebuild()
+BulkMovesDone.model_rebuild()
+BulkRefused.model_rebuild()
 BulkVersion.model_rebuild()
 BulkVersionDone.model_rebuild()
 BulkVersions.model_rebuild()
 BulkVersionsDone.model_rebuild()
+CarryRule.model_rebuild()
+Carrying.model_rebuild()
+CarryingView.model_rebuild()
 ChainBreak.model_rebuild()
 ChainReport.model_rebuild()
 ChangeType.model_rebuild()
@@ -2517,11 +2783,14 @@ ConditionInput.model_rebuild()
 ConditionOutput.model_rebuild()
 CreateFolder.model_rebuild()
 CreateProject.model_rebuild()
+CurrentApprovalStage.model_rebuild()
 CypherAnswer.model_rebuild()
 DecideEdge.model_rebuild()
 DecisionEntry.model_rebuild()
 DecisionReason.model_rebuild()
 DefinedType.model_rebuild()
+DeletedDocument.model_rebuild()
+DeletedDocuments.model_rebuild()
 DeletedFieldInput.model_rebuild()
 DeletedFieldOutput.model_rebuild()
 DocumentAccessLog.model_rebuild()
@@ -2540,6 +2809,10 @@ DueMoment.model_rebuild()
 EdgeEvidence.model_rebuild()
 EdgeReview.model_rebuild()
 ErasedDocuments.model_rebuild()
+ExportAsked.model_rebuild()
+ExportPage.model_rebuild()
+ExportStarted.model_rebuild()
+ExportedVersion.model_rebuild()
 FieldDefinitionInput.model_rebuild()
 FieldDefinitionOutput.model_rebuild()
 FieldGroup.model_rebuild()
@@ -2576,6 +2849,8 @@ LibraryView.model_rebuild()
 Lineage.model_rebuild()
 LineageEdge.model_rebuild()
 LockedDocument.model_rebuild()
+MayAnswer.model_rebuild()
+MayAsked.model_rebuild()
 MentionCandidate.model_rebuild()
 MentionOptions.model_rebuild()
 MetadataSchema.model_rebuild()
@@ -2611,6 +2886,9 @@ ProjectRow.model_rebuild()
 ProjectStatus.model_rebuild()
 ProjectTaken.model_rebuild()
 PublishedLibrary.model_rebuild()
+PurgeAnswer.model_rebuild()
+PurgeBlock.model_rebuild()
+PurgedDocument.model_rebuild()
 Readiness.model_rebuild()
 Reasons.model_rebuild()
 Recipient.model_rebuild()
@@ -2635,6 +2913,9 @@ RunSavedQuery.model_rebuild()
 SaveDraft.model_rebuild()
 SavedQueries.model_rebuild()
 SavedQuery.model_rebuild()
+SavedQueryAnswers.model_rebuild()
+SavedQueryBatch.model_rebuild()
+SavedQuerySavers.model_rebuild()
 SavedQueryView.model_rebuild()
 SearchHit.model_rebuild()
 SearchResults.model_rebuild()
@@ -2651,6 +2932,7 @@ StaleTree.model_rebuild()
 StateDefinition.model_rebuild()
 StateView.model_rebuild()
 StorageReplicas.model_rebuild()
+StoredCarryRule.model_rebuild()
 SubscriberView.model_rebuild()
 TransferOwner.model_rebuild()
 TransitionDefinition.model_rebuild()
