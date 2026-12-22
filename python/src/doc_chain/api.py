@@ -19,6 +19,7 @@ from doc_chain.models import (
     AskForAccess,
     BiConfigChange,
     BiConfigView,
+    BiLogin,
     BindFolder,
     BiStatus,
     BlockedBy,
@@ -28,8 +29,12 @@ from doc_chain.models import (
     BulkDeleted,
     BulkDocuments,
     BulkDocumentsDone,
+    BulkMoves,
+    BulkMovesDone,
     BulkVersions,
     BulkVersionsDone,
+    Carrying,
+    CarryingView,
     ChainReport,
     ChangeType,
     Colleagues,
@@ -41,6 +46,7 @@ from doc_chain.models import (
     DecideEdge,
     DecisionReason,
     DefinedType,
+    DeletedDocuments,
     DocumentAccessLog,
     DocumentAccessView,
     DocumentDecisions,
@@ -53,6 +59,9 @@ from doc_chain.models import (
     EdgeEvidence,
     EdgeReview,
     ErasedDocuments,
+    ExportAsked,
+    ExportPage,
+    ExportStarted,
     FieldLibrary,
     Folder,
     FolderProject,
@@ -77,6 +86,8 @@ from doc_chain.models import (
     Lineage,
     LineageEdge,
     LockedDocument,
+    MayAnswer,
+    MayAsked,
     MentionOptions,
     MetadataSchema,
     Move,
@@ -99,6 +110,7 @@ from doc_chain.models import (
     ProjectRelations,
     ProjectRow,
     ProjectStatus,
+    PurgeAnswer,
     Readiness,
     Recipients,
     RelationDecision,
@@ -113,6 +125,9 @@ from doc_chain.models import (
     RunSavedQuery,
     SavedQueries,
     SavedQuery,
+    SavedQueryAnswers,
+    SavedQueryBatch,
+    SavedQuerySavers,
     SavedQueryView,
     SaveDraft,
     SearchResults,
@@ -215,12 +230,21 @@ class ChainApi:
         )
 
     async def delete(self, slug: Slug) -> None:
-        """Unpublish a shared document."""
+        """Mark a document deleted: out of every read, every version kept, until undeleted or purged."""
         return await self._call(
             'DELETE',
             f'/v1/docchain/shared/{_segment(slug_of(slug))}',
             answer=None,
             kind='none',
+        )
+
+    async def deleted(self, *, limit: int = 100, before: datetime | None = None) -> DeletedDocuments:
+        """Documents marked deleted that the caller may undelete or purge, the latest first"""
+        return await self._call(
+            'GET',
+            '/v1/docchain/deleted',
+            params={'limit': limit, 'before': before},
+            answer=DeletedDocuments,
         )
 
     async def drop_draft(self, slug: Slug) -> None:
@@ -315,6 +339,17 @@ class ChainApi:
             'POST',
             f'/v1/docchain/shared/{_segment(slug_of(slug))}/draft/publish',
             answer=DraftPublished,
+        )
+
+    async def purge(self, slug: Slug, *, with_dependents: bool = False, dry_run: bool = False) -> PurgeAnswer:
+        """Refused (409) while anything blocks it, naming each; a dry run answers what would be purged, in order,
+        or what blocks it, and removes nothing.
+        """
+        return await self._call(
+            'POST',
+            f'/v1/docchain/shared/{_segment(slug_of(slug))}/purge',
+            params={'with_dependents': with_dependents, 'dry_run': dry_run},
+            answer=PurgeAnswer,
         )
 
     async def read(self, slug: Slug, *, after: int = 0) -> VersionList:
@@ -451,6 +486,15 @@ class ChainApi:
             answer=OwnerTransferred,
         )
 
+    async def undelete(self, slug: Slug) -> None:
+        """Undelete a document: back as it was, every version and hash the same"""
+        return await self._call(
+            'POST',
+            f'/v1/docchain/shared/{_segment(slug_of(slug))}/undelete',
+            answer=None,
+            kind='none',
+        )
+
     async def verify(self, slug: Slug) -> ChainReport:
         """Verify a document's version history against its hash chain"""
         return await self._call(
@@ -491,6 +535,14 @@ class GraphApi:
     def __init__(self, call: Callable[..., Awaitable[Any]]) -> None:
         self._call = call
 
+    async def carrying(self, project_id: Ref) -> CarryingView:
+        """A project's carrying rules"""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/projects/{_segment(id_of(project_id, "project_id"))}/carrying',
+            answer=CarryingView,
+        )
+
     async def cypher(self, body: GraphCypherQuery) -> CypherAnswer:
         """Run your own read-only Cypher over the documents you may open, in one project or all of them"""
         return await self._call(
@@ -520,6 +572,17 @@ class GraphApi:
             f'/v1/docchain/relations/{_segment(id_of(relation_id, "relation_id"))}/decision',
             body=body,
             answer=RelationRow,
+        )
+
+    async def may(self, body: MayAsked) -> MayAnswer:
+        """Of `documents` (slugs), the ones the caller may take `action` on: readable, and a rule of their type
+        granting `action:<action>` names them, its condition holding now.
+        """
+        return await self._call(
+            'POST',
+            '/v1/docchain/may',
+            body=body,
+            answer=MayAnswer,
         )
 
     async def path(self, *, from_: str, to: str, type: list[str] | None = None) -> RelationEdges:
@@ -557,6 +620,22 @@ class GraphApi:
             answer=SavedQueries,
         )
 
+    async def read_export(
+        self,
+        export_id: Ref,
+        *,
+        after: int = -1,
+        limit: int = 1000,
+        content: bool = False,
+    ) -> ExportPage:
+        """A page of your export: each document as its pinned version holds it"""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/exports/{_segment(id_of(export_id, "export_id"))}',
+            params={'after': after, 'limit': limit, 'content': content},
+            answer=ExportPage,
+        )
+
     async def relations(
         self,
         slug: Slug,
@@ -581,6 +660,17 @@ class GraphApi:
             f'/v1/docchain/projects/{_segment(id_of(project_id, "project_id"))}/queries/{_segment(name)}',
             answer=None,
             kind='none',
+        )
+
+    async def run_queries(self, project_id: Ref, body: SavedQueryBatch) -> SavedQueryAnswers:
+        """Each query as `run_query` would answer it, but what the caller may see is worked out once for all of
+        them, in one transaction.
+        """
+        return await self._call(
+            'POST',
+            f'/v1/docchain/projects/{_segment(id_of(project_id, "project_id"))}/queries/run-many',
+            body=body,
+            answer=SavedQueryAnswers,
         )
 
     async def run_query(self, project_id: Ref, name: str, body: RunSavedQuery) -> CypherAnswer:
@@ -610,6 +700,17 @@ class GraphApi:
             answer=SearchResults,
         )
 
+    async def set_carrying(self, project_id: Ref, body: Carrying) -> CarryingView:
+        """By the project's creator or an organisation's admin: who, named in which fields of a type, reads or
+        writes what reaches such a document along which relations, in at most how many hops.
+        """
+        return await self._call(
+            'PUT',
+            f'/v1/docchain/projects/{_segment(id_of(project_id, "project_id"))}/carrying',
+            body=body,
+            answer=CarryingView,
+        )
+
     async def set_relation_types(self, project_id: Ref, body: RelationVocabulary) -> ProjectRow:
         """By the project's creator or an organisation's admin: the types bind everybody who files in it."""
         return await self._call(
@@ -626,6 +727,15 @@ class GraphApi:
             f'/v1/docchain/shared/{_segment(slug_of(slug))}/similar',
             params={'limit': limit},
             answer=SearchResults,
+        )
+
+    async def start_export(self, body: ExportAsked) -> ExportStarted:
+        """Decided once: what you may see now, each document at its head version now."""
+        return await self._call(
+            'POST',
+            '/v1/docchain/exports',
+            body=body,
+            answer=ExportStarted,
         )
 
 
@@ -764,6 +874,30 @@ class BiApi:
             answer=BiConfigView,
         )
 
+    async def disable(self) -> BiStatus:
+        """Switch off the BI export for this organisation"""
+        return await self._call(
+            'POST',
+            '/v1/docchain/bi/disable',
+            answer=BiStatus,
+        )
+
+    async def enable(self) -> BiLogin:
+        """Switch on the BI export for this organisation: its login, with the password shown this once"""
+        return await self._call(
+            'POST',
+            '/v1/docchain/bi/enable',
+            answer=BiLogin,
+        )
+
+    async def new_password(self) -> BiLogin:
+        """A new password for the BI export's login, shown this once; the old one stops working"""
+        return await self._call(
+            'POST',
+            '/v1/docchain/bi/password',
+            answer=BiLogin,
+        )
+
     async def set_config(self, body: BiConfigChange) -> BiConfigView:
         """Fields left out, relation columns, pinned column names; the tables are made again within moments."""
         return await self._call(
@@ -899,38 +1033,67 @@ class DocChainApi:
             answer=FolderProject,
         )
 
-    async def bulk_access(self, body: BulkAccess) -> BulkAccessDone:
+    async def bulk_access(self, body: BulkAccess, *, keep_going: bool = False, dry_run: bool = False) -> BulkAccessDone:
         """Up to 1,000 documents, as one change."""
         return await self._call(
             'PUT',
             '/v1/docchain/bulk/access',
+            params={'keep_going': keep_going, 'dry_run': dry_run},
             body=body,
             answer=BulkAccessDone,
         )
 
-    async def bulk_delete(self, body: BulkDelete) -> BulkDeleted:
+    async def bulk_delete(self, body: BulkDelete, *, keep_going: bool = False, dry_run: bool = False) -> BulkDeleted:
         """Up to 1,000 of the caller's documents, as one change."""
         return await self._call(
             'POST',
             '/v1/docchain/bulk/delete',
+            params={'keep_going': keep_going, 'dry_run': dry_run},
             body=body,
             answer=BulkDeleted,
         )
 
-    async def bulk_documents(self, project_id: Ref, body: BulkDocuments) -> BulkDocumentsDone:
+    async def bulk_documents(
+        self,
+        project_id: Ref,
+        body: BulkDocuments,
+        *,
+        keep_going: bool = False,
+        dry_run: bool = False,
+    ) -> BulkDocumentsDone:
         """Up to 1,000 documents into one project, as one change."""
         return await self._call(
             'POST',
             f'/v1/docchain/projects/{_segment(id_of(project_id, "project_id"))}/bulk/documents',
+            params={'keep_going': keep_going, 'dry_run': dry_run},
             body=body,
             answer=BulkDocumentsDone,
         )
 
-    async def bulk_versions(self, body: BulkVersions) -> BulkVersionsDone:
+    async def bulk_moves(self, body: BulkMoves, *, keep_going: bool = False, dry_run: bool = False) -> BulkMovesDone:
+        """Up to 1,000 documents, as one change: each moved as a single move would be, by whoever its transition
+        names, recorded in its ledger.
+        """
+        return await self._call(
+            'POST',
+            '/v1/docchain/bulk/moves',
+            params={'keep_going': keep_going, 'dry_run': dry_run},
+            body=body,
+            answer=BulkMovesDone,
+        )
+
+    async def bulk_versions(
+        self,
+        body: BulkVersions,
+        *,
+        keep_going: bool = False,
+        dry_run: bool = False,
+    ) -> BulkVersionsDone:
         """Up to 1,000 versions, as one change: each as a single write would be, against its own `base_n`."""
         return await self._call(
             'POST',
             '/v1/docchain/bulk/versions',
+            params={'keep_going': keep_going, 'dry_run': dry_run},
             body=body,
             answer=BulkVersionsDone,
         )
@@ -968,6 +1131,15 @@ class DocChainApi:
         return await self._call(
             'POST',
             f'/v1/docchain/projects/{_segment(id_of(project_id, "project_id"))}/groups',
+            body=body,
+            answer=Group,
+        )
+
+    async def create_org_group(self, body: GroupName) -> Group:
+        """A group of the whole organisation (a role, say): an organisation admin's to make and manage."""
+        return await self._call(
+            'POST',
+            '/v1/docchain/groups',
             body=body,
             answer=Group,
         )
@@ -1124,6 +1296,14 @@ class DocChainApi:
         return await self._call(
             'GET',
             f'/v1/docchain/projects/{_segment(id_of(project_id, "project_id"))}/groups',
+            answer=GroupList,
+        )
+
+    async def list_org_groups(self) -> GroupList:
+        """The organisation's own groups, named in any of its projects."""
+        return await self._call(
+            'GET',
+            '/v1/docchain/groups',
             answer=GroupList,
         )
 
@@ -1339,6 +1519,15 @@ class DocChainApi:
         return await self._call(
             'PUT',
             f'/v1/docchain/projects/{_segment(id_of(project_id, "project_id"))}/metadata-schema',
+            body=body,
+            answer=ProjectRow,
+        )
+
+    async def set_saved_query_savers(self, project_id: Ref, body: SavedQuerySavers) -> ProjectRow:
+        """By the project's creator or an organisation's admin: who else may save queries; empty = only them."""
+        return await self._call(
+            'PUT',
+            f'/v1/docchain/projects/{_segment(id_of(project_id, "project_id"))}/saved-query-savers',
             body=body,
             answer=ProjectRow,
         )
