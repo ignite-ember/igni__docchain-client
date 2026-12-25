@@ -11,10 +11,19 @@ import type {
   AppendVersion,
   ApprovalPolicyInput,
   AskForAccess,
+  BiAppGrants,
   BiConfigChange,
   BiConfigView,
+  BiLimitsInput,
   BiLogin,
+  BiLoginChange,
+  BiLoginCreate,
+  BiLoginHistory,
+  BiLoginList,
+  BiLoginView,
   BiStatus,
+  BiView,
+  BiViewChange,
   BindFolder,
   BlockedBy,
   BulkAccess,
@@ -41,6 +50,7 @@ import type {
   DecisionReason,
   DefinedType,
   DeletedDocuments,
+  DeletedSlugs,
   DocumentAccessLog,
   DocumentAccessView,
   DocumentDecisions,
@@ -137,6 +147,7 @@ import type {
   TypeHistory,
   TypeList,
   TypedFields,
+  UndeletedDocuments,
   UpdateFolder,
   VersionList,
   VersionRow,
@@ -157,6 +168,7 @@ import type { Ref, Slug, Subject, Shape } from "./refs.js";
 const SHAPES: Record<string, Shape> = {
   "?create_folder": { project_id: "ref" },
   "?decisions_due": { project_id: "ref" },
+  "?deleted": { type_id: "ref", project_id: "ref" },
   "?search": { project_id: "ref" },
   "?tree": { project_id: "ref" },
   "AccessRuleInput": { who: "subject" },
@@ -168,7 +180,10 @@ const SHAPES: Record<string, Shape> = {
   "BiColumnName": { field_id: "ref" },
   "BiConfigChange": { config: { shape: "BiConfigInput" } },
   "BiConfigInput": { types: { shape: "BiTypeConfigInput" } },
+  "BiLimitsInput": { types: { shape: "BiTypeLimit" } },
+  "BiLoginCreate": { limits: { shape: "BiLimitsInput" } },
   "BiTypeConfigInput": { type_id: "ref", column_names: { shape: "BiColumnName" } },
+  "BiTypeLimit": { type_id: "ref" },
   "BindFolder": { project_id: "ref" },
   "BulkAccess": { documents: { shape: "BulkDocumentAccess" } },
   "BulkDelete": { slugs: "slug" },
@@ -182,6 +197,7 @@ const SHAPES: Record<string, Shape> = {
   "ChangeType": { definition: { shape: "TypeDefinitionInput" } },
   "CreateFolder": { parent_id: "ref", folder_id: "ref" },
   "DeletedFieldInput": { field: { shape: "FieldDefinitionInput" } },
+  "DeletedSlugs": { slugs: "slug" },
   "ExportAsked": { project_id: "ref" },
   "FieldDefinitionInput": { columns: { shape: "FieldDefinitionInput" }, writers: "subject" },
   "GraphCypherBatch": { project_id: "ref" },
@@ -253,8 +269,8 @@ export class ChainApi {
   }
 
   /** Documents marked deleted that the caller may undelete or purge, the latest first */
-  deleted(query: { limit?: number; before?: string | null } = {}): Promise<DeletedDocuments> {
-    return this.call<DeletedDocuments>("GET", `/v1/docchain/deleted`, { query });
+  deleted(query: { limit?: number; before?: string | null; type_id?: Ref; project_id?: Ref } = {}): Promise<DeletedDocuments> {
+    return this.call<DeletedDocuments>("GET", `/v1/docchain/deleted`, { query: resolve(SHAPES, "?deleted", query) as Record<string, unknown> });
   }
 
   /** Throw the edit in progress away: its text was written as a version another way. */
@@ -315,6 +331,11 @@ export class ChainApi {
   /** Refused (409) while anything blocks it, naming each; a dry run answers what would be purged, in order, or what blocks it, and removes nothing. */
   purge(slug: Slug, query: { with_dependents?: boolean; dry_run?: boolean } = {}): Promise<PurgeAnswer> {
     return this.call<PurgeAnswer>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/purge`, { query });
+  }
+
+  /** Refused (409) while anything blocks any of them, naming each; a dry run answers what would be purged, ends first, or what blocks it, and removes nothing. */
+  purgeMany(body: DeletedSlugs, query: { with_dependents?: boolean; dry_run?: boolean } = {}): Promise<PurgeAnswer> {
+    return this.call<PurgeAnswer>("POST", `/v1/docchain/deleted/purge`, { query, body: resolve(SHAPES, "DeletedSlugs", body) });
   }
 
   /** Pull a co-authored chain */
@@ -395,6 +416,11 @@ export class ChainApi {
   /** Undelete a document: back as it was, every version and hash the same */
   undelete(slug: Slug): Promise<void> {
     return this.call<void>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/undelete`, { kind: "none" });
+  }
+
+  /** Undelete many documents, each on its own: those refused, and why */
+  undeleteMany(body: DeletedSlugs): Promise<UndeletedDocuments> {
+    return this.call<UndeletedDocuments>("POST", `/v1/docchain/deleted/undelete`, { body: resolve(SHAPES, "DeletedSlugs", body) });
   }
 
   /** Verify a document's version history against its hash chain */
@@ -597,9 +623,29 @@ export class WatchesApi {
 export class BiApi {
   constructor(protected readonly call: Call) {}
 
+  /** The apps that may manage BI logins */
+  apps(): Promise<BiAppGrants> {
+    return this.call<BiAppGrants>("GET", `/v1/docchain/bi/apps`, {});
+  }
+
+  /** A BI login's connection limit and statement timeout */
+  changeLogin(name: string, body: BiLoginChange): Promise<BiLoginView> {
+    return this.call<BiLoginView>("PATCH", `/v1/docchain/bi/logins/${encodeURIComponent(String(name))}`, { body });
+  }
+
   /** The BI export's configuration */
   config(): Promise<BiConfigView> {
     return this.call<BiConfigView>("GET", `/v1/docchain/bi/config`, {});
+  }
+
+  /** Make a BI login: what it may read and its load limits; its password shown this once */
+  createLogin(body: BiLoginCreate): Promise<BiLoginView> {
+    return this.call<BiLoginView>("POST", `/v1/docchain/bi/logins`, { body: resolve(SHAPES, "BiLoginCreate", body) });
+  }
+
+  /** Delete a BI view */
+  deleteView(name: string): Promise<void> {
+    return this.call<void>("DELETE", `/v1/docchain/bi/views/${encodeURIComponent(String(name))}`, { kind: "none" });
   }
 
   /** Switch off the BI export for this organisation */
@@ -607,9 +653,39 @@ export class BiApi {
     return this.call<BiStatus>("POST", `/v1/docchain/bi/disable`, {});
   }
 
+  /** Disable a BI login: its open sessions end, no other login is touched */
+  disableLogin(name: string): Promise<BiLoginView> {
+    return this.call<BiLoginView>("POST", `/v1/docchain/bi/logins/${encodeURIComponent(String(name))}/disable`, {});
+  }
+
   /** Switch on the BI export for this organisation: its login, with the password shown this once */
   enable(): Promise<BiLogin> {
     return this.call<BiLogin>("POST", `/v1/docchain/bi/enable`, {});
+  }
+
+  /** Enable a disabled BI login again, with its password as it was */
+  enableLogin(name: string): Promise<BiLoginView> {
+    return this.call<BiLoginView>("POST", `/v1/docchain/bi/logins/${encodeURIComponent(String(name))}/enable`, {});
+  }
+
+  /** Let an app manage BI logins: those it makes, in this organisation */
+  grantApp(appId: Ref): Promise<BiAppGrants> {
+    return this.call<BiAppGrants>("PUT", `/v1/docchain/bi/apps/${encodeURIComponent(String(idOf(appId, "app_id")))}`, {});
+  }
+
+  /** One BI login */
+  login(name: string): Promise<BiLoginView> {
+    return this.call<BiLoginView>("GET", `/v1/docchain/bi/logins/${encodeURIComponent(String(name))}`, {});
+  }
+
+  /** Every change to the organisation's BI logins and the apps that manage them, newest first */
+  loginHistory(): Promise<BiLoginHistory> {
+    return this.call<BiLoginHistory>("GET", `/v1/docchain/bi/history`, {});
+  }
+
+  /** An org admin's: every one. */
+  logins(): Promise<BiLoginList> {
+    return this.call<BiLoginList>("GET", `/v1/docchain/bi/logins`, {});
   }
 
   /** A new password for the BI export's login, shown this once; the old one stops working */
@@ -617,14 +693,39 @@ export class BiApi {
     return this.call<BiLogin>("POST", `/v1/docchain/bi/password`, {});
   }
 
+  /** Checked by making it over the bi tables as they stand (422 when it does not work or reads outside bi, 409 while the export is off or not built yet); in bi within moments, and made again at every build. */
+  putView(name: string, body: BiViewChange): Promise<BiView> {
+    return this.call<BiView>("PUT", `/v1/docchain/bi/views/${encodeURIComponent(String(name))}`, { body });
+  }
+
+  /** Remove a BI login: its open sessions end and its role is dropped */
+  removeLogin(name: string): Promise<void> {
+    return this.call<void>("DELETE", `/v1/docchain/bi/logins/${encodeURIComponent(String(name))}`, { kind: "none" });
+  }
+
+  /** Stop an app managing BI logins; the logins it made stay, for an org admin to manage */
+  revokeApp(appId: Ref): Promise<BiAppGrants> {
+    return this.call<BiAppGrants>("DELETE", `/v1/docchain/bi/apps/${encodeURIComponent(String(idOf(appId, "app_id")))}`, {});
+  }
+
   /** Fields left out, relation columns, pinned column names; the tables are made again within moments. */
   setConfig(body: BiConfigChange): Promise<BiConfigView> {
     return this.call<BiConfigView>("PUT", `/v1/docchain/bi/config`, { body: resolve(SHAPES, "BiConfigChange", body) });
   }
 
+  /** What a BI login may read: the types listed, and per type the field values; at its next query */
+  setLoginLimits(name: string, body: BiLimitsInput): Promise<BiLoginView> {
+    return this.call<BiLoginView>("PUT", `/v1/docchain/bi/logins/${encodeURIComponent(String(name))}/limits`, { body: resolve(SHAPES, "BiLimitsInput", body) });
+  }
+
   /** The BI export: on, where, how current */
   status(): Promise<BiStatus> {
     return this.call<BiStatus>("GET", `/v1/docchain/bi`, {});
+  }
+
+  /** The organisation's BI views */
+  views(): Promise<Array<BiView>> {
+    return this.call<Array<BiView>>("GET", `/v1/docchain/bi/views`, {});
   }
 }
 
@@ -844,6 +945,11 @@ export class DocChainApi {
     return this.call<TypeList>("GET", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/types`, {});
   }
 
+  /** An app that may define the project's types keeps it: from then on only that app changes its types, their access rules, its relation types, metadata keys and carrying rules; an organisation admin no longer does. */
+  lockProject(projectId: Ref): Promise<ProjectRow> {
+    return this.call<ProjectRow>("PUT", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/lock`, {});
+  }
+
   /** What a document is, for somebody who cannot read it. */
   lockedDocument(slug: Slug): Promise<LockedDocument> {
     return this.call<LockedDocument>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/access`, {});
@@ -982,6 +1088,11 @@ export class DocChainApi {
   /** Leave the project this folder is in */
   unbindFolder(query: { machine_id: string; path: string }): Promise<void> {
     return this.call<void>("DELETE", `/v1/docchain/projects/folders`, { query, kind: "none" });
+  }
+
+  /** Only the app keeping it lets it go; then its creator and organisation admins change it as before. */
+  unlockProject(projectId: Ref): Promise<ProjectRow> {
+    return this.call<ProjectRow>("DELETE", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/lock`, {});
   }
 
   /** Rename, move or archive a folder. */
