@@ -17,11 +17,20 @@ from doc_chain.models import (
     AppendVersion,
     ApprovalPolicyInput,
     AskForAccess,
+    BiAppGrants,
     BiConfigChange,
     BiConfigView,
+    BiLimitsInput,
     BiLogin,
+    BiLoginChange,
+    BiLoginCreate,
+    BiLoginHistory,
+    BiLoginList,
+    BiLoginView,
     BindFolder,
     BiStatus,
+    BiView,
+    BiViewChange,
     BlockedBy,
     BulkAccess,
     BulkAccessDone,
@@ -47,6 +56,7 @@ from doc_chain.models import (
     DecisionReason,
     DefinedType,
     DeletedDocuments,
+    DeletedSlugs,
     DocumentAccessLog,
     DocumentAccessView,
     DocumentDecisions,
@@ -143,6 +153,7 @@ from doc_chain.models import (
     TypedFields,
     TypeHistory,
     TypeList,
+    UndeletedDocuments,
     UpdateFolder,
     VersionList,
     VersionRow,
@@ -238,12 +249,24 @@ class ChainApi:
             kind='none',
         )
 
-    async def deleted(self, *, limit: int = 100, before: datetime | None = None) -> DeletedDocuments:
+    async def deleted(
+        self,
+        *,
+        limit: int = 100,
+        before: datetime | None = None,
+        type_id: Ref = '',
+        project_id: Ref = '',
+    ) -> DeletedDocuments:
         """Documents marked deleted that the caller may undelete or purge, the latest first"""
         return await self._call(
             'GET',
             '/v1/docchain/deleted',
-            params={'limit': limit, 'before': before},
+            params={
+                'limit': limit,
+                'before': before,
+                'type_id': id_of(type_id, 'type_id'),
+                'project_id': id_of(project_id, 'project_id'),
+            },
             answer=DeletedDocuments,
         )
 
@@ -349,6 +372,24 @@ class ChainApi:
             'POST',
             f'/v1/docchain/shared/{_segment(slug_of(slug))}/purge',
             params={'with_dependents': with_dependents, 'dry_run': dry_run},
+            answer=PurgeAnswer,
+        )
+
+    async def purge_many(
+        self,
+        body: DeletedSlugs,
+        *,
+        with_dependents: bool = False,
+        dry_run: bool = False,
+    ) -> PurgeAnswer:
+        """Refused (409) while anything blocks any of them, naming each; a dry run answers what would be purged,
+        ends first, or what blocks it, and removes nothing.
+        """
+        return await self._call(
+            'POST',
+            '/v1/docchain/deleted/purge',
+            params={'with_dependents': with_dependents, 'dry_run': dry_run},
+            body=body,
             answer=PurgeAnswer,
         )
 
@@ -493,6 +534,15 @@ class ChainApi:
             f'/v1/docchain/shared/{_segment(slug_of(slug))}/undelete',
             answer=None,
             kind='none',
+        )
+
+    async def undelete_many(self, body: DeletedSlugs) -> UndeletedDocuments:
+        """Undelete many documents, each on its own: those refused, and why"""
+        return await self._call(
+            'POST',
+            '/v1/docchain/deleted/undelete',
+            body=body,
+            answer=UndeletedDocuments,
         )
 
     async def verify(self, slug: Slug) -> ChainReport:
@@ -866,12 +916,47 @@ class BiApi:
     def __init__(self, call: Callable[..., Awaitable[Any]]) -> None:
         self._call = call
 
+    async def apps(self) -> BiAppGrants:
+        """The apps that may manage BI logins"""
+        return await self._call(
+            'GET',
+            '/v1/docchain/bi/apps',
+            answer=BiAppGrants,
+        )
+
+    async def change_login(self, name: str, body: BiLoginChange) -> BiLoginView:
+        """A BI login's connection limit and statement timeout"""
+        return await self._call(
+            'PATCH',
+            f'/v1/docchain/bi/logins/{_segment(name)}',
+            body=body,
+            answer=BiLoginView,
+        )
+
     async def config(self) -> BiConfigView:
         """The BI export's configuration"""
         return await self._call(
             'GET',
             '/v1/docchain/bi/config',
             answer=BiConfigView,
+        )
+
+    async def create_login(self, body: BiLoginCreate) -> BiLoginView:
+        """Make a BI login: what it may read and its load limits; its password shown this once"""
+        return await self._call(
+            'POST',
+            '/v1/docchain/bi/logins',
+            body=body,
+            answer=BiLoginView,
+        )
+
+    async def delete_view(self, name: str) -> None:
+        """Delete a BI view"""
+        return await self._call(
+            'DELETE',
+            f'/v1/docchain/bi/views/{_segment(name)}',
+            answer=None,
+            kind='none',
         )
 
     async def disable(self) -> BiStatus:
@@ -882,6 +967,14 @@ class BiApi:
             answer=BiStatus,
         )
 
+    async def disable_login(self, name: str) -> BiLoginView:
+        """Disable a BI login: its open sessions end, no other login is touched"""
+        return await self._call(
+            'POST',
+            f'/v1/docchain/bi/logins/{_segment(name)}/disable',
+            answer=BiLoginView,
+        )
+
     async def enable(self) -> BiLogin:
         """Switch on the BI export for this organisation: its login, with the password shown this once"""
         return await self._call(
@@ -890,12 +983,80 @@ class BiApi:
             answer=BiLogin,
         )
 
+    async def enable_login(self, name: str) -> BiLoginView:
+        """Enable a disabled BI login again, with its password as it was"""
+        return await self._call(
+            'POST',
+            f'/v1/docchain/bi/logins/{_segment(name)}/enable',
+            answer=BiLoginView,
+        )
+
+    async def grant_app(self, app_id: Ref) -> BiAppGrants:
+        """Let an app manage BI logins: those it makes, in this organisation"""
+        return await self._call(
+            'PUT',
+            f'/v1/docchain/bi/apps/{_segment(id_of(app_id, "app_id"))}',
+            answer=BiAppGrants,
+        )
+
+    async def login(self, name: str) -> BiLoginView:
+        """One BI login"""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/bi/logins/{_segment(name)}',
+            answer=BiLoginView,
+        )
+
+    async def login_history(self) -> BiLoginHistory:
+        """Every change to the organisation's BI logins and the apps that manage them, newest first"""
+        return await self._call(
+            'GET',
+            '/v1/docchain/bi/history',
+            answer=BiLoginHistory,
+        )
+
+    async def logins(self) -> BiLoginList:
+        """An org admin's: every one."""
+        return await self._call(
+            'GET',
+            '/v1/docchain/bi/logins',
+            answer=BiLoginList,
+        )
+
     async def new_password(self) -> BiLogin:
         """A new password for the BI export's login, shown this once; the old one stops working"""
         return await self._call(
             'POST',
             '/v1/docchain/bi/password',
             answer=BiLogin,
+        )
+
+    async def put_view(self, name: str, body: BiViewChange) -> BiView:
+        """Checked by making it over the bi tables as they stand (422 when it does not work or reads outside bi,
+        409 while the export is off or not built yet); in bi within moments, and made again at every build.
+        """
+        return await self._call(
+            'PUT',
+            f'/v1/docchain/bi/views/{_segment(name)}',
+            body=body,
+            answer=BiView,
+        )
+
+    async def remove_login(self, name: str) -> None:
+        """Remove a BI login: its open sessions end and its role is dropped"""
+        return await self._call(
+            'DELETE',
+            f'/v1/docchain/bi/logins/{_segment(name)}',
+            answer=None,
+            kind='none',
+        )
+
+    async def revoke_app(self, app_id: Ref) -> BiAppGrants:
+        """Stop an app managing BI logins; the logins it made stay, for an org admin to manage"""
+        return await self._call(
+            'DELETE',
+            f'/v1/docchain/bi/apps/{_segment(id_of(app_id, "app_id"))}',
+            answer=BiAppGrants,
         )
 
     async def set_config(self, body: BiConfigChange) -> BiConfigView:
@@ -907,12 +1068,29 @@ class BiApi:
             answer=BiConfigView,
         )
 
+    async def set_login_limits(self, name: str, body: BiLimitsInput) -> BiLoginView:
+        """What a BI login may read: the types listed, and per type the field values; at its next query"""
+        return await self._call(
+            'PUT',
+            f'/v1/docchain/bi/logins/{_segment(name)}/limits',
+            body=body,
+            answer=BiLoginView,
+        )
+
     async def status(self) -> BiStatus:
         """The BI export: on, where, how current"""
         return await self._call(
             'GET',
             '/v1/docchain/bi',
             answer=BiStatus,
+        )
+
+    async def views(self) -> list[BiView]:
+        """The organisation's BI views"""
+        return await self._call(
+            'GET',
+            '/v1/docchain/bi/views',
+            answer=list[BiView],
         )
 
 
@@ -1315,6 +1493,17 @@ class DocChainApi:
             answer=TypeList,
         )
 
+    async def lock_project(self, project_id: Ref) -> ProjectRow:
+        """An app that may define the project's types keeps it: from then on only that app changes its types,
+        their access rules, its relation types, metadata keys and carrying rules; an organisation admin no
+        longer does.
+        """
+        return await self._call(
+            'PUT',
+            f'/v1/docchain/projects/{_segment(id_of(project_id, "project_id"))}/lock',
+            answer=ProjectRow,
+        )
+
     async def locked_document(self, slug: Slug) -> LockedDocument:
         """What a document is, for somebody who cannot read it."""
         return await self._call(
@@ -1579,6 +1768,14 @@ class DocChainApi:
             params={'machine_id': machine_id, 'path': path},
             answer=None,
             kind='none',
+        )
+
+    async def unlock_project(self, project_id: Ref) -> ProjectRow:
+        """Only the app keeping it lets it go; then its creator and organisation admins change it as before."""
+        return await self._call(
+            'DELETE',
+            f'/v1/docchain/projects/{_segment(id_of(project_id, "project_id"))}/lock',
+            answer=ProjectRow,
         )
 
     async def update_folder(self, folder_id: Ref, body: UpdateFolder) -> FolderRow:

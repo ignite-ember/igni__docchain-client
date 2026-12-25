@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "igni DocChain client API",
-    "version": "0.3.0",
+    "version": "0.5.0",
     "description": "Every call a person, an app or one of its spaces makes to DocChain with the token igni gives it for this service."
   },
   "paths": {
@@ -1021,11 +1021,11 @@
             "required": false,
             "schema": {
               "type": "string",
-              "description": "Only rows naming this approver (a user id, or app:<app id>)",
+              "description": "Only rows naming this approver (a user id, or app:<app id>), themselves or a group they are in",
               "default": "",
               "title": "Approver"
             },
-            "description": "Only rows naming this approver (a user id, or app:<app id>)"
+            "description": "Only rows naming this approver (a user id, or app:<app id>), themselves or a group they are in"
           }
         ],
         "responses": {
@@ -1815,7 +1815,7 @@
           "Types"
         ],
         "summary": "Who may take a type's action",
-        "description": "Of `documents` (slugs), the ones the caller may take `action` on: readable, and a rule of their type granting\n`action:<action>` names them, its condition holding now. DocChain answers; the application acts.",
+        "description": "Of `documents` (slugs), the ones the caller may take `action` on: readable, and a rule of their type granting\n`action:<action>` names them, its condition holding now. DocChain answers; the application acts.\n\nAn app may ask it for a person (`person`): answered as that person, by who igni's directory says they are.",
         "operationId": "graph_may",
         "requestBody": {
           "content": {
@@ -3850,6 +3850,32 @@
               ],
               "title": "Before"
             }
+          },
+          {
+            "name": "type_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "description": "Only this type's",
+              "default": "",
+              "title": "Type Id"
+            },
+            "description": "Only this type's"
+          },
+          {
+            "name": "project_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "description": "Only this project's",
+              "default": "",
+              "title": "Project Id"
+            },
+            "description": "Only this project's"
           }
         ],
         "responses": {
@@ -3859,6 +3885,121 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/DeletedDocuments"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/deleted/undelete": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Undelete many documents, each on its own: those refused, and why",
+        "operationId": "chain_undelete_many",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeletedSlugs"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UndeletedDocuments"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/docchain/deleted/purge": {
+      "post": {
+        "tags": [
+          "Documents"
+        ],
+        "summary": "Purge many deleted documents together, with what was built on them if asked: all or nothing",
+        "description": "Refused (409) while anything blocks any of them, naming each; a dry run answers what would be purged, ends first, or what blocks it, and removes nothing.",
+        "operationId": "chain_purge_many",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "with_dependents",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "With Dependents"
+            }
+          },
+          {
+            "name": "dry_run",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "default": false,
+              "title": "Dry Run"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeletedSlugs"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurgeAnswer"
                 }
               }
             }
@@ -4755,6 +4896,100 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/ProjectStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/projects/{project_id}/lock": {
+      "put": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "An app keeps a project: only it then changes the project's types and rules",
+        "description": "An app that may define the project's types keeps it: from then on only that app changes its types, their access\nrules, its relation types, metadata keys and carrying rules; an organisation admin no longer does.",
+        "operationId": "lock_project",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Projects"
+        ],
+        "summary": "The app keeping a project lets it go",
+        "description": "Only the app keeping it lets it go; then its creator and organisation admins change it as before.",
+        "operationId": "unlock_project",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "project_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Project Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectRow"
                 }
               }
             }
@@ -8063,6 +8298,134 @@
         ]
       }
     },
+    "/v1/docchain/bi/views": {
+      "get": {
+        "tags": [
+          "BI export"
+        ],
+        "summary": "The organisation's BI views",
+        "operationId": "bi_views",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BiView"
+                  },
+                  "type": "array",
+                  "title": "Response Bi Views"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/docchain/bi/views/{name}": {
+      "put": {
+        "tags": [
+          "BI export"
+        ],
+        "summary": "Make or replace a BI view: a SELECT over the bi schema, read with the reader's own rights",
+        "description": "Checked by making it over the bi tables as they stand (422 when it does not work or reads outside bi, 409\nwhile the export is off or not built yet); in bi within moments, and made again at every build.",
+        "operationId": "bi_put_view",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 63,
+              "title": "Name"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BiViewChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "BI export"
+        ],
+        "summary": "Delete a BI view",
+        "operationId": "bi_delete_view",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "maxLength": 63,
+              "title": "Name"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/docchain/bi/enable": {
       "post": {
         "tags": [
@@ -8139,6 +8502,534 @@
             "HTTPBearer": []
           }
         ]
+      }
+    },
+    "/v1/docchain/bi/logins": {
+      "get": {
+        "tags": [
+          "BI export"
+        ],
+        "summary": "The BI logins you manage",
+        "description": "An org admin's: every one. An app's: those it made.",
+        "operationId": "bi_logins",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiLoginList"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "post": {
+        "tags": [
+          "BI export"
+        ],
+        "summary": "Make a BI login: what it may read and its load limits; its password shown this once",
+        "operationId": "bi_create_login",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BiLoginCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiLoginView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/docchain/bi/logins/{name}": {
+      "get": {
+        "tags": [
+          "BI export"
+        ],
+        "summary": "One BI login",
+        "operationId": "bi_login",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,29}$",
+              "description": "The login's name in the organisation.",
+              "title": "Name"
+            },
+            "description": "The login's name in the organisation."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiLoginView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "BI export"
+        ],
+        "summary": "A BI login's connection limit and statement timeout",
+        "operationId": "bi_change_login",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,29}$",
+              "description": "The login's name in the organisation.",
+              "title": "Name"
+            },
+            "description": "The login's name in the organisation."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BiLoginChange"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiLoginView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "BI export"
+        ],
+        "summary": "Remove a BI login: its open sessions end and its role is dropped",
+        "operationId": "bi_remove_login",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,29}$",
+              "description": "The login's name in the organisation.",
+              "title": "Name"
+            },
+            "description": "The login's name in the organisation."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/bi/logins/{name}/limits": {
+      "put": {
+        "tags": [
+          "BI export"
+        ],
+        "summary": "What a BI login may read: the types listed, and per type the field values; at its next query",
+        "operationId": "bi_set_login_limits",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,29}$",
+              "description": "The login's name in the organisation.",
+              "title": "Name"
+            },
+            "description": "The login's name in the organisation."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BiLimits-Input"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiLoginView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/bi/logins/{name}/disable": {
+      "post": {
+        "tags": [
+          "BI export"
+        ],
+        "summary": "Disable a BI login: its open sessions end, no other login is touched",
+        "operationId": "bi_disable_login",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,29}$",
+              "description": "The login's name in the organisation.",
+              "title": "Name"
+            },
+            "description": "The login's name in the organisation."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiLoginView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/bi/logins/{name}/enable": {
+      "post": {
+        "tags": [
+          "BI export"
+        ],
+        "summary": "Enable a disabled BI login again, with its password as it was",
+        "operationId": "bi_enable_login",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "name",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[a-z][a-z0-9_]{0,29}$",
+              "description": "The login's name in the organisation.",
+              "title": "Name"
+            },
+            "description": "The login's name in the organisation."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiLoginView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/bi/history": {
+      "get": {
+        "tags": [
+          "BI export"
+        ],
+        "summary": "Every change to the organisation's BI logins and the apps that manage them, newest first",
+        "operationId": "bi_login_history",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiLoginHistory"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/docchain/bi/apps": {
+      "get": {
+        "tags": [
+          "BI export"
+        ],
+        "summary": "The apps that may manage BI logins",
+        "operationId": "bi_apps",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiAppGrants"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/docchain/bi/apps/{app_id}": {
+      "put": {
+        "tags": [
+          "BI export"
+        ],
+        "summary": "Let an app manage BI logins: those it makes, in this organisation",
+        "operationId": "bi_grant_app",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "title": "App Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiAppGrants"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "BI export"
+        ],
+        "summary": "Stop an app managing BI logins; the logins it made stay, for an org admin to manage",
+        "operationId": "bi_revoke_app",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "app_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200,
+              "title": "App Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BiAppGrants"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/v1/docchain/storage/{org_id}": {
@@ -9242,6 +10133,66 @@
         "title": "Below",
         "description": "One document below another: how far down, how it is reached, its decision and its readiness."
       },
+      "BiAppGrantView": {
+        "properties": {
+          "app_id": {
+            "type": "string",
+            "title": "App Id"
+          },
+          "granted_by": {
+            "type": "string",
+            "title": "Granted By"
+          },
+          "granted_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Granted At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "app_id",
+          "granted_by",
+          "granted_at"
+        ],
+        "title": "BiAppGrantView"
+      },
+      "BiAppGrants": {
+        "properties": {
+          "apps": {
+            "items": {
+              "$ref": "#/components/schemas/BiAppGrantView"
+            },
+            "type": "array",
+            "title": "Apps"
+          }
+        },
+        "type": "object",
+        "required": [
+          "apps"
+        ],
+        "title": "BiAppGrants",
+        "description": "The apps that may manage BI logins: each its own."
+      },
+      "BiBrokenView": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "error": {
+            "type": "string",
+            "title": "Error"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "error"
+        ],
+        "title": "BiBrokenView",
+        "description": "A custom view the last build or pass could not make, and what Postgres said."
+      },
       "BiColumnName": {
         "properties": {
           "field_id": {
@@ -9264,6 +10215,32 @@
         ],
         "title": "BiColumnName",
         "description": "The column a field is in, kept whatever the field is renamed to: by the field's permanent id."
+      },
+      "BiCondition": {
+        "properties": {
+          "field": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Field"
+          },
+          "values": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Values"
+          }
+        },
+        "type": "object",
+        "required": [
+          "field",
+          "values"
+        ],
+        "title": "BiCondition",
+        "description": "A field's value the login may read: one of `values`, as its column reads as text (a list: any of them)."
       },
       "BiConfig-Input": {
         "properties": {
@@ -9332,6 +10309,36 @@
         "title": "BiConfigView",
         "description": "The configuration, and the version a change is made against."
       },
+      "BiLimits-Input": {
+        "properties": {
+          "types": {
+            "items": {
+              "$ref": "#/components/schemas/BiTypeLimit"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Types"
+          }
+        },
+        "type": "object",
+        "title": "BiLimits",
+        "description": "What a login may read: the types listed, nothing else."
+      },
+      "BiLimits-Output": {
+        "properties": {
+          "types": {
+            "items": {
+              "$ref": "#/components/schemas/BiTypeLimit"
+            },
+            "type": "array",
+            "maxItems": 500,
+            "title": "Types"
+          }
+        },
+        "type": "object",
+        "title": "BiLimits",
+        "description": "What a login may read: the types listed, nothing else."
+      },
       "BiLogin": {
         "properties": {
           "host": {
@@ -9365,6 +10372,230 @@
         ],
         "title": "BiLogin",
         "description": "Where a BI tool connects, and as whom. `password` only when it was just made."
+      },
+      "BiLoginChange": {
+        "properties": {
+          "connection_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connection Limit"
+          },
+          "statement_timeout_seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 86400.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Timeout Seconds"
+          }
+        },
+        "type": "object",
+        "title": "BiLoginChange",
+        "description": "A login's load limits; what is left out stays."
+      },
+      "BiLoginCreate": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "pattern": "^[a-z][a-z0-9_]{0,29}$",
+            "title": "Name"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/BiLimits-Input"
+          },
+          "connection_limit": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 1000.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Connection Limit"
+          },
+          "statement_timeout_seconds": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 86400.0,
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Statement Timeout Seconds"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "BiLoginCreate",
+        "description": "A new login: its name, what it may read, and its load limits (the defaults when left out)."
+      },
+      "BiLoginEventView": {
+        "properties": {
+          "login": {
+            "type": "string",
+            "title": "Login"
+          },
+          "action": {
+            "type": "string",
+            "title": "Action"
+          },
+          "detail": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Detail"
+          },
+          "by": {
+            "type": "string",
+            "title": "By"
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "login",
+          "action",
+          "detail",
+          "by",
+          "at"
+        ],
+        "title": "BiLoginEventView",
+        "description": "One change: to which login, what, by whom, when."
+      },
+      "BiLoginHistory": {
+        "properties": {
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/BiLoginEventView"
+            },
+            "type": "array",
+            "title": "Events"
+          }
+        },
+        "type": "object",
+        "required": [
+          "events"
+        ],
+        "title": "BiLoginHistory"
+      },
+      "BiLoginList": {
+        "properties": {
+          "logins": {
+            "items": {
+              "$ref": "#/components/schemas/BiLoginView"
+            },
+            "type": "array",
+            "title": "Logins"
+          }
+        },
+        "type": "object",
+        "required": [
+          "logins"
+        ],
+        "title": "BiLoginList"
+      },
+      "BiLoginView": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "host": {
+            "type": "string",
+            "title": "Host"
+          },
+          "port": {
+            "type": "integer",
+            "title": "Port"
+          },
+          "database": {
+            "type": "string",
+            "title": "Database"
+          },
+          "user": {
+            "type": "string",
+            "title": "User"
+          },
+          "schema_name": {
+            "type": "string",
+            "title": "Schema Name"
+          },
+          "limits": {
+            "$ref": "#/components/schemas/BiLimits-Output"
+          },
+          "connection_limit": {
+            "type": "integer",
+            "title": "Connection Limit"
+          },
+          "statement_timeout_seconds": {
+            "type": "integer",
+            "title": "Statement Timeout Seconds"
+          },
+          "enabled": {
+            "type": "boolean",
+            "title": "Enabled"
+          },
+          "created_by": {
+            "type": "string",
+            "title": "Created By"
+          },
+          "created_by_app": {
+            "type": "string",
+            "title": "Created By App"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "password": {
+            "type": "string",
+            "title": "Password",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "host",
+          "port",
+          "database",
+          "user",
+          "schema_name",
+          "limits",
+          "connection_limit",
+          "statement_timeout_seconds",
+          "enabled",
+          "created_by",
+          "created_by_app",
+          "created_at"
+        ],
+        "title": "BiLoginView",
+        "description": "A login: where it connects and as whom, what it may read, and who made it. `password` only when just made."
       },
       "BiRelationColumn": {
         "properties": {
@@ -9438,6 +10669,44 @@
             "type": "integer",
             "title": "Behind",
             "default": 0
+          },
+          "views": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Views"
+          },
+          "broken_views": {
+            "items": {
+              "$ref": "#/components/schemas/BiBrokenView"
+            },
+            "type": "array",
+            "title": "Broken Views"
+          },
+          "heartbeat": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Heartbeat"
+          },
+          "last_pass_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Pass At"
           }
         },
         "type": "object",
@@ -9526,6 +10795,87 @@
         ],
         "title": "BiTypeConfig",
         "description": "How one type's table is made."
+      },
+      "BiTypeLimit": {
+        "properties": {
+          "type_id": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Type Id"
+          },
+          "conditions": {
+            "items": {
+              "$ref": "#/components/schemas/BiCondition"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Conditions"
+          }
+        },
+        "type": "object",
+        "required": [
+          "type_id"
+        ],
+        "title": "BiTypeLimit",
+        "description": "A type the login may read: every document of it, or only those meeting every condition."
+      },
+      "BiView": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "sql": {
+            "type": "string",
+            "title": "Sql"
+          },
+          "created_by_app": {
+            "type": "string",
+            "title": "Created By App",
+            "default": ""
+          },
+          "updated_by": {
+            "type": "string",
+            "title": "Updated By",
+            "default": ""
+          },
+          "updated_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "name",
+          "sql"
+        ],
+        "title": "BiView",
+        "description": "A custom view the organisation keeps in its `bi` schema, made again at every build."
+      },
+      "BiViewChange": {
+        "properties": {
+          "sql": {
+            "type": "string",
+            "maxLength": 100000,
+            "minLength": 1,
+            "title": "Sql"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sql"
+        ],
+        "title": "BiViewChange",
+        "description": "A custom view's query: one SELECT over the `bi` schema."
       },
       "BindFolder": {
         "properties": {
@@ -10195,14 +11545,10 @@
         ],
         "title": "BulkVersionsDone"
       },
-      "CarryRule": {
+      "CarryRule-Input": {
         "properties": {
           "grants": {
             "type": "string",
-            "enum": [
-              "read",
-              "write"
-            ],
             "title": "Grants",
             "default": "read"
           },
@@ -10243,6 +11589,82 @@
             "type": "array",
             "maxItems": 20,
             "title": "From"
+          },
+          "when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Condition-Input"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "to",
+          "fields",
+          "via"
+        ],
+        "title": "CarryRule",
+        "description": "A carrying rule as a person writes it: by names."
+      },
+      "CarryRule-Output": {
+        "properties": {
+          "grants": {
+            "type": "string",
+            "title": "Grants",
+            "default": "read"
+          },
+          "to": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "To"
+          },
+          "fields": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Fields"
+          },
+          "via": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Via"
+          },
+          "hops": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Hops",
+            "default": 1
+          },
+          "from": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "From"
+          },
+          "when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Condition-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -10259,7 +11681,7 @@
         "properties": {
           "rules": {
             "items": {
-              "$ref": "#/components/schemas/CarryRule"
+              "$ref": "#/components/schemas/CarryRule-Input"
             },
             "type": "array",
             "maxItems": 100,
@@ -10275,7 +11697,7 @@
         "properties": {
           "rules": {
             "items": {
-              "$ref": "#/components/schemas/CarryRule"
+              "$ref": "#/components/schemas/CarryRule-Output"
             },
             "type": "array",
             "title": "Rules"
@@ -11254,6 +12676,11 @@
             "type": "string",
             "title": "Slug"
           },
+          "doc_id": {
+            "type": "string",
+            "title": "Doc Id",
+            "default": ""
+          },
           "title": {
             "type": "string",
             "title": "Title"
@@ -11268,6 +12695,17 @@
               }
             ],
             "title": "Project Id"
+          },
+          "type_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Type Id"
           },
           "deleted_at": {
             "type": "string",
@@ -11364,6 +12802,25 @@
         ],
         "title": "DeletedField",
         "description": "A field taken off a type: hidden from every read, filter, graph and export, its values kept in the versions."
+      },
+      "DeletedSlugs": {
+        "properties": {
+          "slugs": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "maxItems": 1000,
+            "minItems": 1,
+            "title": "Slugs"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slugs"
+        ],
+        "title": "DeletedSlugs",
+        "description": "Documents to undelete or purge together, by slug."
       },
       "DocumentAccessLog": {
         "properties": {
@@ -12563,6 +14020,30 @@
         "title": "FieldValue",
         "description": "One field of a typed document, with its value."
       },
+      "FiredMoment": {
+        "properties": {
+          "index": {
+            "type": "integer",
+            "title": "Index"
+          },
+          "of": {
+            "type": "string",
+            "title": "Of"
+          },
+          "days": {
+            "type": "integer",
+            "title": "Days"
+          }
+        },
+        "type": "object",
+        "required": [
+          "index",
+          "of",
+          "days"
+        ],
+        "title": "FiredMoment",
+        "description": "Which of a watch's moments a `due` event is of: its place in the watch's `due` list, and what it counted from."
+      },
       "Folder": {
         "properties": {
           "machine_id": {
@@ -13575,6 +15056,12 @@
             "maxItems": 500,
             "minItems": 1,
             "title": "Documents"
+          },
+          "person": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Person",
+            "default": ""
           }
         },
         "additionalProperties": false,
@@ -14051,6 +15538,25 @@
         ],
         "title": "NewWatch",
         "description": "A condition over documents, and who is told when a document starts or stops meeting it."
+      },
+      "NotUndeleted": {
+        "properties": {
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "reason": {
+            "type": "string",
+            "title": "Reason"
+          }
+        },
+        "type": "object",
+        "required": [
+          "slug",
+          "reason"
+        ],
+        "title": "NotUndeleted",
+        "description": "A document not undeleted, and why."
       },
       "OccupantView": {
         "description": "One person in a document, as every other person sees them.\n\nBoth a wire frame and a **stored** record: `DocumentRooms` keeps\none of these per tab as JSON in a Redis hash, reads them back to\nbuild the roster, and forwards them unchanged. So this crosses a\nprocess boundary twice and was a dict literal at both ends.\n\nEvery field is defaulted, deliberately. A rolling deploy can have\na worker reading entries another worker wrote, and dropping a\ncolleague from the roster because one field was missing is worse\nthan showing them with an empty name. `at` is absent on purpose:\nit is how the room ages entries out, not anything a reader needs.",
@@ -14668,6 +16174,11 @@
             },
             "type": "array",
             "title": "Saved Query Saver Ids"
+          },
+          "locked_by": {
+            "type": "string",
+            "title": "Locked By",
+            "default": ""
           }
         },
         "type": "object",
@@ -15653,6 +17164,11 @@
             "minimum": 1.0,
             "title": "Max Rows",
             "default": 1000
+          },
+          "every_project": {
+            "type": "boolean",
+            "title": "Every Project",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -15771,6 +17287,11 @@
             "minimum": 1.0,
             "title": "Max Rows",
             "default": 1000
+          },
+          "every_project": {
+            "type": "boolean",
+            "title": "Every Project",
+            "default": false
           }
         },
         "additionalProperties": false,
@@ -16539,10 +18060,6 @@
         "properties": {
           "grants": {
             "type": "string",
-            "enum": [
-              "read",
-              "write"
-            ],
             "title": "Grants",
             "default": "read"
           },
@@ -16575,6 +18092,16 @@
             },
             "type": "array",
             "title": "From Type Ids"
+          },
+          "when": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Condition-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "additionalProperties": false,
@@ -16788,6 +18315,11 @@
             "maxItems": 50,
             "title": "Actions"
           },
+          "owner_follows_rules": {
+            "type": "boolean",
+            "title": "Owner Follows Rules",
+            "default": false
+          },
           "deleted_fields": {
             "items": {
               "$ref": "#/components/schemas/DeletedField-Input"
@@ -16872,6 +18404,11 @@
             "type": "array",
             "maxItems": 50,
             "title": "Actions"
+          },
+          "owner_follows_rules": {
+            "type": "boolean",
+            "title": "Owner Follows Rules",
+            "default": false
           },
           "deleted_fields": {
             "items": {
@@ -16983,6 +18520,27 @@
         "type": "object",
         "title": "TypedFields",
         "description": "A document's type and its fields' values, at its head; `type` is None for a note."
+      },
+      "UndeletedDocuments": {
+        "properties": {
+          "undeleted": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Undeleted"
+          },
+          "refused": {
+            "items": {
+              "$ref": "#/components/schemas/NotUndeleted"
+            },
+            "type": "array",
+            "title": "Refused"
+          }
+        },
+        "type": "object",
+        "title": "UndeletedDocuments",
+        "description": "Each document undeleted on its own: those done, and those refused."
       },
       "UnverifiedAncestor": {
         "properties": {
@@ -17508,6 +19066,16 @@
               }
             ],
             "title": "N"
+          },
+          "moment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FiredMoment"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",

@@ -179,10 +179,34 @@ export interface Below {
   readiness: ReadinessState;
 }
 
+/** BiAppGrantView */
+export interface BiAppGrantView {
+  app_id: string;
+  granted_by: string;
+  granted_at: string;
+}
+
+/** The apps that may manage BI logins: each its own. */
+export interface BiAppGrants {
+  apps: Array<BiAppGrantView>;
+}
+
+/** A custom view the last build or pass could not make, and what Postgres said. */
+export interface BiBrokenView {
+  name: string;
+  error: string;
+}
+
 /** The column a field is in, kept whatever the field is renamed to: by the field's permanent id. */
 export interface BiColumnName {
   field_id: Ref;
   column: string;
+}
+
+/** A field's value the login may read: one of `values`, as its column reads as text (a list: any of them). */
+export interface BiCondition {
+  field: string;
+  values: Array<string>;
 }
 
 /** The next configuration, against the version it was read at (0 when there was none). */
@@ -207,12 +231,73 @@ export interface BiConfigView {
   version: number;
 }
 
+/** What a login may read: the types listed, nothing else. */
+export interface BiLimitsInput {
+  types?: Array<BiTypeLimit>;
+}
+
+/** What a login may read: the types listed, nothing else. */
+export interface BiLimitsOutput {
+  types?: Array<BiTypeLimit>;
+}
+
 /** Where a BI tool connects, and as whom. */
 export interface BiLogin {
   host: string;
   port: number;
   database: string;
   user: string;
+  password?: string;
+}
+
+/** A login's load limits; what is left out stays. */
+export interface BiLoginChange {
+  connection_limit?: number | null;
+  statement_timeout_seconds?: number | null;
+}
+
+/** A new login: its name, what it may read, and its load limits (the defaults when left out). */
+export interface BiLoginCreate {
+  name: string;
+  limits?: BiLimitsInput;
+  connection_limit?: number | null;
+  statement_timeout_seconds?: number | null;
+}
+
+/** One change: to which login, what, by whom, when. */
+export interface BiLoginEventView {
+  login: string;
+  action: string;
+  detail: Record<string, unknown>;
+  by: string;
+  at: string;
+}
+
+/** BiLoginHistory */
+export interface BiLoginHistory {
+  events: Array<BiLoginEventView>;
+}
+
+/** BiLoginList */
+export interface BiLoginList {
+  logins: Array<BiLoginView>;
+}
+
+/** A login: where it connects and as whom, what it may read, and who made it. */
+export interface BiLoginView {
+  name: string;
+  host: string;
+  port: number;
+  database: string;
+  user: string;
+  schema_name: string;
+  limits: BiLimitsOutput;
+  connection_limit: number;
+  statement_timeout_seconds: number;
+  enabled: boolean;
+  created_by: string;
+  created_by_app: string;
+  created_at: string;
   password?: string;
 }
 
@@ -231,6 +316,10 @@ export interface BiStatus {
   built_at?: string | null;
   building?: boolean;
   behind?: number;
+  views?: Array<string>;
+  broken_views?: Array<BiBrokenView>;
+  heartbeat?: string | null;
+  last_pass_at?: string | null;
 }
 
 /** How one type's table is made. */
@@ -247,6 +336,26 @@ export interface BiTypeConfigOutput {
   exclude_fields?: Array<string>;
   relation_columns?: Array<BiRelationColumn>;
   column_names?: Array<BiColumnName>;
+}
+
+/** A type the login may read: every document of it, or only those meeting every condition. */
+export interface BiTypeLimit {
+  type_id: Ref;
+  conditions?: Array<BiCondition>;
+}
+
+/** A custom view the organisation keeps in its `bi` schema, made again at every build. */
+export interface BiView {
+  name: string;
+  sql: string;
+  created_by_app?: string;
+  updated_by?: string;
+  updated_at?: string | null;
+}
+
+/** A custom view's query: one SELECT over the `bi` schema. */
+export interface BiViewChange {
+  sql: string;
 }
 
 /** Join this folder to a project: after a choice, a search, or `/docchain project use <name>`. */
@@ -407,23 +516,35 @@ export interface BulkVersionsDone {
 }
 
 /** A carrying rule as a person writes it: by names. */
-export interface CarryRule {
-  grants?: "read" | "write";
+export interface CarryRuleInput {
+  grants?: string;
   to: string;
   fields: Array<string>;
   via: Array<string>;
   hops?: number;
   from?: Array<string>;
+  when?: ConditionInput | null;
+}
+
+/** A carrying rule as a person writes it: by names. */
+export interface CarryRuleOutput {
+  grants?: string;
+  to: string;
+  fields: Array<string>;
+  via: Array<string>;
+  hops?: number;
+  from?: Array<string>;
+  when?: ConditionOutput | null;
 }
 
 /** A project's carrying rules (`docs/ACCESS_RULES.md`, "Carrying by named fields"). */
 export interface Carrying {
-  rules?: Array<CarryRule>;
+  rules?: Array<CarryRuleInput>;
 }
 
 /** CarryingView */
 export interface CarryingView {
-  rules: Array<CarryRule>;
+  rules: Array<CarryRuleOutput>;
   warnings?: Array<string>;
 }
 
@@ -630,8 +751,10 @@ export interface DefinedType {
 /** A document marked deleted, as its deleter may see it. */
 export interface DeletedDocument {
   slug: string;
+  doc_id?: string;
   title: string;
   project_id?: string | null;
+  type_id?: string | null;
   deleted_at: string;
   deleted_by: string;
 }
@@ -654,6 +777,11 @@ export interface DeletedFieldOutput {
   field: FieldDefinitionOutput;
   deleted_at: string;
   deleted_by?: string;
+}
+
+/** Documents to undelete or purge together, by slug. */
+export interface DeletedSlugs {
+  slugs: Array<Slug>;
 }
 
 /** DocumentAccessLog */
@@ -936,6 +1064,13 @@ export interface FieldValue {
   missing?: boolean;
 }
 
+/** Which of a watch's moments a `due` event is of: its place in the watch's `due` list, and what it counted from. */
+export interface FiredMoment {
+  index: number;
+  of: string;
+  days: number;
+}
+
 /** One folder on one machine, as igni names it. */
 export interface Folder {
   machine_id: string;
@@ -1185,6 +1320,7 @@ export interface MayAnswer {
 export interface MayAsked {
   action: string;
   documents: Array<string>;
+  person?: string;
 }
 
 /** One person a comment could name, and whether they could read it. */
@@ -1293,6 +1429,12 @@ export interface NewWatch {
   due?: Array<DueMoment>;
   skip_actor?: boolean;
   notify?: Array<Subject>;
+}
+
+/** A document not undeleted, and why. */
+export interface NotUndeleted {
+  slug: string;
+  reason: string;
 }
 
 /** One person in a document, as every other person sees them. */
@@ -1443,6 +1585,7 @@ export interface ProjectRow {
   relation_types?: Record<string, RelationType>;
   carrying?: Array<StoredCarryRule>;
   saved_query_saver_ids?: Array<string>;
+  locked_by?: string;
 }
 
 /** A project's header: what it holds, and what is waiting on somebody. */
@@ -1697,6 +1840,7 @@ export interface RunSavedQuery {
   parameters?: Record<string, unknown>;
   semantic_query?: string;
   max_rows?: number;
+  every_project?: boolean;
 }
 
 /** Write the edit in progress. */
@@ -1728,6 +1872,7 @@ export interface SavedQueryBatch {
   queries: Array<BatchedSavedQuery>;
   semantic_query?: string;
   max_rows?: number;
+  every_project?: boolean;
 }
 
 /** Who may save a project's queries besides creator and admin: identities (group:<id>, user id, app:<id>). */
@@ -1902,12 +2047,13 @@ export interface StorageReplicas {
 
 /** A carrying rule as a project keeps it: by the permanent ids of its types and fields. */
 export interface StoredCarryRule {
-  grants?: "read" | "write";
+  grants?: string;
   to_type_id: string;
   field_ids: Array<string>;
   via: Array<string>;
   hops?: number;
   from_type_ids?: Array<string>;
+  when?: ConditionOutput | null;
 }
 
 /** An organisation holding a library: the release it holds, and why the last copy failed, if it did. */
@@ -1953,6 +2099,7 @@ export interface TypeDefinitionInput {
   transitions?: Array<TransitionDefinition>;
   access?: Array<AccessRuleInput>;
   actions?: Array<string>;
+  owner_follows_rules?: boolean;
   deleted_fields?: Array<DeletedFieldInput>;
 }
 
@@ -1967,6 +2114,7 @@ export interface TypeDefinitionOutput {
   transitions?: Array<TransitionDefinition>;
   access?: Array<AccessRuleOutput>;
   actions?: Array<string>;
+  owner_follows_rules?: boolean;
   deleted_fields?: Array<DeletedFieldOutput>;
 }
 
@@ -1993,6 +2141,12 @@ export interface TypedFields {
   missing?: Array<string>;
   state?: StateView | null;
   moves?: Array<MoveView>;
+}
+
+/** Each document undeleted on its own: those done, and those refused. */
+export interface UndeletedDocuments {
+  undeleted?: Array<string>;
+  refused?: Array<NotUndeleted>;
 }
 
 /** An ancestor that cannot be checked, said rather than skipped. */
@@ -2095,6 +2249,7 @@ export interface WatchEventView {
   document_id: string;
   slug: string;
   n: number | null;
+  moment?: FiredMoment | null;
 }
 
 /** The events after your cursor that tell you, oldest first. */

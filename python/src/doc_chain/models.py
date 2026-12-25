@@ -316,12 +316,44 @@ class Below(BaseModel):
     readiness: ReadinessState
 
 
+class BiAppGrantView(BaseModel):
+    """BiAppGrantView"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    app_id: str
+    granted_by: str
+    granted_at: datetime
+
+
+class BiAppGrants(BaseModel):
+    """The apps that may manage BI logins: each its own."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    apps: list[BiAppGrantView]
+
+
+class BiBrokenView(BaseModel):
+    """A custom view the last build or pass could not make, and what Postgres said."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    name: str
+    error: str
+
+
 class BiColumnName(BaseModel):
     """The column a field is in, kept whatever the field is renamed to: by the field's permanent id."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     field_id: Ref
     column: str
+
+
+class BiCondition(BaseModel):
+    """A field's value the login may read: one of `values`, as its column reads as text (a list: any of them)."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    field: str
+    values: list[str]
 
 
 class BiConfigChange(BaseModel):
@@ -354,6 +386,20 @@ class BiConfigView(BaseModel):
     version: int
 
 
+class BiLimitsInput(BaseModel):
+    """What a login may read: the types listed, nothing else."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    types: list[BiTypeLimit] = Field(default_factory=list)
+
+
+class BiLimitsOutput(BaseModel):
+    """What a login may read: the types listed, nothing else."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    types: list[BiTypeLimit] = Field(default_factory=list)
+
+
 class BiLogin(BaseModel):
     """Where a BI tool connects, and as whom."""
 
@@ -362,6 +408,69 @@ class BiLogin(BaseModel):
     port: int
     database: str
     user: str
+    password: str = Field(default='')
+
+
+class BiLoginChange(BaseModel):
+    """A login's load limits; what is left out stays."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    connection_limit: int | None = Field(default=None)
+    statement_timeout_seconds: int | None = Field(default=None)
+
+
+class BiLoginCreate(BaseModel):
+    """A new login: its name, what it may read, and its load limits (the defaults when left out)."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    name: str
+    limits: BiLimitsInput | None = Field(default=None)
+    connection_limit: int | None = Field(default=None)
+    statement_timeout_seconds: int | None = Field(default=None)
+
+
+class BiLoginEventView(BaseModel):
+    """One change: to which login, what, by whom, when."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    login: str
+    action: str
+    detail: dict[str, Any]
+    by: str
+    at: datetime
+
+
+class BiLoginHistory(BaseModel):
+    """BiLoginHistory"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    events: list[BiLoginEventView]
+
+
+class BiLoginList(BaseModel):
+    """BiLoginList"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    logins: list[BiLoginView]
+
+
+class BiLoginView(BaseModel):
+    """A login: where it connects and as whom, what it may read, and who made it."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    name: str
+    host: str
+    port: int
+    database: str
+    user: str
+    schema_name: str
+    limits: BiLimitsOutput
+    connection_limit: int
+    statement_timeout_seconds: int
+    enabled: bool
+    created_by: str
+    created_by_app: str
+    created_at: datetime
     password: str = Field(default='')
 
 
@@ -386,6 +495,10 @@ class BiStatus(BaseModel):
     built_at: datetime | None = Field(default=None)
     building: bool = Field(default=False)
     behind: int = Field(default=0)
+    views: list[str] = Field(default_factory=list)
+    broken_views: list[BiBrokenView] = Field(default_factory=list)
+    heartbeat: datetime | None = Field(default=None)
+    last_pass_at: datetime | None = Field(default=None)
 
 
 class BiTypeConfigInput(BaseModel):
@@ -406,6 +519,32 @@ class BiTypeConfigOutput(BaseModel):
     exclude_fields: list[str] = Field(default_factory=list)
     relation_columns: list[BiRelationColumn] = Field(default_factory=list)
     column_names: list[BiColumnName] = Field(default_factory=list)
+
+
+class BiTypeLimit(BaseModel):
+    """A type the login may read: every document of it, or only those meeting every condition."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    type_id: Ref
+    conditions: list[BiCondition] = Field(default_factory=list)
+
+
+class BiView(BaseModel):
+    """A custom view the organisation keeps in its `bi` schema, made again at every build."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    name: str
+    sql: str
+    created_by_app: str = Field(default='')
+    updated_by: str = Field(default='')
+    updated_at: datetime | None = Field(default=None)
+
+
+class BiViewChange(BaseModel):
+    """A custom view's query: one SELECT over the `bi` schema."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    sql: str
 
 
 class BindFolder(BaseModel):
@@ -599,30 +738,44 @@ class BulkVersionsDone(BaseModel):
     dry_run: bool = Field(default=False)
 
 
-class CarryRule(BaseModel):
+class CarryRuleInput(BaseModel):
     """A carrying rule as a person writes it: by names."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
-    grants: Literal['read', 'write'] = Field(default='read')
+    grants: str = Field(default='read')
     to: str
     fields: list[str]
     via: list[str]
     hops: int = Field(default=1)
     from_: list[str] = Field(default_factory=list, alias='from')
+    when: ConditionInput | None = Field(default=None)
+
+
+class CarryRuleOutput(BaseModel):
+    """A carrying rule as a person writes it: by names."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    grants: str = Field(default='read')
+    to: str
+    fields: list[str]
+    via: list[str]
+    hops: int = Field(default=1)
+    from_: list[str] = Field(default_factory=list, alias='from')
+    when: ConditionOutput | None = Field(default=None)
 
 
 class Carrying(BaseModel):
     """A project's carrying rules (`docs/ACCESS_RULES.md`, "Carrying by named fields")."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
-    rules: list[CarryRule] = Field(default_factory=list)
+    rules: list[CarryRuleInput] = Field(default_factory=list)
 
 
 class CarryingView(BaseModel):
     """CarryingView"""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
-    rules: list[CarryRule]
+    rules: list[CarryRuleOutput]
     warnings: list[str] = Field(default_factory=list)
 
 
@@ -853,8 +1006,10 @@ class DeletedDocument(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     slug: str
+    doc_id: str = Field(default='')
     title: str
     project_id: str | None = Field(default=None)
+    type_id: str | None = Field(default=None)
     deleted_at: datetime
     deleted_by: str
 
@@ -887,6 +1042,13 @@ class DeletedFieldOutput(BaseModel):
     field: FieldDefinitionOutput
     deleted_at: datetime
     deleted_by: str = Field(default='')
+
+
+class DeletedSlugs(BaseModel):
+    """Documents to undelete or purge together, by slug."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    slugs: list[Slug]
 
 
 class DocumentAccessLog(BaseModel):
@@ -1194,6 +1356,17 @@ class FieldValue(BaseModel):
     field: FieldDefinitionOutput
     value: Any | None = Field(default=None)
     missing: bool = Field(default=False)
+
+
+class FiredMoment(BaseModel):
+    """Which of a watch's moments a `due` event is of: its place in the watch's `due` list, and what it counted
+    from.
+    """
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    index: int
+    of: str
+    days: int
 
 
 class Folder(BaseModel):
@@ -1511,6 +1684,7 @@ class MayAsked(BaseModel):
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     action: str
     documents: list[str]
+    person: str = Field(default='')
 
 
 class MentionCandidate(BaseModel):
@@ -1645,6 +1819,14 @@ class NewWatch(BaseModel):
     due: list[DueMoment] = Field(default_factory=list)
     skip_actor: bool = Field(default=False)
     notify: list[Subject] = Field(default_factory=list)
+
+
+class NotUndeleted(BaseModel):
+    """A document not undeleted, and why."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    slug: str
+    reason: str
 
 
 class OccupantView(BaseModel):
@@ -1833,6 +2015,7 @@ class ProjectRow(BaseModel):
     relation_types: dict[str, RelationType] = Field(default_factory=dict)
     carrying: list[StoredCarryRule] = Field(default_factory=list)
     saved_query_saver_ids: list[str] = Field(default_factory=list)
+    locked_by: str = Field(default='')
 
 
 class ProjectStatus(BaseModel):
@@ -2114,6 +2297,7 @@ class RunSavedQuery(BaseModel):
     parameters: dict[str, Any] = Field(default_factory=dict)
     semantic_query: str = Field(default='')
     max_rows: int = Field(default=1000)
+    every_project: bool = Field(default=False)
 
 
 class SaveDraft(BaseModel):
@@ -2155,6 +2339,7 @@ class SavedQueryBatch(BaseModel):
     queries: list[BatchedSavedQuery]
     semantic_query: str = Field(default='')
     max_rows: int = Field(default=1000)
+    every_project: bool = Field(default=False)
 
 
 class SavedQuerySavers(BaseModel):
@@ -2365,12 +2550,13 @@ class StoredCarryRule(BaseModel):
     """A carrying rule as a project keeps it: by the permanent ids of its types and fields."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
-    grants: Literal['read', 'write'] = Field(default='read')
+    grants: str = Field(default='read')
     to_type_id: str
     field_ids: list[str]
     via: list[str]
     hops: int = Field(default=1)
     from_type_ids: list[str] = Field(default_factory=list)
+    when: ConditionOutput | None = Field(default=None)
 
 
 class SubscriberView(BaseModel):
@@ -2426,6 +2612,7 @@ class TypeDefinitionInput(BaseModel):
     transitions: list[TransitionDefinition] = Field(default_factory=list)
     access: list[AccessRuleInput] = Field(default_factory=list)
     actions: list[str] = Field(default_factory=list)
+    owner_follows_rules: bool = Field(default=False)
     deleted_fields: list[DeletedFieldInput] = Field(default_factory=list)
 
 
@@ -2442,6 +2629,7 @@ class TypeDefinitionOutput(BaseModel):
     transitions: list[TransitionDefinition] = Field(default_factory=list)
     access: list[AccessRuleOutput] = Field(default_factory=list)
     actions: list[str] = Field(default_factory=list)
+    owner_follows_rules: bool = Field(default=False)
     deleted_fields: list[DeletedFieldOutput] = Field(default_factory=list)
 
 
@@ -2476,6 +2664,14 @@ class TypedFields(BaseModel):
     missing: list[str] = Field(default_factory=list)
     state: StateView | None = Field(default=None)
     moves: list[MoveView] = Field(default_factory=list)
+
+
+class UndeletedDocuments(BaseModel):
+    """Each document undeleted on its own: those done, and those refused."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    undeleted: list[str] = Field(default_factory=list)
+    refused: list[NotUndeleted] = Field(default_factory=list)
 
 
 class UnverifiedAncestor(BaseModel):
@@ -2598,6 +2794,7 @@ class WatchEventView(BaseModel):
     document_id: str
     slug: str
     n: int | None
+    moment: FiredMoment | None = Field(default=None)
 
 
 class WatchEventsView(BaseModel):
@@ -2734,16 +2931,31 @@ Basis.model_rebuild()
 BatchedQuery.model_rebuild()
 BatchedSavedQuery.model_rebuild()
 Below.model_rebuild()
+BiAppGrantView.model_rebuild()
+BiAppGrants.model_rebuild()
+BiBrokenView.model_rebuild()
 BiColumnName.model_rebuild()
+BiCondition.model_rebuild()
 BiConfigChange.model_rebuild()
 BiConfigInput.model_rebuild()
 BiConfigOutput.model_rebuild()
 BiConfigView.model_rebuild()
+BiLimitsInput.model_rebuild()
+BiLimitsOutput.model_rebuild()
 BiLogin.model_rebuild()
+BiLoginChange.model_rebuild()
+BiLoginCreate.model_rebuild()
+BiLoginEventView.model_rebuild()
+BiLoginHistory.model_rebuild()
+BiLoginList.model_rebuild()
+BiLoginView.model_rebuild()
 BiRelationColumn.model_rebuild()
 BiStatus.model_rebuild()
 BiTypeConfigInput.model_rebuild()
 BiTypeConfigOutput.model_rebuild()
+BiTypeLimit.model_rebuild()
+BiView.model_rebuild()
+BiViewChange.model_rebuild()
 BindFolder.model_rebuild()
 Blocked.model_rebuild()
 BlockedBy.model_rebuild()
@@ -2765,7 +2977,8 @@ BulkVersion.model_rebuild()
 BulkVersionDone.model_rebuild()
 BulkVersions.model_rebuild()
 BulkVersionsDone.model_rebuild()
-CarryRule.model_rebuild()
+CarryRuleInput.model_rebuild()
+CarryRuleOutput.model_rebuild()
 Carrying.model_rebuild()
 CarryingView.model_rebuild()
 ChainBreak.model_rebuild()
@@ -2793,6 +3006,7 @@ DeletedDocument.model_rebuild()
 DeletedDocuments.model_rebuild()
 DeletedFieldInput.model_rebuild()
 DeletedFieldOutput.model_rebuild()
+DeletedSlugs.model_rebuild()
 DocumentAccessLog.model_rebuild()
 DocumentAccessView.model_rebuild()
 DocumentDecisions.model_rebuild()
@@ -2818,6 +3032,7 @@ FieldDefinitionOutput.model_rebuild()
 FieldGroup.model_rebuild()
 FieldLibrary.model_rebuild()
 FieldValue.model_rebuild()
+FiredMoment.model_rebuild()
 Folder.model_rebuild()
 FolderProject.model_rebuild()
 FolderRow.model_rebuild()
@@ -2864,6 +3079,7 @@ NewLibrary.model_rebuild()
 NewRelease.model_rebuild()
 NewReplica.model_rebuild()
 NewWatch.model_rebuild()
+NotUndeleted.model_rebuild()
 OccupantView.model_rebuild()
 OfferedLibrary.model_rebuild()
 OrganisationApp.model_rebuild()
@@ -2943,6 +3159,7 @@ TypeHistory.model_rebuild()
 TypeList.model_rebuild()
 TypeRefusal.model_rebuild()
 TypedFields.model_rebuild()
+UndeletedDocuments.model_rebuild()
 UnverifiedAncestor.model_rebuild()
 UpdateFolder.model_rebuild()
 UpdateFrame.model_rebuild()
