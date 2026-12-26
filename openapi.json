@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "igni DocChain client API",
-    "version": "0.5.2",
+    "version": "0.6.0",
     "description": "Every call a person, an app or one of its spaces makes to DocChain with the token igni gives it for this service."
   },
   "paths": {
