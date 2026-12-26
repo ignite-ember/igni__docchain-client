@@ -139,6 +139,7 @@ import type {
   SharedDocumentList,
   SharedDocumentPublish,
   SharedDocumentPublished,
+  SqlQuery,
   StaleQueue,
   StaleTree,
   StorageReplicas,
@@ -162,6 +163,7 @@ import type {
   WriterGrant,
 } from "./models.js";
 import { idOf, resolve, slugOf, subjectOf } from "./refs.js";
+import type { Lines } from "./lines.js";
 import type { Ref, Slug, Subject, Shape } from "./refs.js";
 
 /** The request shapes whose fields may name things, and how (`refs.resolve`). */
@@ -209,6 +211,7 @@ const SHAPES: Record<string, Shape> = {
   "RelationDeclaration": { target: "slug" },
   "SavedQuerySavers": { saver_ids: "ref" },
   "SharedDocumentPublish": { audience: "subject", project_id: "ref", approval_policy: { shape: "ApprovalPolicyInput" } },
+  "SqlQuery": { project_id: "ref" },
   "TransferOwner": { user_id: "ref" },
   "TransitionDefinition": { by: "subject" },
   "TypeDefinitionInput": { fields: { shape: "FieldDefinitionInput" }, transitions: { shape: "TransitionDefinition" }, access: { shape: "AccessRuleInput" }, deleted_fields: { shape: "DeletedFieldInput" } },
@@ -221,7 +224,7 @@ const SHAPES: Record<string, Shape> = {
 export type Call = <T>(
   method: string,
   path: string,
-  options: { query?: Record<string, unknown>; body?: unknown; kind?: "json" | "text" | "none" },
+  options: { query?: Record<string, unknown>; body?: unknown; kind?: "json" | "text" | "none" | "lines"; timed?: boolean },
 ) => Promise<T>;
 
 /** `chain`: A document's chain: its versions, sources, holds, drafts and staleness. */
@@ -455,12 +458,17 @@ export class GraphApi {
 
   /** Run your own read-only Cypher over the documents you may open, in one project or all of them */
   cypher(body: GraphCypherQuery): Promise<CypherAnswer> {
-    return this.call<CypherAnswer>("POST", `/v1/docchain/graph/cypher`, { body: resolve(SHAPES, "GraphCypherQuery", body) });
+    return this.call<CypherAnswer>("POST", `/v1/docchain/graph/cypher`, { body: resolve(SHAPES, "GraphCypherQuery", body), timed: true });
+  }
+
+  /** Run your own read-only Cypher over the documents you may open, in one project or all of them */
+  cypherStream(body: GraphCypherQuery): Lines {
+    return this.call<never>("POST", `/v1/docchain/graph/cypher`, { body: resolve(SHAPES, "GraphCypherQuery", body), kind: "lines", timed: true }) as unknown as Lines;
   }
 
   /** What a dashboard asks: each query as `graph_cypher` would answer it, but what the caller may see is worked out once for all of them, in one transaction. */
   cypherMany(body: GraphCypherBatch): Promise<GraphCypherAnswers> {
-    return this.call<GraphCypherAnswers>("POST", `/v1/docchain/graph/cypher/many`, { body: resolve(SHAPES, "GraphCypherBatch", body) });
+    return this.call<GraphCypherAnswers>("POST", `/v1/docchain/graph/cypher/many`, { body: resolve(SHAPES, "GraphCypherBatch", body), timed: true });
   }
 
   /** By whoever may write its source document; outside the version's hash, as a derivation edge's judgement is. */
@@ -510,12 +518,12 @@ export class GraphApi {
 
   /** Each query as `run_query` would answer it, but what the caller may see is worked out once for all of them, in one transaction. */
   runQueries(projectId: Ref, body: SavedQueryBatch): Promise<SavedQueryAnswers> {
-    return this.call<SavedQueryAnswers>("POST", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/queries/run-many`, { body });
+    return this.call<SavedQueryAnswers>("POST", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/queries/run-many`, { body, timed: true });
   }
 
   /** Run a project's saved query over what you may open */
   runQuery(projectId: Ref, name: string, body: RunSavedQuery): Promise<CypherAnswer> {
-    return this.call<CypherAnswer>("POST", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/queries/${encodeURIComponent(String(name))}/run`, { body });
+    return this.call<CypherAnswer>("POST", `/v1/docchain/projects/${encodeURIComponent(String(idOf(projectId, "project_id")))}/queries/${encodeURIComponent(String(name))}/run`, { body, timed: true });
   }
 
   /** Read-only Cypher whose every `$parameter` is declared with a default; checked now, as it will run. */
@@ -546,6 +554,16 @@ export class GraphApi {
   /** Decided once: what you may see now, each document at its head version now. */
   startExport(body: ExportAsked): Promise<ExportStarted> {
     return this.call<ExportStarted>("POST", `/v1/docchain/exports`, { body: resolve(SHAPES, "ExportAsked", body) });
+  }
+}
+
+/** `sql`: Raw read-only SQL over the organisation's tables, as only what the caller may read. */
+export class SqlApi {
+  constructor(protected readonly call: Call) {}
+
+  /** Run your own read-only SQL over the documents you may open, answered as it streams */
+  query(body: SqlQuery): Lines {
+    return this.call<never>("POST", `/v1/docchain/sql`, { body: resolve(SHAPES, "SqlQuery", body), kind: "lines", timed: true }) as unknown as Lines;
   }
 }
 
@@ -768,6 +786,7 @@ export class StorageApi {
 export class DocChainApi {
   readonly chain: ChainApi;
   readonly graph: GraphApi;
+  readonly sql: SqlApi;
   readonly watches: WatchesApi;
   readonly bi: BiApi;
   readonly storage: StorageApi;
@@ -775,6 +794,7 @@ export class DocChainApi {
   constructor(protected readonly call: Call) {
     this.chain = new ChainApi(call);
     this.graph = new GraphApi(call);
+    this.sql = new SqlApi(call);
     this.watches = new WatchesApi(call);
     this.bi = new BiApi(call);
     this.storage = new StorageApi(call);

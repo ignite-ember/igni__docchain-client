@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "igni DocChain client API",
-    "version": "0.5.0",
+    "version": "0.5.2",
     "description": "Every call a person, an app or one of its spaces makes to DocChain with the token igni gives it for this service."
   },
   "paths": {
@@ -6311,11 +6311,52 @@
         },
         "responses": {
           "200": {
-            "description": "Successful Response",
+            "description": "The answer as JSON; asked for `application/x-ndjson`, as it streams: `{\"columns\": [...]}`, then one JSON array per row, then `{\"rows\": n}` (with `\"truncated\"` when `max_rows` cut it, and `\"error\"` when the query failed after rows had left).",
             "content": {
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/CypherAnswer"
+                }
+              },
+              "application/x-ndjson": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "properties": {
+                        "columns": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "type": "object",
+                      "required": [
+                        "columns"
+                      ]
+                    },
+                    {
+                      "items": {},
+                      "type": "array"
+                    },
+                    {
+                      "properties": {
+                        "rows": {
+                          "type": "integer"
+                        },
+                        "truncated": {
+                          "type": "boolean"
+                        },
+                        "error": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object",
+                      "required": [
+                        "rows"
+                      ]
+                    }
+                  ]
                 }
               }
             }
@@ -6375,6 +6416,94 @@
           },
           "429": {
             "description": "The graph is busy with such queries; see Retry-After."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/docchain/sql": {
+      "post": {
+        "tags": [
+          "SQL"
+        ],
+        "summary": "Run your own read-only SQL over the documents you may open, answered as it streams",
+        "operationId": "sql_query",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SqlQuery"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "NDJSON: `{\"columns\": [...]}`, then one JSON array per row, then `{\"rows\": n}` (with `\"error\"` when the query failed after rows had left).",
+            "content": {
+              "application/x-ndjson": {
+                "schema": {
+                  "oneOf": [
+                    {
+                      "properties": {
+                        "columns": {
+                          "items": {
+                            "type": "string"
+                          },
+                          "type": "array"
+                        }
+                      },
+                      "type": "object",
+                      "required": [
+                        "columns"
+                      ]
+                    },
+                    {
+                      "items": {},
+                      "type": "array"
+                    },
+                    {
+                      "properties": {
+                        "rows": {
+                          "type": "integer"
+                        },
+                        "truncated": {
+                          "type": "boolean"
+                        },
+                        "error": {
+                          "type": "string"
+                        }
+                      },
+                      "type": "object",
+                      "required": [
+                        "rows"
+                      ]
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "The query was refused, or Postgres refused it."
+          },
+          "404": {
+            "description": "No such project."
           },
           "422": {
             "description": "Validation Error",
@@ -14257,11 +14386,28 @@
             "title": "Project Id"
           },
           "max_rows": {
-            "type": "integer",
-            "maximum": 10000.0,
-            "minimum": 1.0,
-            "title": "Max Rows",
-            "default": 1000
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Rows"
+          },
+          "timeout": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timeout"
           }
         },
         "additionalProperties": false,
@@ -14305,11 +14451,28 @@
             "default": ""
           },
           "max_rows": {
-            "type": "integer",
-            "maximum": 10000.0,
-            "minimum": 1.0,
-            "title": "Max Rows",
-            "default": 1000
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Rows"
+          },
+          "timeout": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timeout"
           }
         },
         "additionalProperties": false,
@@ -17159,11 +17322,28 @@
             "default": ""
           },
           "max_rows": {
-            "type": "integer",
-            "maximum": 10000.0,
-            "minimum": 1.0,
-            "title": "Max Rows",
-            "default": 1000
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Rows"
+          },
+          "timeout": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timeout"
           },
           "every_project": {
             "type": "boolean",
@@ -17282,11 +17462,28 @@
             "default": ""
           },
           "max_rows": {
-            "type": "integer",
-            "maximum": 10000.0,
-            "minimum": 1.0,
-            "title": "Max Rows",
-            "default": 1000
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Rows"
+          },
+          "timeout": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timeout"
           },
           "every_project": {
             "type": "boolean",
@@ -17739,6 +17936,52 @@
         },
         "title": "SnapshotRequest",
         "type": "object"
+      },
+      "SqlQuery": {
+        "properties": {
+          "sql": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Sql"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parameters"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "timeout": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timeout"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sql"
+        ],
+        "title": "SqlQuery",
+        "description": "A read-only query, its parameters, and where it reads."
       },
       "StaleNode": {
         "properties": {

@@ -7,8 +7,10 @@ Python (`python/src/doc_chain/{models,api}.py`): a
 Pydantic model per schema, and a `DocChainApi` with one async method per
 operation. TypeScript (`typescript/src/{models,api}.ts`): an
 interface per schema, and a `DocChainApi` with one method per operation.
-An operation named `chain_*`, `graph_*` or `watches_*` is a method of `DocChainApi.chain`,
-`.graph` or `.watches`, named by the rest (`chain_verify` is `doc_chain.chain.verify`).
+An operation named `chain_*`, `graph_*`, `sql_*` or `watches_*` is a method of `DocChainApi.chain`,
+`.graph`, `.sql` or `.watches`, named by the rest (`chain_verify` is `doc_chain.chain.verify`).
+An answer that streams (`application/x-ndjson`) is a `Lines`: its rows as they come, or `all()` of them; an
+operation that answers JSON too has both, the streamed one named `<name>_stream`.
 Both call one transport method the hand-written client provides. The
 comment stream and the document room are hand-written beside them.
 """
@@ -16,6 +18,7 @@ comment stream and the document room are hand-written beside them.
 from __future__ import annotations
 
 from collections.abc import Callable
+import copy
 import json
 import keyword
 from pathlib import Path
@@ -78,6 +81,7 @@ def requested(document: dict[str, Any]) -> set[str]:
 NAMESPACES = {
     'chain': ('ChainApi', "A document's chain: its versions, sources, holds, drafts and staleness."),
     'graph': ('GraphApi', 'The documents graph: Cypher, search, relations and paths.'),
+    'sql': ('SqlApi', "Raw read-only SQL over the organisation's tables, as only what the caller may read."),
     'watches': ('WatchesApi', 'Watches: conditions over documents, and the events that tell whom they name.'),
     'bi': ('BiApi', "The BI export: how current it is, and what it holds (an admin's)."),
     'storage': ('StorageApi', "An organisation's graph and its replicas (an igni super admin's)."),
@@ -147,6 +151,15 @@ class Operation:
         self.body: dict[str, Any] | None = content.get('application/json', {}).get('schema')
         self.body_required = bool(spec.get('requestBody', {}).get('required'))
         self.answer, self.answer_kind = self._answer(spec.get('responses', {}))
+        self.timed = False
+        #: Whether its answer can come as it streams, one JSON line at a time.
+        self.streams = any(
+            'application/x-ndjson' in answer.get('content', {})
+            for status, answer in spec.get('responses', {}).items()
+            if status.startswith('2')
+        )
+        if self.streams and self.answer_kind == 'none':
+            self.answer_kind = 'lines'
 
     @staticmethod
     def _answer(responses: dict[str, Any]) -> tuple[dict[str, Any] | None, str]:
@@ -170,6 +183,15 @@ def operations(document: dict[str, Any]) -> list[Operation]:
         for method, spec in item.items()
         if spec['operationId'] not in HAND_WRITTEN
     ]
+    for operation in [each for each in found if each.streams and each.answer_kind == 'json']:
+        streamed = copy.copy(operation)
+        streamed.method_name, streamed.answer_kind = f'{operation.method_name}_stream', 'lines'
+        found.append(streamed)
+    schemas = document['components']['schemas']
+    for operation in found:
+        sent = schemas.get(ref_name(operation.body or {}) or '', {})
+        #: A read the service stops at its `timeout`: the client sends its own default when the call gives none.
+        operation.timed = 'timeout' in sent.get('properties', {})
     return sorted(found, key=lambda operation: operation.name)
 
 
@@ -350,12 +372,14 @@ class PythonClient:
             '',
             'from __future__ import annotations',
             '',
-            'from collections.abc import Awaitable, Callable',
+            'from collections.abc import Callable',
         ]
         if types.datetime:
             head.append('from datetime import datetime')
         typing = sorted(types.typing | {'Any'})
         head += [f'from typing import {", ".join(typing)}', 'from urllib.parse import quote', '']
+        if re.search(r'-> Lines:', '\n'.join(methods)):
+            head.append('from doc_chain.lines import Lines')
         if used:
             head += imports('doc_chain.models', used)
         helpers = sorted(
@@ -379,7 +403,7 @@ class PythonClient:
                 f'class {name}:',
                 f'    """`{prefix}`: {about}"""',
                 '',
-                '    def __init__(self, call: Callable[..., Awaitable[Any]]) -> None:',
+                '    def __init__(self, call: Callable[..., Any]) -> None:',
                 '        self._call = call',
                 *grouped[prefix],
             ]
@@ -391,7 +415,7 @@ class PythonClient:
             '',
             *[f'    {prefix}: {name}' for prefix, (name, _) in NAMESPACES.items()],
             '',
-            '    async def _call(',
+            '    def _call(',
             '        self,',
             '        method: str,',
             '        path: str,',
@@ -454,17 +478,21 @@ class PythonClient:
             answer = returns
         elif operation.answer_kind == 'text':
             returns, answer = 'str', 'None'
+        elif operation.answer_kind == 'lines':
+            returns, answer = 'Lines', 'None'
         else:
             returns, answer = 'None', 'None'
+        streamed = operation.answer_kind == 'lines'
+        define = 'def' if streamed else 'async def'
         path = operation.path
         for parameter in operation.in_path:
             path = path.replace('{' + parameter['name'] + '}', '{_segment(' + self._sent(parameter, '"') + ')}')
         spelled = f'f{path!r}' if operation.in_path else repr(path)
-        lines = [f'    async def {operation.method_name}({", ".join(signature)}) -> {returns}:']
+        lines = [f'    {define} {operation.method_name}({", ".join(signature)}) -> {returns}:']
         if len(lines[0]) > 120:
             # As the formatter lays out a signature that does not fit on one line.
             lines = [
-                f'    async def {operation.method_name}(',
+                f'    {define} {operation.method_name}(',
                 *(f'        {part},' for part in signature),
                 f'    ) -> {returns}:',
             ]
@@ -488,10 +516,11 @@ class PythonClient:
                 call += ['            params={', *(f'                {pair},' for pair in pairs), '            },']
         if operation.body is not None:
             call.append('            body=body,')
-        call.append(f'            answer={answer},')
+        if not streamed:
+            call.append(f'            answer={answer},')
         if operation.answer_kind != 'json':
             call.append(f"            kind={operation.answer_kind!r},")
-        lines += ['        return await self._call(', *call, '        )']
+        lines += [f'        return {"" if streamed else "await "}self._call(', *call, '        )']
         return lines
 
 
@@ -570,6 +599,8 @@ class TypeScriptClient:
         kinds = [n for n in ('Ref', 'Slug', 'Subject') if re.search(rf'\b{n}\b', text)]
         if helpers:
             head.append(f'import {{ {", ".join(helpers)} }} from "./refs.js";')
+        if re.search(r'\bas unknown as Lines\b', text):
+            head.append('import type { Lines } from "./lines.js";')
         if kinds or 'SHAPES' in text:
             head.append(f'import type {{ {", ".join([*kinds, "Shape"])} }} from "./refs.js";')
         head.append('')
@@ -584,7 +615,7 @@ class TypeScriptClient:
             'export type Call = <T>(',
             '  method: string,',
             '  path: string,',
-            '  options: { query?: Record<string, unknown>; body?: unknown; kind?: "json" | "text" | "none" },',
+            '  options: { query?: Record<string, unknown>; body?: unknown; kind?: "json" | "text" | "none" | "lines"; timed?: boolean },',
             ') => Promise<T>;',
         ]
         for prefix, (name, about) in NAMESPACES.items():
@@ -628,6 +659,8 @@ class TypeScriptClient:
             returns = self.types.of(operation.answer)
         elif operation.answer_kind == 'text':
             returns = 'string'
+        elif operation.answer_kind == 'lines':
+            returns = 'Lines'
         else:
             returns = 'void'
         path = operation.path
@@ -658,10 +691,18 @@ class TypeScriptClient:
                 options.append('body')
         if operation.answer_kind != 'json':
             options.append(f'kind: "{operation.answer_kind}"')
-        signature = f'  {camel(operation.method_name)}({", ".join(parameters)}): Promise<{returns}> {{'
+        if operation.timed:
+            options.append('timed: true')
+        streamed = operation.answer_kind == 'lines'
+        promised = returns if streamed else f'Promise<{returns}>'
+        signature = f'  {camel(operation.method_name)}({", ".join(parameters)}): {promised} {{'
         lines = [*jsdoc(operation.summary, '  '), signature]
         spelled = f'{{ {", ".join(options)} }}' if options else '{}'
-        lines.append(f'    return this.call<{returns}>("{operation.method}", `{path}`, {spelled});')
+        if streamed:
+            # The transport answers a streamed call at once with its `Lines`, which open when read.
+            lines.append(f'    return this.call<never>("{operation.method}", `{path}`, {spelled}) as unknown as Lines;')
+        else:
+            lines.append(f'    return this.call<{returns}>("{operation.method}", `{path}`, {spelled});')
         lines.append('  }')
         return lines
 

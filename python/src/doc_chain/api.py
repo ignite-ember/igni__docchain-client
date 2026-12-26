@@ -5,11 +5,12 @@ GENERATED from openapi.json by tools/codegen.py; do not edit.
 
 from __future__ import annotations
 
-from collections.abc import Awaitable, Callable
+from collections.abc import Callable
 from datetime import datetime
 from typing import Any
 from urllib.parse import quote
 
+from doc_chain.lines import Lines
 from doc_chain.models import (
     AccessAsks,
     AddMember,
@@ -145,6 +146,7 @@ from doc_chain.models import (
     SharedDocumentList,
     SharedDocumentPublish,
     SharedDocumentPublished,
+    SqlQuery,
     StaleQueue,
     StaleTree,
     StorageReplicas,
@@ -178,7 +180,7 @@ def _segment(value: object) -> str:
 class ChainApi:
     """`chain`: A document's chain: its versions, sources, holds, drafts and staleness."""
 
-    def __init__(self, call: Callable[..., Awaitable[Any]]) -> None:
+    def __init__(self, call: Callable[..., Any]) -> None:
         self._call = call
 
     async def access_log(self, slug: Slug) -> DocumentAccessLog:
@@ -582,7 +584,7 @@ class ChainApi:
 class GraphApi:
     """`graph`: The documents graph: Cypher, search, relations and paths."""
 
-    def __init__(self, call: Callable[..., Awaitable[Any]]) -> None:
+    def __init__(self, call: Callable[..., Any]) -> None:
         self._call = call
 
     async def carrying(self, project_id: Ref) -> CarryingView:
@@ -600,6 +602,15 @@ class GraphApi:
             '/v1/docchain/graph/cypher',
             body=body,
             answer=CypherAnswer,
+        )
+
+    def cypher_stream(self, body: GraphCypherQuery) -> Lines:
+        """Run your own read-only Cypher over the documents you may open, in one project or all of them"""
+        return self._call(
+            'POST',
+            '/v1/docchain/graph/cypher',
+            body=body,
+            kind='lines',
         )
 
     async def cypher_many(self, body: GraphCypherBatch) -> GraphCypherAnswers:
@@ -789,10 +800,26 @@ class GraphApi:
         )
 
 
+class SqlApi:
+    """`sql`: Raw read-only SQL over the organisation's tables, as only what the caller may read."""
+
+    def __init__(self, call: Callable[..., Any]) -> None:
+        self._call = call
+
+    def query(self, body: SqlQuery) -> Lines:
+        """Run your own read-only SQL over the documents you may open, answered as it streams"""
+        return self._call(
+            'POST',
+            '/v1/docchain/sql',
+            body=body,
+            kind='lines',
+        )
+
+
 class WatchesApi:
     """`watches`: Watches: conditions over documents, and the events that tell whom they name."""
 
-    def __init__(self, call: Callable[..., Awaitable[Any]]) -> None:
+    def __init__(self, call: Callable[..., Any]) -> None:
         self._call = call
 
     async def create(self, body: NewWatch) -> WatchView:
@@ -913,7 +940,7 @@ class WatchesApi:
 class BiApi:
     """`bi`: The BI export: how current it is, and what it holds (an admin's)."""
 
-    def __init__(self, call: Callable[..., Awaitable[Any]]) -> None:
+    def __init__(self, call: Callable[..., Any]) -> None:
         self._call = call
 
     async def apps(self) -> BiAppGrants:
@@ -1097,7 +1124,7 @@ class BiApi:
 class StorageApi:
     """`storage`: An organisation's graph and its replicas (an igni super admin's)."""
 
-    def __init__(self, call: Callable[..., Awaitable[Any]]) -> None:
+    def __init__(self, call: Callable[..., Any]) -> None:
         self._call = call
 
     async def add_replica(self, org_id: Ref, body: NewReplica) -> StorageReplicas:
@@ -1160,11 +1187,12 @@ class DocChainApi:
 
     chain: ChainApi
     graph: GraphApi
+    sql: SqlApi
     watches: WatchesApi
     bi: BiApi
     storage: StorageApi
 
-    async def _call(
+    def _call(
         self,
         method: str,
         path: str,
