@@ -2,6 +2,7 @@
 
 export { DocChain, type ClientOptions, type Consistency } from "./client.js";
 export { DocChainApi } from "./api.js";
+export { Lines } from "./lines.js";
 export * from "./errors.js";
 export * from "./models.js";
 export { idOf, slugOf, subjectOf, type Ref, type Slug, type Subject, type Thing } from "./refs.js";

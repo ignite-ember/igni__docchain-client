@@ -1,6 +1,6 @@
 {
   "name": "@ignite-ember/doc-chain",
-  "version": "0.3.0",
+  "version": "0.6.0",
   "description": "Every call of igni DocChain, from your own code: as a person, as an app, or as one of its spaces.",
   "license": "Apache-2.0",
   "repository": {

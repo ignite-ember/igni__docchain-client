@@ -1116,7 +1116,8 @@ export interface GraphCypherAnswers {
 export interface GraphCypherBatch {
   queries: Array<BatchedQuery>;
   project_id?: Ref | null;
-  max_rows?: number;
+  max_rows?: number | null;
+  timeout?: number | null;
 }
 
 /** A read-only query, its parameters, and where it reads. */
@@ -1125,7 +1126,8 @@ export interface GraphCypherQuery {
   parameters?: Record<string, unknown>;
   project_id?: Ref | null;
   semantic_query?: string;
-  max_rows?: number;
+  max_rows?: number | null;
+  timeout?: number | null;
 }
 
 /** An organisation's graph as the settings page shows it. */
@@ -1839,7 +1841,8 @@ export interface RosterFrame {
 export interface RunSavedQuery {
   parameters?: Record<string, unknown>;
   semantic_query?: string;
-  max_rows?: number;
+  max_rows?: number | null;
+  timeout?: number | null;
   every_project?: boolean;
 }
 
@@ -1871,7 +1874,8 @@ export interface SavedQueryAnswers {
 export interface SavedQueryBatch {
   queries: Array<BatchedSavedQuery>;
   semantic_query?: string;
-  max_rows?: number;
+  max_rows?: number | null;
+  timeout?: number | null;
   every_project?: boolean;
 }
 
@@ -1969,6 +1973,14 @@ export interface SharedDocumentSummary {
 /** Ask this client for the whole document. */
 export interface SnapshotRequest {
   type?: "snapshot";
+}
+
+/** A read-only query, its parameters, and where it reads. */
+export interface SqlQuery {
+  sql: string;
+  parameters?: Record<string, unknown>;
+  project_id?: Ref | null;
+  timeout?: number | null;
 }
 
 /** One out-of-date document in a tree. */

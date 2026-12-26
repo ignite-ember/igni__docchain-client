@@ -110,7 +110,8 @@ describe("a thing stands for its id", () => {
 
     await docChain.graph.cypher({ cypher: "RETURN $x", parameters: { owner_id: { id: "kept as it is" } } });
 
-    expect(seen[0].body).toEqual({ cypher: "RETURN $x", parameters: { owner_id: { id: "kept as it is" } } });
+    // The client's default timeout comes along; the parameters go as given.
+    expect(seen[0].body).toEqual({ cypher: "RETURN $x", parameters: { owner_id: { id: "kept as it is" } }, timeout: 10 });
   });
 
   it("in a path and a query", async () => {
