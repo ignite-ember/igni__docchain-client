@@ -23,7 +23,7 @@ async with DocChain.as_space(space, 'https://docchain.example.com') as doc_chain
 
 ## Reads you write yourself
 
-Cypher (`graph.cypher`, `graph.cypher_many`), SQL (`sql.query`) and saved queries (`graph.run_query`,
+Cypher (`graph.cypher`, `graph.cypher_many`), SQL (`sql.query`, `sql.query_many`) and saved queries (`graph.run_query`,
 `graph.run_queries`) answer only what the caller may open, with no row cap. Each runs for **10 seconds** at most
 unless it says otherwise, and the service stops it then and says so:
 

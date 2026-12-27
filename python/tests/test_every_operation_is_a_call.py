@@ -40,7 +40,7 @@ def test_chain_and_graph_operations_are_their_namespaces() -> None:
     assert {name for name in _calls(DocChainApi) if name.startswith(namespaced)} == set()
     assert {'start', 'append', 'read', 'verify', 'lineage', 'staleness', 'stale'} <= _calls(ChainApi)
     assert {'cypher', 'cypher_stream', 'search', 'similar', 'relations', 'path'} <= _calls(GraphApi)
-    assert _calls(SqlApi) == {'query'}
+    assert _calls(SqlApi) == {'query', 'query_many'}
     assert {
         'create',
         'list',

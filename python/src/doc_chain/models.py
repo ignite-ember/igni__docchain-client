@@ -302,6 +302,14 @@ class BatchedSavedQuery(BaseModel):
     parameters: dict[str, Any] = Field(default_factory=dict)
 
 
+class BatchedSql(BaseModel):
+    """One statement of a batch: its text and its own parameters."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    sql: str
+    parameters: dict[str, Any] = Field(default_factory=dict)
+
+
 class Below(BaseModel):
     """One document below another: how far down, how it is reached, its decision and its readiness."""
 
@@ -2462,6 +2470,33 @@ class SnapshotRequest(BaseModel):
     type: Literal['snapshot'] = Field(default='snapshot')
 
 
+class SqlAnswer(BaseModel):
+    """What a statement returned, or why it did not run."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    columns: list[str] = Field(default_factory=list)
+    rows: list[list[Any]] = Field(default_factory=list)
+    truncated: bool = Field(default=False)
+    error: str = Field(default='')
+
+
+class SqlAnswers(BaseModel):
+    """Each statement's answer, in the order asked; one refused or failed says why in its own `error`."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    answers: list[SqlAnswer]
+
+
+class SqlBatch(BaseModel):
+    """Several statements answered as one read, in one transaction: a page's tables."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    queries: list[BatchedSql]
+    project_id: Ref | None = Field(default=None)
+    max_rows: int | None = Field(default=None)
+    timeout: float | None = Field(default=None)
+
+
 class SqlQuery(BaseModel):
     """A read-only query, its parameters, and where it reads."""
 
@@ -2944,6 +2979,7 @@ AtLeast.model_rebuild()
 Basis.model_rebuild()
 BatchedQuery.model_rebuild()
 BatchedSavedQuery.model_rebuild()
+BatchedSql.model_rebuild()
 Below.model_rebuild()
 BiAppGrantView.model_rebuild()
 BiAppGrants.model_rebuild()
@@ -3155,6 +3191,9 @@ SharedDocumentPublish.model_rebuild()
 SharedDocumentPublished.model_rebuild()
 SharedDocumentSummary.model_rebuild()
 SnapshotRequest.model_rebuild()
+SqlAnswer.model_rebuild()
+SqlAnswers.model_rebuild()
+SqlBatch.model_rebuild()
 SqlQuery.model_rebuild()
 StaleNode.model_rebuild()
 StaleQueue.model_rebuild()

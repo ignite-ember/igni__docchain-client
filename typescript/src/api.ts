@@ -139,6 +139,8 @@ import type {
   SharedDocumentList,
   SharedDocumentPublish,
   SharedDocumentPublished,
+  SqlAnswers,
+  SqlBatch,
   SqlQuery,
   StaleQueue,
   StaleTree,
@@ -211,6 +213,7 @@ const SHAPES: Record<string, Shape> = {
   "RelationDeclaration": { target: "slug" },
   "SavedQuerySavers": { saver_ids: "ref" },
   "SharedDocumentPublish": { audience: "subject", project_id: "ref", approval_policy: { shape: "ApprovalPolicyInput" } },
+  "SqlBatch": { project_id: "ref" },
   "SqlQuery": { project_id: "ref" },
   "TransferOwner": { user_id: "ref" },
   "TransitionDefinition": { by: "subject" },
@@ -564,6 +567,11 @@ export class SqlApi {
   /** Run your own read-only SQL over the documents you may open, answered as it streams */
   query(body: SqlQuery): Lines {
     return this.call<never>("POST", `/v1/docchain/sql`, { body: resolve(SHAPES, "SqlQuery", body), kind: "lines", timed: true }) as unknown as Lines;
+  }
+
+  /** What a page asks: each statement as `sql_query` would answer it, whole, but read in one transaction with one connection and one lease. */
+  queryMany(body: SqlBatch): Promise<SqlAnswers> {
+    return this.call<SqlAnswers>("POST", `/v1/docchain/sql/many`, { body: resolve(SHAPES, "SqlBatch", body), timed: true });
   }
 }
 

@@ -158,6 +158,19 @@ answers = await doc_chain.graph.cypher_many(GraphCypherBatch(project_id=project,
 ]))
 ```
 
+**A page asks its SQL together.** `doc_chain.sql.query_many` runs up to 20 SQL statements as one read: one request,
+one transaction and one lease, each statement answered whole as `doc_chain.sql.query` answers it alone. One refused, or
+one Postgres refuses, says why in its own `error`, and the others still run.
+
+```python
+from doc_chain.models import BatchedSql, SqlBatch
+
+answers = await doc_chain.sql.query_many(SqlBatch(project_id=project, queries=[
+    BatchedSql(sql='SELECT state, count(*) AS n FROM risks GROUP BY state'),
+    BatchedSql(sql='SELECT title FROM risks WHERE impact >= :least', parameters={'least': 4}),
+]))
+```
+
 **Busy.** Queries over everything a reader may see are bounded per graph server; a busy one is answered 429. The
 client waits as told (`Retry-After`) and asks again a few times, then raises `Busy`, whose `retry_after` says how long
 to wait. The labels and properties a query may name, and keep naming, are DocChain's `docs/CYPHER_CONTRACT.md`.
