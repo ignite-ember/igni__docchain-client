@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "igni DocChain client API",
-    "version": "0.5.0",
+    "version": "0.5.1",
     "description": "Every call a person, an app or one of its spaces makes to DocChain with the token igni gives it for this service."
   },
   "paths": {
@@ -12558,6 +12558,21 @@
             "title": "Acting For",
             "default": ""
           },
+          "device_key_id": {
+            "type": "string",
+            "title": "Device Key Id",
+            "default": ""
+          },
+          "signed_payload": {
+            "type": "string",
+            "title": "Signed Payload",
+            "default": ""
+          },
+          "signature": {
+            "type": "string",
+            "title": "Signature",
+            "default": ""
+          },
           "reason": {
             "type": "string",
             "title": "Reason",
@@ -12620,6 +12635,25 @@
         "title": "DecisionEntry",
         "description": "One ledger entry as a reader sees it."
       },
+      "DecisionMark": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "kind"
+        ],
+        "title": "DecisionMark",
+        "description": "A `decided` event's ledger entry: its place in the document's ledger, and what it decided. Read it with the\ndocument's decisions (`GET …/{slug}/decisions`)."
+      },
       "DecisionReason": {
         "properties": {
           "reason": {
@@ -12627,12 +12661,33 @@
             "maxLength": 2000,
             "title": "Reason",
             "default": ""
+          },
+          "device_key_id": {
+            "type": "string",
+            "maxLength": 43,
+            "title": "Device Key Id",
+            "description": "The phone key's RFC 7638 thumbprint",
+            "default": ""
+          },
+          "signed_payload": {
+            "type": "string",
+            "maxLength": 8192,
+            "title": "Signed Payload",
+            "description": "The base64url of the exact JCS bytes of the igni.approval.v1 payload",
+            "default": ""
+          },
+          "signature": {
+            "type": "string",
+            "maxLength": 86,
+            "title": "Signature",
+            "description": "ES256 over those bytes, base64url (r and s)",
+            "default": ""
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "DecisionReason",
-        "description": "Why, where the policy asks for a reason."
+        "description": "Why, where the policy asks for a reason; and, for a decision signed on a phone, the signature.\n\n`device_key_id`, `signed_payload` and `signature` come together or not at all (`docs/DECISIONS_AND_APPROVALS.md`,\n\"Decisions signed on a phone\"). A withdrawal is never signed."
       },
       "DecisionState": {
         "type": "string",
@@ -19076,6 +19131,16 @@
                 "type": "null"
               }
             ]
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionMark"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -19119,7 +19184,8 @@
           "entering",
           "leaving",
           "both",
-          "changed"
+          "changed",
+          "decisions"
         ],
         "title": "WatchFires",
         "description": "What a watch tells of."

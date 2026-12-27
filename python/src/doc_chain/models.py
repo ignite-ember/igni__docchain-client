@@ -110,6 +110,7 @@ class WatchFires(StrEnum):
     LEAVING = 'leaving'
     BOTH = 'both'
     CHANGED = 'changed'
+    DECISIONS = 'decisions'
 
 
 class AccessAsk(BaseModel):
@@ -977,6 +978,9 @@ class DecisionEntry(BaseModel):
     actor_id: str
     actor_name: str = Field(default='')
     acting_for: str = Field(default='')
+    device_key_id: str = Field(default='')
+    signed_payload: str = Field(default='')
+    signature: str = Field(default='')
     reason: str = Field(default='')
     basis: list[Basis] = Field(default_factory=list)
     policy: ApprovalPolicyOutput | None = Field(default=None)
@@ -986,11 +990,22 @@ class DecisionEntry(BaseModel):
     entry_hash: str
 
 
+class DecisionMark(BaseModel):
+    """A `decided` event's ledger entry: its place in the document's ledger, and what it decided."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    seq: int
+    kind: str
+
+
 class DecisionReason(BaseModel):
-    """Why, where the policy asks for a reason."""
+    """Why, where the policy asks for a reason; and, for a decision signed on a phone, the signature."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     reason: str = Field(default='')
+    device_key_id: str = Field(default='')
+    signed_payload: str = Field(default='')
+    signature: str = Field(default='')
 
 
 class DefinedType(BaseModel):
@@ -2795,6 +2810,7 @@ class WatchEventView(BaseModel):
     slug: str
     n: int | None
     moment: FiredMoment | None = Field(default=None)
+    decision: DecisionMark | None = Field(default=None)
 
 
 class WatchEventsView(BaseModel):
@@ -3000,6 +3016,7 @@ CurrentApprovalStage.model_rebuild()
 CypherAnswer.model_rebuild()
 DecideEdge.model_rebuild()
 DecisionEntry.model_rebuild()
+DecisionMark.model_rebuild()
 DecisionReason.model_rebuild()
 DefinedType.model_rebuild()
 DeletedDocument.model_rebuild()

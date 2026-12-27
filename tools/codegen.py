@@ -36,8 +36,9 @@ _REF = '#/components/schemas/'
 SUBJECTS = frozenset({'who', 'notify', 'by', 'member', 'audience', 'readers', 'writers'})
 #: Fields of a request that name a document by its slug: each also takes the document (`refs.slug_of`).
 SLUGS = frozenset({'slug', 'slugs', 'target'})
-#: Ids a caller makes up or holds itself, never another thing's: sent as given.
-OWN_IDS = frozenset({'doc_id', 'session_id', 'machine_id'})
+#: Ids a caller makes up or holds itself, never another thing's: sent as given. `device_key_id` is a phone key's
+#: thumbprint, which the phone signing a decision holds.
+OWN_IDS = frozenset({'doc_id', 'session_id', 'machine_id', 'device_key_id'})
 
 
 def reference(name: str, model: str = '') -> str | None:

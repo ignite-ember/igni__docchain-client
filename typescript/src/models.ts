@@ -717,6 +717,9 @@ export interface DecisionEntry {
   actor_id: string;
   actor_name?: string;
   acting_for?: string;
+  device_key_id?: string;
+  signed_payload?: string;
+  signature?: string;
   reason?: string;
   basis?: Array<Basis>;
   policy?: ApprovalPolicyOutput | null;
@@ -726,9 +729,18 @@ export interface DecisionEntry {
   entry_hash: string;
 }
 
-/** Why, where the policy asks for a reason. */
+/** A `decided` event's ledger entry: its place in the document's ledger, and what it decided. */
+export interface DecisionMark {
+  seq: number;
+  kind: string;
+}
+
+/** Why, where the policy asks for a reason; and, for a decision signed on a phone, the signature. */
 export interface DecisionReason {
   reason?: string;
+  device_key_id?: string;
+  signed_payload?: string;
+  signature?: string;
 }
 
 /** A version's decision state. */
@@ -2250,6 +2262,7 @@ export interface WatchEventView {
   slug: string;
   n: number | null;
   moment?: FiredMoment | null;
+  decision?: DecisionMark | null;
 }
 
 /** The events after your cursor that tell you, oldest first. */
@@ -2264,6 +2277,7 @@ export const WatchFires = {
   LEAVING: "leaving",
   BOTH: "both",
   CHANGED: "changed",
+  DECISIONS: "decisions",
 } as const;
 export type WatchFires = (typeof WatchFires)[keyof typeof WatchFires];
 
