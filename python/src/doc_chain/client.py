@@ -5,6 +5,12 @@
     rows = await doc_chain.graph.cypher(
         GraphCypherQuery(cypher='MATCH (d:Document {name: $name}) RETURN d', parameters={'name': 'Runbook'})
     )
+    async for row in doc_chain.sql.query(SqlQuery(sql='SELECT title FROM bi.documents')):
+        ...
+
+A read you write yourself (Cypher, SQL, a saved query) runs for 10 seconds at most unless you say otherwise: for the
+client, `DocChain.as_app(app, url, timeout=60)`, or for one read, `GraphCypherQuery(..., timeout=60)`;
+`timeout=None` there runs it for as long as it takes. The service stops a read at its timeout and says so.
 
 Writes are strong unless asked otherwise: in the graph before their answer. A bulk load can be eventual, and the
 client's reads still see its own writes (they wait for the newest change it was given):
@@ -25,14 +31,16 @@ from __future__ import annotations
 import asyncio
 import json
 from collections.abc import AsyncIterator, Awaitable, Callable
+from contextlib import asynccontextmanager
 from typing import Any
 
 import httpx
 from pydantic import BaseModel, TypeAdapter
 
-from doc_chain.api import BiApi, ChainApi, DocChainApi, GraphApi, WatchesApi
+from doc_chain.api import BiApi, ChainApi, DocChainApi, GraphApi, SqlApi, WatchesApi
 from doc_chain.consistency import AFTER, ASK, SEQ, Changes, Consistency
-from doc_chain.errors import error_for
+from doc_chain.errors import ServiceUnavailable, error_for
+from doc_chain.lines import Lines
 from doc_chain.models import WatchEventsView
 from doc_chain.room import DocumentRoom
 from doc_chain.tokens.exchanged import Exchanged, ExchangesTokens
@@ -44,6 +52,14 @@ from doc_chain.tokens.supplied import Supplied
 CATCH_UP_TRIES = 3
 #: Whom an app says it acts for (`DocChain.acting_for`).
 ACTING_FOR = 'X-DocChain-Acting-For'
+#: Seconds a read you write yourself may run when neither it nor the client says.
+TIMEOUT = 10.0
+#: Seconds the client waits past a read's timeout: the service's own answer that it stopped comes first.
+TIMEOUT_MARGIN = 5.0
+#: Seconds any other call may take.
+HTTP_TIMEOUT = 30.0
+#: How an answer that streams is asked for.
+NDJSON = 'application/x-ndjson'
 
 
 class DocChain(DocChainApi):
@@ -55,20 +71,22 @@ class DocChain(DocChainApi):
         tokens: TokenSource,
         *,
         http: httpx.AsyncClient | None = None,
-        timeout: float = 30.0,
+        timeout: float | None = TIMEOUT,
         consistency: Consistency = 'strong',
         reads_wait: bool = True,
         _changes: Changes | None = None,
         _acting_for: str = '',
     ) -> None:
-        """`consistency`: how its writes reach the graph. `reads_wait`: whether its reads wait for its own eventual
+        """`timeout`: seconds a read you write yourself may run when it does not say (None: as long as it takes).
+        `consistency`: how its writes reach the graph. `reads_wait`: whether its reads wait for its own eventual
         writes (on by default)."""
         if consistency not in ('strong', 'eventual'):
             raise ValueError(f"consistency is 'strong' or 'eventual', not {consistency!r}")
         self._url = url.rstrip('/') if url else None
         self._tokens = tokens
-        self._http = http or httpx.AsyncClient(timeout=timeout)
+        self._http = http or httpx.AsyncClient(timeout=HTTP_TIMEOUT)
         self._owns_http = http is None
+        self.timeout = timeout
         self._adapters: dict[Any, TypeAdapter[Any]] = {}
         self.consistency: Consistency = consistency
         self._reads_wait = reads_wait
@@ -76,6 +94,7 @@ class DocChain(DocChainApi):
         self._acting_for = _acting_for
         self.chain = ChainApi(self._call)
         self.graph = GraphApi(self._call)
+        self.sql = SqlApi(self._call)
         self.watches = WatchesApi(self._call)
         self.bi = BiApi(self._call)
 
@@ -110,6 +129,7 @@ class DocChain(DocChainApi):
             self._url,
             self._tokens,
             http=self._http,
+            timeout=self.timeout,
             consistency=consistency,
             reads_wait=self._reads_wait,
             _changes=self._changes,
@@ -125,6 +145,7 @@ class DocChain(DocChainApi):
             self._url,
             self._tokens,
             http=self._http,
+            timeout=self.timeout,
             consistency=self.consistency,
             reads_wait=self._reads_wait,
             _changes=self._changes,
@@ -156,7 +177,7 @@ class DocChain(DocChainApi):
             self._url = (await self._tokens.service_url()).rstrip('/')
         return self._url
 
-    async def _call(
+    def _call(
         self,
         method: str,
         path: str,
@@ -166,11 +187,24 @@ class DocChain(DocChainApi):
         answer: Any = None,
         kind: str = 'json',
     ) -> Any:
+        """The call's answer, to await; an answer that streams is its `Lines` at once, asked for when read."""
+        if kind == 'lines':
+            return Lines(lambda: self._streamed(method, path, body))
+        return self._answered(method, path, params=params, body=body, answer=answer, kind=kind)
+
+    async def _answered(
+        self,
+        method: str,
+        path: str,
+        *,
+        params: dict[str, Any] | None,
+        body: Any,
+        answer: Any,
+        kind: str,
+    ) -> Any:
         query = {name: value for name, value in (params or {}).items() if value is not None}
-        payload = (
-            body.model_dump(mode='json', by_alias=True, exclude_unset=True) if isinstance(body, BaseModel) else body
-        )
-        response = await self._send(method, path, params=query, json=payload)
+        body, wait = self._limited(body)
+        response = await self._send(method, path, params=query, json=_payload(body), **wait)
         if kind == 'none' or response.status_code == 204:
             return None
         if kind == 'text':
@@ -178,6 +212,44 @@ class DocChain(DocChainApi):
         if answer is None:
             return response.json()
         return self._adapter(answer).validate_python(response.json())
+
+    def _limited(self, body: Any) -> tuple[Any, dict[str, Any]]:
+        """`body` with this client's timeout when it is a read that says none, and how long to wait for its answer:
+        a little past the read's timeout, or as long as it takes."""
+        if not isinstance(body, BaseModel) or 'timeout' not in type(body).model_fields:
+            return body, {}
+        if 'timeout' not in body.model_fields_set:
+            body = body.model_copy(update={'timeout': self.timeout})
+        limit = body.model_dump(include={'timeout'})['timeout']
+        return body, {'timeout': None if limit is None else limit + TIMEOUT_MARGIN}
+
+    @asynccontextmanager
+    async def _streamed(self, method: str, path: str, body: Any) -> AsyncIterator[httpx.Response]:
+        """The answer of a call that streams, open: asked again once with a fresh token, and while the graph says it
+        is busy, as `_send` does; refused before its first line, the refusal is raised."""
+        body, wait = self._limited(body)
+        url = f'{await self.base_url()}{path}'
+        extra = {**self._consistency_headers(method), 'Accept': NDJSON}
+        fresh, tries = False, 0
+        while True:
+            headers = {**await self._headers(fresh), **extra}
+            try:
+                async with self._http.stream(method, url, headers=headers, json=_payload(body), **wait) as response:
+                    if response.status_code == 401 and not fresh:
+                        fresh = True
+                        continue
+                    if response.status_code == 429 and tries < CATCH_UP_TRIES:
+                        tries += 1
+                        await asyncio.sleep(_retry_after(response))
+                        continue
+                    if response.status_code >= 400:
+                        await response.aread()
+                        raise error_for(response.status_code, _detail(response), _retry_after(response))
+                    self._changes.saw(response.headers.get(SEQ))
+                    yield response
+                    return
+            except httpx.TimeoutException as exc:
+                raise _no_answer(wait) from exc
 
     async def comment_events(self, *, since: str = '') -> AsyncIterator[str]:
         """Each cursor the comment stream announces; answer it with `sync_comments(since=cursor)`.
@@ -245,6 +317,12 @@ class DocChain(DocChainApi):
         return await DocumentRoom.join(f'{socket}/v1/docchain/shared/{slug}/room', await self._tokens.token())
 
     async def _send(self, method: str, path: str, **arguments: Any) -> httpx.Response:
+        try:
+            return await self._sent(method, path, **arguments)
+        except httpx.TimeoutException as exc:
+            raise _no_answer(arguments) from exc
+
+    async def _sent(self, method: str, path: str, **arguments: Any) -> httpx.Response:
         url = f'{await self.base_url()}{path}'
         extra = self._consistency_headers(method)
         response = await self._http.request(method, url, headers={**await self._headers(False), **extra}, **arguments)
@@ -279,6 +357,17 @@ class DocChain(DocChainApi):
         if answer not in self._adapters:
             self._adapters[answer] = TypeAdapter(answer)
         return self._adapters[answer]
+
+
+def _payload(body: Any) -> Any:
+    """What a request sends: only the fields its caller gave, so a field left out takes the service's default."""
+    return body.model_dump(mode='json', by_alias=True, exclude_unset=True) if isinstance(body, BaseModel) else body
+
+
+def _no_answer(arguments: dict[str, Any]) -> ServiceUnavailable:
+    """The error of a call that got no answer in time: the service, or its graph, gone quiet."""
+    waited = arguments.get('timeout', HTTP_TIMEOUT)
+    return ServiceUnavailable(504, f'No answer within {waited:g} seconds: the service or its graph may be down.')
 
 
 def _retry_after(response: httpx.Response) -> float:

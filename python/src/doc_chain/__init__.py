@@ -11,6 +11,7 @@ from doc_chain.errors import (
     NotSignedIn,
     ServiceUnavailable,
 )
+from doc_chain.lines import Lines
 from doc_chain.room import DocumentRoom
 from doc_chain.webhooks import WebhookBatch, WebhookEvent, WebhookRejected, verify_webhook
 
@@ -21,6 +22,7 @@ __all__ = [
     'Conflict',
     'DocumentRoom',
     'Invalid',
+    'Lines',
     'NotAllowed',
     'NotSignedIn',
     'Busy',

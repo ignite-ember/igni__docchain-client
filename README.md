@@ -21,6 +21,33 @@ async with DocChain.as_space(space, 'https://docchain.example.com') as doc_chain
         parameters={'k': 'finding'}))
 ```
 
+## Reads you write yourself
+
+Cypher (`graph.cypher`, `graph.cypher_many`), SQL (`sql.query`) and saved queries (`graph.run_query`,
+`graph.run_queries`) answer only what the caller may open, with no row cap. Each runs for **10 seconds** at most
+unless it says otherwise, and the service stops it then and says so:
+
+```python
+doc_chain = DocChain.as_app(app, url, timeout=60)               # every read of this client: 60 s
+await doc_chain.graph.cypher(GraphCypherQuery(cypher=q, timeout=2))     # this one: 2 s
+await doc_chain.graph.cypher(GraphCypherQuery(cypher=q, timeout=None))  # this one: as long as it takes
+```
+
+The client waits a few seconds past a read's timeout; a service that gives no answer by then raises
+`ServiceUnavailable`, never a wait for ever. Any other call waits 30 seconds.
+
+A large answer can stream: `sql.query` always does, `graph.cypher_stream` is `graph.cypher` streamed. Each row comes
+as it is read, as a dict of its columns, so a million rows never sit in memory at once:
+
+```python
+async for row in doc_chain.sql.query(SqlQuery(sql='SELECT title, state FROM bi.documents')):
+    print(row['title'])
+rows = await doc_chain.graph.cypher_stream(GraphCypherQuery(cypher=q)).all()   # or every row at once
+```
+
+In TypeScript: `{ timeout: 60 }` on the client, `timeout` on a read, `null` for none; `for await (const row of
+docChain.sql.query({ sql }))`, and `docChain.graph.cypherStream(query).all()`.
+
 Types and access rules, what a caller can see and why, and watches with webhooks: [docs/EXAMPLES.md](docs/EXAMPLES.md).
 
 ## How the clients are made

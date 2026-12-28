@@ -1428,7 +1428,8 @@ class GraphCypherBatch(BaseModel):
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     queries: list[BatchedQuery]
     project_id: Ref | None = Field(default=None)
-    max_rows: int = Field(default=1000)
+    max_rows: int | None = Field(default=None)
+    timeout: float | None = Field(default=None)
 
 
 class GraphCypherQuery(BaseModel):
@@ -1439,7 +1440,8 @@ class GraphCypherQuery(BaseModel):
     parameters: dict[str, Any] = Field(default_factory=dict)
     project_id: Ref | None = Field(default=None)
     semantic_query: str = Field(default='')
-    max_rows: int = Field(default=1000)
+    max_rows: int | None = Field(default=None)
+    timeout: float | None = Field(default=None)
 
 
 class GraphShown(BaseModel):
@@ -2296,7 +2298,8 @@ class RunSavedQuery(BaseModel):
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     parameters: dict[str, Any] = Field(default_factory=dict)
     semantic_query: str = Field(default='')
-    max_rows: int = Field(default=1000)
+    max_rows: int | None = Field(default=None)
+    timeout: float | None = Field(default=None)
     every_project: bool = Field(default=False)
 
 
@@ -2338,7 +2341,8 @@ class SavedQueryBatch(BaseModel):
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     queries: list[BatchedSavedQuery]
     semantic_query: str = Field(default='')
-    max_rows: int = Field(default=1000)
+    max_rows: int | None = Field(default=None)
+    timeout: float | None = Field(default=None)
     every_project: bool = Field(default=False)
 
 
@@ -2456,6 +2460,16 @@ class SnapshotRequest(BaseModel):
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     type: Literal['snapshot'] = Field(default='snapshot')
+
+
+class SqlQuery(BaseModel):
+    """A read-only query, its parameters, and where it reads."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    sql: str
+    parameters: dict[str, Any] = Field(default_factory=dict)
+    project_id: Ref | None = Field(default=None)
+    timeout: float | None = Field(default=None)
 
 
 class StaleNode(BaseModel):
@@ -3141,6 +3155,7 @@ SharedDocumentPublish.model_rebuild()
 SharedDocumentPublished.model_rebuild()
 SharedDocumentSummary.model_rebuild()
 SnapshotRequest.model_rebuild()
+SqlQuery.model_rebuild()
 StaleNode.model_rebuild()
 StaleQueue.model_rebuild()
 StaleRow.model_rebuild()

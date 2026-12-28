@@ -4,6 +4,11 @@
  *     const docChain = DocChain.asApp(app, "https://docchain.example.com");
  *     const found = await docChain.graph.search({ q: "rollback", project_id: project });
  *     const rows = await docChain.graph.cypher({ cypher: "MATCH (d:Document) WHERE d.name = $name RETURN d", parameters: { name: "Runbook" } });
+ *     for await (const row of docChain.sql.query({ sql: "SELECT title FROM bi.documents" })) console.log(row.title);
+ *
+ * A read you write yourself (Cypher, SQL, a saved query) runs for 10 seconds at most unless you say otherwise: for
+ * the client, `DocChain.asApp(app, url, { timeout: 60 })`, or for one read, `{ cypher, timeout: 60 }`; `timeout:
+ * null` there runs it for as long as it takes. The service stops a read at its timeout and says so.
  *
  * Writes are strong unless asked otherwise: in the graph before their answer. A bulk load can be eventual,
  * and the client's reads still see its own writes (they wait for the newest change it was given):
@@ -19,7 +24,8 @@
 
 import { DocChainApi } from "./api.js";
 import type { WatchEventsView } from "./models.js";
-import { errorFor } from "./errors.js";
+import { errorFor, ServiceUnavailable } from "./errors.js";
+import { Lines } from "./lines.js";
 import { exchanged, InsideIgni, supplied, type ExchangesTokens, type TokenSource } from "./tokens.js";
 
 /** How a write reaches the graph: `strong`, in it before its answer; `eventual`, a moment after (bulk loads). */
@@ -34,10 +40,18 @@ export interface ClientOptions {
   readsWait?: boolean;
   /** Whom an app says it acts for, recorded beside it on what it writes (`actingFor`). */
   actingFor?: string;
+  /** Seconds a read you write yourself may run when it does not say; 10 by default, `null`: as long as it takes. */
+  timeout?: number | null;
 }
 
 /** How many times a read waiting for the graph comes back before it gives up. */
 const CATCH_UP_TRIES = 3;
+/** Seconds a read you write yourself may run when neither it nor the client says. */
+export const TIMEOUT = 10;
+/** Seconds the client waits past a read's timeout: the service's own answer that it stopped comes first. */
+export const TIMEOUT_MARGIN = 5;
+
+type Sent = { query?: Record<string, unknown>; body?: unknown; kind?: "json" | "text" | "none" | "lines"; timed?: boolean };
 
 /** The newest change an eventual write of this client was given; shared by its views (`withConsistency`). */
 export class Changes {
@@ -62,7 +76,8 @@ export class DocChain extends DocChainApi {
     private readonly options: ClientOptions = {},
     changes?: Changes,
   ) {
-    super((method, path, call) => this.send(method, path, call));
+    super(((method: string, path: string, call: Sent) =>
+      call.kind === "lines" ? new Lines(() => this.open(method, path, call)) : this.send(method, path, call)) as never);
     this.url = url ? url.replace(/\/+$/, "") : null;
     this.fetcher = options.fetch ?? fetch;
     this.consistency = options.consistency ?? "strong";
@@ -199,11 +214,50 @@ export class DocChain extends DocChainApi {
     return this.consistency === "eventual" ? { "X-DocChain-Consistency": "eventual" } : {};
   }
 
-  private async send<T>(
+  /** `call`'s body with this client's timeout when it is a read that says none, and the signal that gives up
+   * waiting a little past the read's timeout (none: as long as it takes). */
+  private limited(call: Sent): { body: unknown; signal?: AbortSignal; waited?: number } {
+    if (!call.timed || call.body === null || typeof call.body !== "object") return { body: call.body };
+    const given = call.body as Record<string, unknown>;
+    const body = "timeout" in given ? given : { ...given, timeout: this.options.timeout === undefined ? TIMEOUT : this.options.timeout };
+    const limit = body.timeout as number | null;
+    if (limit === null) return { body };
+    const waited = limit + TIMEOUT_MARGIN;
+    return { body, signal: AbortSignal.timeout(waited * 1000), waited };
+  }
+
+  /** The answer of a call that streams, its refusal before the first line thrown: asked again once with a fresh
+   * token, and while the graph says it is busy, as `send` does. */
+  private async open(method: string, path: string, call: Sent): Promise<Response> {
+    return this.answer(method, path, call, { Accept: "application/x-ndjson" });
+  }
+
+  private async send<T>(method: string, path: string, call: Sent): Promise<T> {
+    const response = await this.answer(method, path, call, {});
+    if (call.kind === "none" || response.status === 204) return undefined as T;
+    if (call.kind === "text") return (await response.text()) as T;
+    return (await response.json()) as T;
+  }
+
+  private async answer(method: string, path: string, call: Sent, accept: Record<string, string>): Promise<Response> {
+    const { body, signal, waited } = this.limited(call);
+    try {
+      return await this.asked(method, path, { ...call, body }, accept, signal);
+    } catch (error) {
+      if (error instanceof DOMException && (error.name === "TimeoutError" || error.name === "AbortError")) {
+        throw new ServiceUnavailable(504, `No answer within ${waited} seconds: the service or its graph may be down.`);
+      }
+      throw error;
+    }
+  }
+
+  private async asked(
     method: string,
     path: string,
-    call: { query?: Record<string, unknown>; body?: unknown; kind?: "json" | "text" | "none" },
-  ): Promise<T> {
+    call: Sent,
+    accept: Record<string, string>,
+    signal: AbortSignal | undefined,
+  ): Promise<Response> {
     const url = new URL(`${await this.baseUrl()}${path}`);
     for (const [name, value] of Object.entries(call.query ?? {})) {
       if (value !== undefined && value !== null) url.searchParams.set(name, String(value));
@@ -217,8 +271,10 @@ export class DocChain extends DocChainApi {
           Authorization: `Bearer ${await this.tokens.token(fresh)}`,
           ...(call.body === undefined ? {} : { "Content-Type": "application/json" }),
           ...extra,
+          ...accept,
         },
         body: call.body === undefined ? undefined : JSON.stringify(call.body),
+        ...(signal ? { signal } : {}),
       });
     let response = await attempt(false);
     if (response.status === 401) response = await attempt(true);
@@ -231,9 +287,7 @@ export class DocChain extends DocChainApi {
     }
     if (!response.ok) throw errorFor(response.status, await detailOf(response), retryAfter(response));
     this.changes.saw(response.headers.get("X-DocChain-Seq"));
-    if (call.kind === "none" || response.status === 204) return undefined as T;
-    if (call.kind === "text") return (await response.text()) as T;
-    return (await response.json()) as T;
+    return response;
   }
 }
 
