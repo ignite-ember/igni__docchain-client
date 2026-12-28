@@ -146,6 +146,8 @@ from doc_chain.models import (
     SharedDocumentList,
     SharedDocumentPublish,
     SharedDocumentPublished,
+    SqlAnswers,
+    SqlBatch,
     SqlQuery,
     StaleQueue,
     StaleTree,
@@ -813,6 +815,17 @@ class SqlApi:
             '/v1/docchain/sql',
             body=body,
             kind='lines',
+        )
+
+    async def query_many(self, body: SqlBatch) -> SqlAnswers:
+        """What a page asks: each statement as `sql_query` would answer it, whole, but read in one transaction
+        with one connection and one lease.
+        """
+        return await self._call(
+            'POST',
+            '/v1/docchain/sql/many',
+            body=body,
+            answer=SqlAnswers,
         )
 
 

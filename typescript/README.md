@@ -150,6 +150,20 @@ const { answers } = await docChain.graph.cypherMany({
 });
 ```
 
+**A page asks its SQL together.** `docChain.sql.queryMany` runs up to 20 SQL statements as one read: one request,
+one transaction and one lease, each statement answered whole as `docChain.sql.query` answers it alone. One refused, or
+one Postgres refuses, says why in its own `error`, and the others still run.
+
+```ts
+const { answers } = await docChain.sql.queryMany({
+  project_id: project,
+  queries: [
+    { sql: "SELECT state, count(*) AS n FROM risks GROUP BY state" },
+    { sql: "SELECT title FROM risks WHERE impact >= :least", parameters: { least: 4 } },
+  ],
+});
+```
+
 **Busy.** Queries over everything a reader may see are bounded per graph server; a busy one is answered 429. The
 client waits as told (`Retry-After`) and asks again a few times, then throws `Busy`, whose `retryAfter` says how long
 to wait. The labels and properties a query may name, and keep naming, are DocChain's `docs/CYPHER_CONTRACT.md`.

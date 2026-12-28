@@ -167,6 +167,12 @@ export interface BatchedSavedQuery {
   parameters?: Record<string, unknown>;
 }
 
+/** One statement of a batch: its text and its own parameters. */
+export interface BatchedSql {
+  sql: string;
+  parameters?: Record<string, unknown>;
+}
+
 /** One document below another: how far down, how it is reached, its decision and its readiness. */
 export interface Below {
   document_id?: string;
@@ -1973,6 +1979,27 @@ export interface SharedDocumentSummary {
 /** Ask this client for the whole document. */
 export interface SnapshotRequest {
   type?: "snapshot";
+}
+
+/** What a statement returned, or why it did not run. */
+export interface SqlAnswer {
+  columns?: Array<string>;
+  rows?: Array<Array<unknown>>;
+  truncated?: boolean;
+  error?: string;
+}
+
+/** Each statement's answer, in the order asked; one refused or failed says why in its own `error`. */
+export interface SqlAnswers {
+  answers: Array<SqlAnswer>;
+}
+
+/** Several statements answered as one read, in one transaction: a page's tables. */
+export interface SqlBatch {
+  queries: Array<BatchedSql>;
+  project_id?: Ref | null;
+  max_rows?: number | null;
+  timeout?: number | null;
 }
 
 /** A read-only query, its parameters, and where it reads. */

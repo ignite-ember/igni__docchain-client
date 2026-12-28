@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "igni DocChain client API",
-    "version": "0.6.0",
+    "version": "0.6.1",
     "description": "Every call a person, an app or one of its spaces makes to DocChain with the token igni gives it for this service."
   },
   "paths": {
@@ -6505,6 +6505,62 @@
           "404": {
             "description": "No such project."
           },
+          "429": {
+            "description": "Too many of your reads are running; see Retry-After."
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/docchain/sql/many": {
+      "post": {
+        "tags": [
+          "SQL"
+        ],
+        "summary": "Run up to 20 of your own read-only SQL statements as one read, in one transaction",
+        "description": "What a page asks: each statement as `sql_query` would answer it, whole, but read in one transaction with one\nconnection and one lease. A statement refused, or one Postgres refuses, says why in its own answer.",
+        "operationId": "sql_query_many",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SqlBatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SqlAnswers"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No such project."
+          },
+          "429": {
+            "description": "Too many of your reads are running; see Retry-After."
+          },
           "422": {
             "description": "Validation Error",
             "content": {
@@ -10214,6 +10270,27 @@
         ],
         "title": "BatchedSavedQuery",
         "description": "One saved query of a batch: its name and its own parameters."
+      },
+      "BatchedSql": {
+        "properties": {
+          "sql": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Sql"
+          },
+          "parameters": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Parameters"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "sql"
+        ],
+        "title": "BatchedSql",
+        "description": "One statement of a batch: its text and its own parameters."
       },
       "Below": {
         "properties": {
@@ -17936,6 +18013,113 @@
         },
         "title": "SnapshotRequest",
         "type": "object"
+      },
+      "SqlAnswer": {
+        "properties": {
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Columns"
+          },
+          "rows": {
+            "items": {
+              "items": {},
+              "type": "array"
+            },
+            "type": "array",
+            "title": "Rows"
+          },
+          "truncated": {
+            "type": "boolean",
+            "title": "Truncated",
+            "default": false
+          },
+          "error": {
+            "type": "string",
+            "title": "Error",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "SqlAnswer",
+        "description": "What a statement returned, or why it did not run."
+      },
+      "SqlAnswers": {
+        "properties": {
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/SqlAnswer"
+            },
+            "type": "array",
+            "title": "Answers"
+          }
+        },
+        "type": "object",
+        "required": [
+          "answers"
+        ],
+        "title": "SqlAnswers",
+        "description": "Each statement's answer, in the order asked; one refused or failed says why in its own `error`."
+      },
+      "SqlBatch": {
+        "properties": {
+          "queries": {
+            "items": {
+              "$ref": "#/components/schemas/BatchedSql"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Queries"
+          },
+          "project_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 64,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Project Id"
+          },
+          "max_rows": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 1.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Max Rows"
+          },
+          "timeout": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Timeout"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "queries"
+        ],
+        "title": "SqlBatch",
+        "description": "Several statements answered as one read, in one transaction: a page's tables."
       },
       "SqlQuery": {
         "properties": {
