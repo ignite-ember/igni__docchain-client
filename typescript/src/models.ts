@@ -86,6 +86,7 @@ export interface AppendVersion {
   metadata?: Record<string, unknown> | null;
   relations?: Array<RelationDeclaration> | null;
   citations?: Array<CitedSource>;
+  files?: Array<string> | null;
   session_id?: string | null;
 }
 
@@ -500,6 +501,7 @@ export interface BulkVersion {
   content: string;
   metadata?: Record<string, unknown> | null;
   relations?: Array<RelationDeclaration> | null;
+  files?: Array<string> | null;
 }
 
 /** BulkVersionDone */
@@ -723,6 +725,9 @@ export interface DecisionEntry {
   actor_id: string;
   actor_name?: string;
   acting_for?: string;
+  device_key_id?: string;
+  signed_payload?: string;
+  signature?: string;
   reason?: string;
   basis?: Array<Basis>;
   policy?: ApprovalPolicyOutput | null;
@@ -732,9 +737,18 @@ export interface DecisionEntry {
   entry_hash: string;
 }
 
-/** Why, where the policy asks for a reason. */
+/** A `decided` event's ledger entry: its place in the document's ledger, and what it decided. */
+export interface DecisionMark {
+  seq: number;
+  kind: string;
+}
+
+/** Why, where the policy asks for a reason; and, for a decision signed on a phone, the signature. */
 export interface DecisionReason {
   reason?: string;
+  device_key_id?: Ref;
+  signed_payload?: string;
+  signature?: string;
 }
 
 /** A version's decision state. */
@@ -1070,6 +1084,60 @@ export interface FieldValue {
   missing?: boolean;
 }
 
+/** Where a file opens, for a minute. */
+export interface FileLink {
+  url: string;
+  expires_at: string;
+  name: string;
+  size: number;
+  content_type: string;
+}
+
+/** FileList */
+export interface FileList {
+  files: Array<FileRow>;
+}
+
+/** A file of a document. */
+export interface FileRow {
+  id: string;
+  name: string;
+  content_type: string;
+  size: number;
+  sha256: string;
+  checked: string;
+  stored: boolean;
+  current?: boolean;
+  about?: string;
+  added_by?: string;
+  added_at?: string | null;
+  removed_at?: string | null;
+  removed_why?: string;
+}
+
+/** The connected store, without its credentials: those are never answered. */
+export interface FileStoreShown {
+  endpoint: string;
+  region: string;
+  bucket: string;
+  folder: string;
+  updated_by: string;
+  updated_at: string;
+}
+
+/** Whether files can be added, and for an organisation's admin, where they go and what waits. */
+export interface FileStoreStatus {
+  connected: boolean;
+  max_bytes: number;
+  scanned: boolean;
+  store?: FileStoreShown | null;
+  files?: number | null;
+  bytes?: number | null;
+  waiting?: number | null;
+  waiting_since?: string | null;
+  waiting_error?: string;
+}
+
 /** Which of a watch's moments a `due` event is of: its place in the watch's `due` list, and what it counted from. */
 export interface FiredMoment {
   index: number;
@@ -1233,6 +1301,25 @@ export interface Impact {
   documents?: Array<Below>;
   hidden?: number;
   truncated?: boolean;
+}
+
+/** A file with the document it is on. */
+export interface KnownFileRow {
+  id: string;
+  name: string;
+  size: number;
+  content_type: string;
+  about: string;
+  added_by: string;
+  added_at: string;
+  slug: string;
+  title: string;
+}
+
+/** KnownFiles */
+export interface KnownFiles {
+  files: Array<KnownFileRow>;
+  next?: string;
 }
 
 /** The first entry of a ledger that does not hold. */
@@ -1402,6 +1489,24 @@ export interface NamedApprover {
   id: string;
   identity: string;
   name: string;
+}
+
+/** A file about to be sent. */
+export interface NewFile {
+  name: string;
+  content_type?: string;
+  size?: number | null;
+  about?: string;
+}
+
+/** A bucket to connect. */
+export interface NewFileStore {
+  endpoint: string;
+  region?: string;
+  bucket: string;
+  folder?: string;
+  access_key: string;
+  secret_key: string;
 }
 
 /** NewLibrary */
@@ -2250,6 +2355,17 @@ export interface VersionDecision {
   valid_until?: string | null;
 }
 
+/** A file a version carries. */
+export interface VersionFileRow {
+  id: string;
+  name: string;
+  size: number;
+  content_type: string;
+  sha256: string;
+  checked?: string;
+  removed_at?: string | null;
+}
+
 /** VersionList */
 export interface VersionList {
   head_n: number;
@@ -2265,6 +2381,7 @@ export interface VersionRow {
   author_email?: string | null;
   acting_for?: string | null;
   created_at?: string | null;
+  files?: Array<VersionFileRow>;
 }
 
 /** What changes; the rest stays. */
@@ -2289,6 +2406,7 @@ export interface WatchEventView {
   slug: string;
   n: number | null;
   moment?: FiredMoment | null;
+  decision?: DecisionMark | null;
 }
 
 /** The events after your cursor that tell you, oldest first. */
@@ -2303,6 +2421,7 @@ export const WatchFires = {
   LEAVING: "leaving",
   BOTH: "both",
   CHANGED: "changed",
+  DECISIONS: "decisions",
 } as const;
 export type WatchFires = (typeof WatchFires)[keyof typeof WatchFires];
 

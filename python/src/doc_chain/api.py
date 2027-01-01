@@ -74,6 +74,10 @@ from doc_chain.models import (
     ExportPage,
     ExportStarted,
     FieldLibrary,
+    FileLink,
+    FileList,
+    FileRow,
+    FileStoreStatus,
     Folder,
     FolderProject,
     FolderRow,
@@ -90,6 +94,7 @@ from doc_chain.models import (
     HoldReleased,
     HoldView,
     Impact,
+    KnownFiles,
     Libraries,
     LibraryField,
     LibraryFieldChange,
@@ -102,6 +107,8 @@ from doc_chain.models import (
     MentionOptions,
     MetadataSchema,
     Move,
+    NewFile,
+    NewFileStore,
     NewLibrary,
     NewRelease,
     NewReplica,
@@ -950,6 +957,82 @@ class WatchesApi:
         )
 
 
+class FilesApi:
+    """`files`: A document's files, and the organisation's own store they are kept in."""
+
+    def __init__(self, call: Callable[..., Any]) -> None:
+        self._call = call
+
+    async def announce(self, slug: Slug, body: NewFile) -> FileRow:
+        """For whoever may write the document."""
+        return await self._call(
+            'POST',
+            f'/v1/docchain/shared/{_segment(slug_of(slug))}/files',
+            body=body,
+            answer=FileRow,
+        )
+
+    async def connect_store(self, body: NewFileStore) -> FileStoreStatus:
+        """Tried with a small file first: a store that does not take, give back and delete it is not kept."""
+        return await self._call(
+            'PUT',
+            '/v1/docchain/file-store',
+            body=body,
+            answer=FileStoreStatus,
+        )
+
+    async def disconnect_store(self) -> None:
+        """Disconnect the store, as an organisation admin; refused while it holds files"""
+        return await self._call(
+            'DELETE',
+            '/v1/docchain/file-store',
+            answer=None,
+            kind='none',
+        )
+
+    async def known(self, *, added_by: str = '', about: str = '', after: str = '', limit: int = 100) -> KnownFiles:
+        """The organisation's files, for its admin: whoever added them, or whomever they are about"""
+        return await self._call(
+            'GET',
+            '/v1/docchain/file-store/files',
+            params={'added_by': added_by, 'about': about, 'after': after, 'limit': limit},
+            answer=KnownFiles,
+        )
+
+    async def link(self, slug: Slug, file_id: Ref) -> FileLink:
+        """For whoever may read the document."""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/shared/{_segment(slug_of(slug))}/files/{_segment(id_of(file_id, "file_id"))}/link',
+            answer=FileLink,
+        )
+
+    async def list(self, slug: Slug) -> FileList:
+        """A document's files: its current version's, and those of earlier ones"""
+        return await self._call(
+            'GET',
+            f'/v1/docchain/shared/{_segment(slug_of(slug))}/files',
+            answer=FileList,
+        )
+
+    async def remove(self, slug: Slug, file_id: Ref) -> None:
+        """Remove a file's content for good, as an organisation admin; the versions that carry it stay"""
+        return await self._call(
+            'DELETE',
+            f'/v1/docchain/shared/{_segment(slug_of(slug))}/files/{_segment(id_of(file_id, "file_id"))}',
+            answer=None,
+            kind='none',
+        )
+
+    async def store(self) -> FileStoreStatus:
+        """Whether files can be added; for an organisation admin, where they go"""
+        return await self._call(
+            'GET',
+            '/v1/docchain/file-store',
+            answer=FileStoreStatus,
+        )
+
+
 class BiApi:
     """`bi`: The BI export: how current it is, and what it holds (an admin's)."""
 
@@ -1202,6 +1285,7 @@ class DocChainApi:
     graph: GraphApi
     sql: SqlApi
     watches: WatchesApi
+    files: FilesApi
     bi: BiApi
     storage: StorageApi
 

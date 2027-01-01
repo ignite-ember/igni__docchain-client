@@ -23,6 +23,7 @@
  */
 
 import { DocChainApi } from "./api.js";
+import { Files } from "./files.js";
 import type { WatchEventsView } from "./models.js";
 import { errorFor, ServiceUnavailable } from "./errors.js";
 import { Lines } from "./lines.js";
@@ -51,7 +52,7 @@ export const TIMEOUT = 10;
 /** Seconds the client waits past a read's timeout: the service's own answer that it stopped comes first. */
 export const TIMEOUT_MARGIN = 5;
 
-type Sent = { query?: Record<string, unknown>; body?: unknown; kind?: "json" | "text" | "none" | "lines"; timed?: boolean };
+type Sent = { query?: Record<string, unknown>; body?: unknown; raw?: Blob | Uint8Array<ArrayBuffer>; kind?: "json" | "text" | "none" | "lines"; timed?: boolean };
 
 /** The newest change an eventual write of this client was given; shared by its views (`withConsistency`). */
 export class Changes {
@@ -69,6 +70,7 @@ export class DocChain extends DocChainApi {
   readonly consistency: Consistency;
   private readonly readsWait: boolean;
   private readonly changes: Changes;
+  override readonly files: Files;
 
   constructor(
     url: string | null,
@@ -86,6 +88,11 @@ export class DocChain extends DocChainApi {
     }
     this.readsWait = options.readsWait ?? true;
     this.changes = changes ?? new Changes();
+    this.files = new Files(
+      ((method: string, path: string, call: Sent) => this.send(method, path, call)) as never,
+      (path, content) => this.send("PUT", path, { raw: content }),
+      (url) => this.fetched(url),
+    );
   }
 
   /** This client, its writes `consistency`: the same token and the changes it has been given. */
@@ -232,6 +239,13 @@ export class DocChain extends DocChainApi {
     return this.answer(method, path, call, { Accept: "application/x-ndjson" });
   }
 
+  /** What a link of the service's answers. The link is the permission: no token goes with it. */
+  private async fetched(url: string): Promise<Response> {
+    const response = await this.fetcher(url);
+    if (!response.ok) throw errorFor(response.status, await detailOf(response), retryAfter(response));
+    return response;
+  }
+
   private async send<T>(method: string, path: string, call: Sent): Promise<T> {
     const response = await this.answer(method, path, call, {});
     if (call.kind === "none" || response.status === 204) return undefined as T;
@@ -269,11 +283,15 @@ export class DocChain extends DocChainApi {
         method,
         headers: {
           Authorization: `Bearer ${await this.tokens.token(fresh)}`,
-          ...(call.body === undefined ? {} : { "Content-Type": "application/json" }),
+          ...(call.raw !== undefined
+            ? { "Content-Type": "application/octet-stream" }
+            : call.body === undefined
+              ? {}
+              : { "Content-Type": "application/json" }),
           ...extra,
           ...accept,
         },
-        body: call.body === undefined ? undefined : JSON.stringify(call.body),
+        body: call.raw ?? (call.body === undefined ? undefined : JSON.stringify(call.body)),
         ...(signal ? { signal } : {}),
       });
     let response = await attempt(false);

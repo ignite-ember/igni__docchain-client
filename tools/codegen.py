@@ -7,12 +7,12 @@ Python (`python/src/doc_chain/{models,api}.py`): a
 Pydantic model per schema, and a `DocChainApi` with one async method per
 operation. TypeScript (`typescript/src/{models,api}.ts`): an
 interface per schema, and a `DocChainApi` with one method per operation.
-An operation named `chain_*`, `graph_*`, `sql_*` or `watches_*` is a method of `DocChainApi.chain`,
-`.graph`, `.sql` or `.watches`, named by the rest (`chain_verify` is `doc_chain.chain.verify`).
+An operation named `chain_*`, `graph_*`, `sql_*`, `watches_*` or `files_*` is a method of `DocChainApi.chain`,
+`.graph`, `.sql`, `.watches` or `.files`, named by the rest (`chain_verify` is `doc_chain.chain.verify`).
 An answer that streams (`application/x-ndjson`) is a `Lines`: its rows as they come, or `all()` of them; an
 operation that answers JSON too has both, the streamed one named `<name>_stream`.
 Both call one transport method the hand-written client provides. The
-comment stream and the document room are hand-written beside them.
+comment stream, the document room and a file's bytes are hand-written beside them.
 """
 
 from __future__ import annotations
@@ -33,7 +33,7 @@ PYTHON = ROOT / 'python' / 'src' / 'doc_chain'
 TYPESCRIPT = ROOT / 'typescript' / 'src'
 BANNER = 'GENERATED from openapi.json by tools/codegen.py; do not edit.'
 #: Operations whose answer is not one JSON value: hand-written in each client.
-HAND_WRITTEN = frozenset({'stream_comments', 'watches_stream'})
+HAND_WRITTEN = frozenset({'stream_comments', 'watches_stream', 'files_send', 'files_open'})
 _REF = '#/components/schemas/'
 #: Fields of a request that name somebody: each also takes a group, a person or an app (`refs.subject_of`).
 SUBJECTS = frozenset({'who', 'notify', 'by', 'member', 'audience', 'readers', 'writers'})
@@ -83,6 +83,7 @@ NAMESPACES = {
     'graph': ('GraphApi', 'The documents graph: Cypher, search, relations and paths.'),
     'sql': ('SqlApi', "Raw read-only SQL over the organisation's tables, as only what the caller may read."),
     'watches': ('WatchesApi', 'Watches: conditions over documents, and the events that tell whom they name.'),
+    'files': ('FilesApi', "A document's files, and the organisation's own store they are kept in."),
     'bi': ('BiApi', "The BI export: how current it is, and what it holds (an admin's)."),
     'storage': ('StorageApi', "An organisation's graph and its replicas (an igni super admin's)."),
 }
