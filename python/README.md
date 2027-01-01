@@ -61,6 +61,7 @@ app as `app:<id>`, a document by its slug; a string is sent as it is.
 
 - **`doc_chain.chain`**: one document's chain, its versions and what they were built on;
 - **`doc_chain.graph`**: the documents graph, across documents;
+- **`doc_chain.files`**: a document's files, in the organisation's own store;
 - **`doc_chain.storage`**: an organisation's graph and its replicas, for an igni super admin;
 - **`doc_chain`** itself: documents, folders, projects, sharing and comments.
 
@@ -211,6 +212,31 @@ await doc_chain.bulk_versions(BulkVersions(versions=[
 ```
 
 `doc_chain.bulk_access` adds readers and sets writers, `doc_chain.bulk_delete` deletes; both their owner's only, as one by one.
+
+## Files
+
+A document can carry files. They are kept in the organisation's own S3-compatible store, which an admin connects
+once (`files.connect_store`, or DocChain's own site).
+
+```python
+from pathlib import Path
+from doc_chain.models import AppendVersion
+
+report = await doc_chain.files.add(slug, Path('report.pdf'))
+await doc_chain.chain.append(slug, AppendVersion(content=text, base_n=3, files=[report.id]))
+
+await doc_chain.files.save(slug, report, Path('copy.pdf'))     # or `files.read(slug, report)`, its bytes
+```
+
+A file becomes the document's with the version that names it; one that no version names is removed after a day.
+A version's `files` is every file it carries; left out, it carries those of the version before. Its hash covers each
+file's SHA-256, so the history proves which file it rested on. To fill a `link` field: `metadata={'evidence': {'file': report.id}}`.
+
+`about='cy@acme.test'` on `add` says whom a file is about: erasing that person removes it. Reading checks access
+each time. With no store connected, adding raises `Conflict`; with the store away, `ServiceUnavailable`.
+
+Also: `files.list`, `link` (a link for somebody's browser, for 60 seconds), and for an admin `store`,
+`disconnect_store`, `known` (files by who added them or whom they are about), `remove` (for good).
 
 ## When the service says no
 

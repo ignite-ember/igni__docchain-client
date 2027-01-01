@@ -110,6 +110,7 @@ class WatchFires(StrEnum):
     LEAVING = 'leaving'
     BOTH = 'both'
     CHANGED = 'changed'
+    DECISIONS = 'decisions'
 
 
 class AccessAsk(BaseModel):
@@ -210,6 +211,7 @@ class AppendVersion(BaseModel):
     metadata: dict[str, Any] | None = Field(default=None)
     relations: list[RelationDeclaration] | None = Field(default=None)
     citations: list[CitedSource] = Field(default_factory=list)
+    files: list[str] | None = Field(default=None)
     session_id: str | None = Field(default=None)
 
 
@@ -719,6 +721,7 @@ class BulkVersion(BaseModel):
     content: str
     metadata: dict[str, Any] | None = Field(default=None)
     relations: list[RelationDeclaration] | None = Field(default=None)
+    files: list[str] | None = Field(default=None)
 
 
 class BulkVersionDone(BaseModel):
@@ -985,6 +988,9 @@ class DecisionEntry(BaseModel):
     actor_id: str
     actor_name: str = Field(default='')
     acting_for: str = Field(default='')
+    device_key_id: str = Field(default='')
+    signed_payload: str = Field(default='')
+    signature: str = Field(default='')
     reason: str = Field(default='')
     basis: list[Basis] = Field(default_factory=list)
     policy: ApprovalPolicyOutput | None = Field(default=None)
@@ -994,11 +1000,22 @@ class DecisionEntry(BaseModel):
     entry_hash: str
 
 
+class DecisionMark(BaseModel):
+    """A `decided` event's ledger entry: its place in the document's ledger, and what it decided."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    seq: int
+    kind: str
+
+
 class DecisionReason(BaseModel):
-    """Why, where the policy asks for a reason."""
+    """Why, where the policy asks for a reason; and, for a decision signed on a phone, the signature."""
 
     model_config = ConfigDict(extra='allow', populate_by_name=True)
     reason: str = Field(default='')
+    device_key_id: Ref = Field(default='')
+    signed_payload: str = Field(default='')
+    signature: str = Field(default='')
 
 
 class DefinedType(BaseModel):
@@ -1366,6 +1383,70 @@ class FieldValue(BaseModel):
     missing: bool = Field(default=False)
 
 
+class FileLink(BaseModel):
+    """Where a file opens, for a minute."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    url: str
+    expires_at: datetime
+    name: str
+    size: int
+    content_type: str
+
+
+class FileList(BaseModel):
+    """FileList"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    files: list[FileRow]
+
+
+class FileRow(BaseModel):
+    """A file of a document."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    id: str
+    name: str
+    content_type: str
+    size: int
+    sha256: str
+    checked: str
+    stored: bool
+    current: bool = Field(default=False)
+    about: str = Field(default='')
+    added_by: str = Field(default='')
+    added_at: datetime | None = Field(default=None)
+    removed_at: datetime | None = Field(default=None)
+    removed_why: str = Field(default='')
+
+
+class FileStoreShown(BaseModel):
+    """The connected store, without its credentials: those are never answered."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    endpoint: str
+    region: str
+    bucket: str
+    folder: str
+    updated_by: str
+    updated_at: datetime
+
+
+class FileStoreStatus(BaseModel):
+    """Whether files can be added, and for an organisation's admin, where they go and what waits."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    connected: bool
+    max_bytes: int
+    scanned: bool
+    store: FileStoreShown | None = Field(default=None)
+    files: int | None = Field(default=None)
+    bytes: int | None = Field(default=None)
+    waiting: int | None = Field(default=None)
+    waiting_since: datetime | None = Field(default=None)
+    waiting_error: str = Field(default='')
+
+
 class FiredMoment(BaseModel):
     """Which of a watch's moments a `due` event is of: its place in the watch's `due` list, and what it counted
     from.
@@ -1579,6 +1660,29 @@ class Impact(BaseModel):
     truncated: bool = Field(default=False)
 
 
+class KnownFileRow(BaseModel):
+    """A file with the document it is on."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    id: str
+    name: str
+    size: int
+    content_type: str
+    about: str
+    added_by: str
+    added_at: datetime
+    slug: str
+    title: str
+
+
+class KnownFiles(BaseModel):
+    """KnownFiles"""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    files: list[KnownFileRow]
+    next: str = Field(default='')
+
+
 class LedgerBreak(BaseModel):
     """The first entry of a ledger that does not hold."""
 
@@ -1786,6 +1890,28 @@ class NamedApprover(BaseModel):
     id: str
     identity: str
     name: str
+
+
+class NewFile(BaseModel):
+    """A file about to be sent."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    name: str
+    content_type: str = Field(default='application/octet-stream')
+    size: int | None = Field(default=None)
+    about: str = Field(default='')
+
+
+class NewFileStore(BaseModel):
+    """A bucket to connect."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    endpoint: str
+    region: str = Field(default='us-east-1')
+    bucket: str
+    folder: str = Field(default='docchain')
+    access_key: str
+    secret_key: str
 
 
 class NewLibrary(BaseModel):
@@ -2797,6 +2923,19 @@ class VersionDecision(BaseModel):
     valid_until: datetime | None = Field(default=None)
 
 
+class VersionFileRow(BaseModel):
+    """A file a version carries."""
+
+    model_config = ConfigDict(extra='allow', populate_by_name=True)
+    id: str
+    name: str
+    size: int
+    content_type: str
+    sha256: str
+    checked: str = Field(default='')
+    removed_at: datetime | None = Field(default=None)
+
+
 class VersionList(BaseModel):
     """VersionList"""
 
@@ -2816,6 +2955,7 @@ class VersionRow(BaseModel):
     author_email: str | None = Field(default=None)
     acting_for: str | None = Field(default=None)
     created_at: datetime | None = Field(default=None)
+    files: list[VersionFileRow] = Field(default_factory=list)
 
 
 class WatchChange(BaseModel):
@@ -2844,6 +2984,7 @@ class WatchEventView(BaseModel):
     slug: str
     n: int | None
     moment: FiredMoment | None = Field(default=None)
+    decision: DecisionMark | None = Field(default=None)
 
 
 class WatchEventsView(BaseModel):
@@ -3050,6 +3191,7 @@ CurrentApprovalStage.model_rebuild()
 CypherAnswer.model_rebuild()
 DecideEdge.model_rebuild()
 DecisionEntry.model_rebuild()
+DecisionMark.model_rebuild()
 DecisionReason.model_rebuild()
 DefinedType.model_rebuild()
 DeletedDocument.model_rebuild()
@@ -3082,6 +3224,11 @@ FieldDefinitionOutput.model_rebuild()
 FieldGroup.model_rebuild()
 FieldLibrary.model_rebuild()
 FieldValue.model_rebuild()
+FileLink.model_rebuild()
+FileList.model_rebuild()
+FileRow.model_rebuild()
+FileStoreShown.model_rebuild()
+FileStoreStatus.model_rebuild()
 FiredMoment.model_rebuild()
 Folder.model_rebuild()
 FolderProject.model_rebuild()
@@ -3105,6 +3252,8 @@ HoldHistory.model_rebuild()
 HoldReleased.model_rebuild()
 HoldView.model_rebuild()
 Impact.model_rebuild()
+KnownFileRow.model_rebuild()
+KnownFiles.model_rebuild()
 LedgerBreak.model_rebuild()
 LedgerReport.model_rebuild()
 Libraries.model_rebuild()
@@ -3125,6 +3274,8 @@ MovedSource.model_rebuild()
 MyParagraph.model_rebuild()
 Named.model_rebuild()
 NamedApprover.model_rebuild()
+NewFile.model_rebuild()
+NewFileStore.model_rebuild()
 NewLibrary.model_rebuild()
 NewRelease.model_rebuild()
 NewReplica.model_rebuild()
@@ -3220,6 +3371,7 @@ UpdateFrame.model_rebuild()
 Upstream.model_rebuild()
 ValidationError.model_rebuild()
 VersionDecision.model_rebuild()
+VersionFileRow.model_rebuild()
 VersionList.model_rebuild()
 VersionRow.model_rebuild()
 WatchChange.model_rebuild()

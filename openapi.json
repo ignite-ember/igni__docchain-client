@@ -6292,6 +6292,397 @@
         }
       }
     },
+    "/v1/docchain/shared/{slug}/files": {
+      "post": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "Announce a file; then send its content, then name it in a version",
+        "description": "For whoever may write the document. A file no version names within a day is removed.",
+        "operationId": "files_announce",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewFile"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileRow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "A document's files: its current version's, and those of earlier ones",
+        "operationId": "files_list",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/files/{file_id}/content": {
+      "put": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "Send an announced file's content, once",
+        "description": "The bytes as the body, whatever their type. They go on to the organisation's store as they arrive.",
+        "operationId": "files_send",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileRow"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/shared/{slug}/files/{file_id}": {
+      "delete": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "Remove a file's content for good, as an organisation admin; the versions that carry it stay",
+        "operationId": "files_remove",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/file-store": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "Whether files can be added; for an organisation admin, where they go",
+        "operationId": "files_store",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileStoreStatus"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "Connect the organisation's S3-compatible store, as its admin",
+        "description": "Tried with a small file first: a store that does not take, give back and delete it is not kept. The\ncredentials are sealed and never answered. The same bucket again changes its credentials; another bucket takes\nthe new files, and the earlier one is kept for those it holds.",
+        "operationId": "files_connect_store",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewFileStore"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileStoreStatus"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "Disconnect the store, as an organisation admin; refused while it holds files",
+        "operationId": "files_disconnect_store",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/v1/docchain/file-store/files": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "The organisation's files, for its admin: whoever added them, or whomever they are about",
+        "operationId": "files_known",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "added_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 200,
+              "default": "",
+              "title": "Added By"
+            }
+          },
+          {
+            "name": "about",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 320,
+              "default": "",
+              "title": "About"
+            }
+          },
+          {
+            "name": "after",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "maxLength": 64,
+              "default": "",
+              "title": "After"
+            }
+          },
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 500,
+              "minimum": 1,
+              "default": 100,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/KnownFiles"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/v1/docchain/graph/cypher": {
       "post": {
         "tags": [
@@ -9515,6 +9906,122 @@
           }
         }
       }
+    },
+    "/v1/docchain/shared/{slug}/files/{file_id}/link": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "A link that opens a file, for a minute",
+        "description": "For whoever may read the document. Whether they still may is asked again when the link is used.",
+        "operationId": "files_link",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "slug",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Slug"
+            }
+          },
+          {
+            "name": "file_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "File Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FileLink"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/v1/docchain/files/{link}": {
+      "get": {
+        "tags": [
+          "Files"
+        ],
+        "summary": "A file's content, by the link `files_link` gave",
+        "operationId": "files_open",
+        "parameters": [
+          {
+            "name": "link",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Link"
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Range"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "x-igni-websockets": {
@@ -9909,6 +10416,21 @@
             "type": "array",
             "maxItems": 200,
             "title": "Citations"
+          },
+          "files": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Files"
           },
           "session_id": {
             "anyOf": [
@@ -11670,6 +12192,21 @@
               }
             ],
             "title": "Relations"
+          },
+          "files": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array",
+                "maxItems": 200
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Files"
           }
         },
         "additionalProperties": false,
@@ -12764,6 +13301,21 @@
             "title": "Acting For",
             "default": ""
           },
+          "device_key_id": {
+            "type": "string",
+            "title": "Device Key Id",
+            "default": ""
+          },
+          "signed_payload": {
+            "type": "string",
+            "title": "Signed Payload",
+            "default": ""
+          },
+          "signature": {
+            "type": "string",
+            "title": "Signature",
+            "default": ""
+          },
           "reason": {
             "type": "string",
             "title": "Reason",
@@ -12826,6 +13378,25 @@
         "title": "DecisionEntry",
         "description": "One ledger entry as a reader sees it."
       },
+      "DecisionMark": {
+        "properties": {
+          "seq": {
+            "type": "integer",
+            "title": "Seq"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          }
+        },
+        "type": "object",
+        "required": [
+          "seq",
+          "kind"
+        ],
+        "title": "DecisionMark",
+        "description": "A `decided` event's ledger entry: its place in the document's ledger, and what it decided. Read it with the\ndocument's decisions (`GET …/{slug}/decisions`)."
+      },
       "DecisionReason": {
         "properties": {
           "reason": {
@@ -12833,12 +13404,33 @@
             "maxLength": 2000,
             "title": "Reason",
             "default": ""
+          },
+          "device_key_id": {
+            "type": "string",
+            "maxLength": 43,
+            "title": "Device Key Id",
+            "description": "The phone key's RFC 7638 thumbprint",
+            "default": ""
+          },
+          "signed_payload": {
+            "type": "string",
+            "maxLength": 8192,
+            "title": "Signed Payload",
+            "description": "The base64url of the exact JCS bytes of the igni.approval.v1 payload",
+            "default": ""
+          },
+          "signature": {
+            "type": "string",
+            "maxLength": 86,
+            "title": "Signature",
+            "description": "ES256 over those bytes, base64url (r and s)",
+            "default": ""
           }
         },
         "additionalProperties": false,
         "type": "object",
         "title": "DecisionReason",
-        "description": "Why, where the policy asks for a reason."
+        "description": "Why, where the policy asks for a reason; and, for a decision signed on a phone, the signature.\n\n`device_key_id`, `signed_payload` and `signature` come together or not at all (`docs/DECISIONS_AND_APPROVALS.md`,\n\"Decisions signed on a phone\"). A withdrawal is never signed."
       },
       "DecisionState": {
         "type": "string",
@@ -14226,6 +14818,269 @@
         "title": "FieldValue",
         "description": "One field of a typed document, with its value."
       },
+      "FileLink": {
+        "properties": {
+          "url": {
+            "type": "string",
+            "title": "Url"
+          },
+          "expires_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expires At"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "url",
+          "expires_at",
+          "name",
+          "size",
+          "content_type"
+        ],
+        "title": "FileLink",
+        "description": "Where a file opens, for a minute."
+      },
+      "FileList": {
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FileRow"
+            },
+            "type": "array",
+            "title": "Files"
+          }
+        },
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "title": "FileList"
+      },
+      "FileRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "checked": {
+            "type": "string",
+            "title": "Checked"
+          },
+          "stored": {
+            "type": "boolean",
+            "title": "Stored"
+          },
+          "current": {
+            "type": "boolean",
+            "title": "Current",
+            "default": false
+          },
+          "about": {
+            "type": "string",
+            "title": "About",
+            "default": ""
+          },
+          "added_by": {
+            "type": "string",
+            "title": "Added By",
+            "default": ""
+          },
+          "added_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Added At"
+          },
+          "removed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Removed At"
+          },
+          "removed_why": {
+            "type": "string",
+            "title": "Removed Why",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "content_type",
+          "size",
+          "sha256",
+          "checked",
+          "stored"
+        ],
+        "title": "FileRow",
+        "description": "A file of a document."
+      },
+      "FileStoreShown": {
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "title": "Endpoint"
+          },
+          "region": {
+            "type": "string",
+            "title": "Region"
+          },
+          "bucket": {
+            "type": "string",
+            "title": "Bucket"
+          },
+          "folder": {
+            "type": "string",
+            "title": "Folder"
+          },
+          "updated_by": {
+            "type": "string",
+            "title": "Updated By"
+          },
+          "updated_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Updated At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "endpoint",
+          "region",
+          "bucket",
+          "folder",
+          "updated_by",
+          "updated_at"
+        ],
+        "title": "FileStoreShown",
+        "description": "The connected store, without its credentials: those are never answered."
+      },
+      "FileStoreStatus": {
+        "properties": {
+          "connected": {
+            "type": "boolean",
+            "title": "Connected"
+          },
+          "max_bytes": {
+            "type": "integer",
+            "title": "Max Bytes"
+          },
+          "scanned": {
+            "type": "boolean",
+            "title": "Scanned"
+          },
+          "store": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FileStoreShown"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "files": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Files"
+          },
+          "bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Bytes"
+          },
+          "waiting": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting"
+          },
+          "waiting_since": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Waiting Since"
+          },
+          "waiting_error": {
+            "type": "string",
+            "title": "Waiting Error",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "connected",
+          "max_bytes",
+          "scanned"
+        ],
+        "title": "FileStoreStatus",
+        "description": "Whether files can be added, and for an organisation's admin, where they go and what waits."
+      },
       "FiredMoment": {
         "properties": {
           "index": {
@@ -14921,6 +15776,82 @@
         "title": "Impact",
         "description": "Everything that rests on a document, however far down."
       },
+      "KnownFileRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          },
+          "about": {
+            "type": "string",
+            "title": "About"
+          },
+          "added_by": {
+            "type": "string",
+            "title": "Added By"
+          },
+          "added_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Added At"
+          },
+          "slug": {
+            "type": "string",
+            "title": "Slug"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "size",
+          "content_type",
+          "about",
+          "added_by",
+          "added_at",
+          "slug",
+          "title"
+        ],
+        "title": "KnownFileRow",
+        "description": "A file with the document it is on."
+      },
+      "KnownFiles": {
+        "properties": {
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/KnownFileRow"
+            },
+            "type": "array",
+            "title": "Files"
+          },
+          "next": {
+            "type": "string",
+            "title": "Next",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "files"
+        ],
+        "title": "KnownFiles"
+      },
       "LedgerBreak": {
         "properties": {
           "seq": {
@@ -15597,6 +16528,100 @@
         ],
         "title": "NamedApprover",
         "description": "An approver with the name to show."
+      },
+      "NewFile": {
+        "properties": {
+          "name": {
+            "type": "string",
+            "maxLength": 1000,
+            "minLength": 1,
+            "title": "Name"
+          },
+          "content_type": {
+            "type": "string",
+            "maxLength": 255,
+            "title": "Content Type",
+            "default": "application/octet-stream"
+          },
+          "size": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Size"
+          },
+          "about": {
+            "type": "string",
+            "maxLength": 320,
+            "title": "About",
+            "default": ""
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "name"
+        ],
+        "title": "NewFile",
+        "description": "A file about to be sent."
+      },
+      "NewFileStore": {
+        "properties": {
+          "endpoint": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Endpoint",
+            "description": "https://s3.eu-central-1.amazonaws.com"
+          },
+          "region": {
+            "type": "string",
+            "maxLength": 60,
+            "title": "Region",
+            "default": "us-east-1"
+          },
+          "bucket": {
+            "type": "string",
+            "maxLength": 255,
+            "minLength": 1,
+            "title": "Bucket"
+          },
+          "folder": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Folder",
+            "default": "docchain"
+          },
+          "access_key": {
+            "type": "string",
+            "maxLength": 500,
+            "format": "password",
+            "title": "Access Key",
+            "writeOnly": true
+          },
+          "secret_key": {
+            "type": "string",
+            "maxLength": 500,
+            "format": "password",
+            "title": "Secret Key",
+            "writeOnly": true
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "endpoint",
+          "bucket",
+          "access_key",
+          "secret_key"
+        ],
+        "title": "NewFileStore",
+        "description": "A bucket to connect."
       },
       "NewLibrary": {
         "properties": {
@@ -19270,6 +20295,57 @@
         "title": "VersionDecision",
         "description": "One version's decision state, and who stands behind it."
       },
+      "VersionFileRow": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "name": {
+            "type": "string",
+            "title": "Name"
+          },
+          "size": {
+            "type": "integer",
+            "title": "Size"
+          },
+          "content_type": {
+            "type": "string",
+            "title": "Content Type"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "checked": {
+            "type": "string",
+            "title": "Checked",
+            "default": ""
+          },
+          "removed_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Removed At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "name",
+          "size",
+          "content_type",
+          "sha256"
+        ],
+        "title": "VersionFileRow",
+        "description": "A file a version carries. Its id, size, type and SHA-256 are the version's own, under its hash."
+      },
       "VersionList": {
         "properties": {
           "head_n": {
@@ -19342,6 +20418,13 @@
               }
             ],
             "title": "Created At"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/VersionFileRow"
+            },
+            "type": "array",
+            "title": "Files"
           }
         },
         "type": "object",
@@ -19503,6 +20586,16 @@
                 "type": "null"
               }
             ]
+          },
+          "decision": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/DecisionMark"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "type": "object",
@@ -19546,7 +20639,8 @@
           "entering",
           "leaving",
           "both",
-          "changed"
+          "changed",
+          "decisions"
         ],
         "title": "WatchFires",
         "description": "What a watch tells of."

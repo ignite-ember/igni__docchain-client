@@ -40,6 +40,7 @@ from pydantic import BaseModel, TypeAdapter
 from doc_chain.api import BiApi, ChainApi, DocChainApi, GraphApi, SqlApi, WatchesApi
 from doc_chain.consistency import AFTER, ASK, SEQ, Changes, Consistency
 from doc_chain.errors import ServiceUnavailable, error_for
+from doc_chain.files import Files
 from doc_chain.lines import Lines
 from doc_chain.models import WatchEventsView
 from doc_chain.room import DocumentRoom
@@ -97,6 +98,7 @@ class DocChain(DocChainApi):
         self.sql = SqlApi(self._call)
         self.watches = WatchesApi(self._call)
         self.bi = BiApi(self._call)
+        self.files: Files = Files(self._call, self._send, self._http)
 
     @classmethod
     def as_app(cls, app: ExchangesTokens, url: str, **options: Any) -> DocChain:
@@ -322,9 +324,11 @@ class DocChain(DocChainApi):
         except httpx.TimeoutException as exc:
             raise _no_answer(arguments) from exc
 
-    async def _sent(self, method: str, path: str, **arguments: Any) -> httpx.Response:
+    async def _sent(
+        self, method: str, path: str, *, headers: dict[str, str] | None = None, **arguments: Any
+    ) -> httpx.Response:
         url = f'{await self.base_url()}{path}'
-        extra = self._consistency_headers(method)
+        extra = {**self._consistency_headers(method), **(headers or {})}
         response = await self._http.request(method, url, headers={**await self._headers(False), **extra}, **arguments)
         if response.status_code == 401:
             response = await self._http.request(

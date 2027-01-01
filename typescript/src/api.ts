@@ -67,6 +67,10 @@ import type {
   ExportPage,
   ExportStarted,
   FieldLibrary,
+  FileLink,
+  FileList,
+  FileRow,
+  FileStoreStatus,
   Folder,
   FolderProject,
   FolderRow,
@@ -83,6 +87,7 @@ import type {
   HoldReleased,
   HoldView,
   Impact,
+  KnownFiles,
   Libraries,
   LibraryField,
   LibraryFieldChange,
@@ -95,6 +100,8 @@ import type {
   MentionOptions,
   MetadataSchema,
   Move,
+  NewFile,
+  NewFileStore,
   NewLibrary,
   NewRelease,
   NewReplica,
@@ -200,6 +207,7 @@ const SHAPES: Record<string, Shape> = {
   "BulkVersions": { versions: { shape: "BulkVersion" } },
   "ChangeType": { definition: { shape: "TypeDefinitionInput" } },
   "CreateFolder": { parent_id: "ref", folder_id: "ref" },
+  "DecisionReason": { device_key_id: "ref" },
   "DeletedFieldInput": { field: { shape: "FieldDefinitionInput" } },
   "DeletedSlugs": { slugs: "slug" },
   "ExportAsked": { project_id: "ref" },
@@ -246,7 +254,7 @@ export class ChainApi {
 
   /** Approve one version */
   approve(slug: Slug, n: number, body: DecisionReason): Promise<DocumentDecisions> {
-    return this.call<DocumentDecisions>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/versions/${encodeURIComponent(String(n))}/approve`, { body });
+    return this.call<DocumentDecisions>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/versions/${encodeURIComponent(String(n))}/approve`, { body: resolve(SHAPES, "DecisionReason", body) });
   }
 
   /** Every pending, rejected, withdrawn or expired version above this document */
@@ -361,7 +369,7 @@ export class ChainApi {
 
   /** Reject one version: final for that version */
   reject(slug: Slug, n: number, body: DecisionReason): Promise<DocumentDecisions> {
-    return this.call<DocumentDecisions>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/versions/${encodeURIComponent(String(n))}/reject`, { body });
+    return this.call<DocumentDecisions>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/versions/${encodeURIComponent(String(n))}/reject`, { body: resolve(SHAPES, "DecisionReason", body) });
   }
 
   /** Done editing: offer resolution of what is built on this document */
@@ -446,7 +454,7 @@ export class ChainApi {
 
   /** Withdraw your approval of one version; it is withdrawn when withdrawals meet the rule */
   withdraw(slug: Slug, n: number, body: DecisionReason): Promise<DocumentDecisions> {
-    return this.call<DocumentDecisions>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/versions/${encodeURIComponent(String(n))}/withdraw`, { body });
+    return this.call<DocumentDecisions>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/versions/${encodeURIComponent(String(n))}/withdraw`, { body: resolve(SHAPES, "DecisionReason", body) });
   }
 }
 
@@ -645,6 +653,51 @@ export class WatchesApi {
   }
 }
 
+/** `files`: A document's files, and the organisation's own store they are kept in. */
+export class FilesApi {
+  constructor(protected readonly call: Call) {}
+
+  /** For whoever may write the document. */
+  announce(slug: Slug, body: NewFile): Promise<FileRow> {
+    return this.call<FileRow>("POST", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/files`, { body });
+  }
+
+  /** Tried with a small file first: a store that does not take, give back and delete it is not kept. */
+  connectStore(body: NewFileStore): Promise<FileStoreStatus> {
+    return this.call<FileStoreStatus>("PUT", `/v1/docchain/file-store`, { body });
+  }
+
+  /** Disconnect the store, as an organisation admin; refused while it holds files */
+  disconnectStore(): Promise<void> {
+    return this.call<void>("DELETE", `/v1/docchain/file-store`, { kind: "none" });
+  }
+
+  /** The organisation's files, for its admin: whoever added them, or whomever they are about */
+  known(query: { added_by?: string; about?: string; after?: string; limit?: number } = {}): Promise<KnownFiles> {
+    return this.call<KnownFiles>("GET", `/v1/docchain/file-store/files`, { query });
+  }
+
+  /** For whoever may read the document. */
+  link(slug: Slug, fileId: Ref): Promise<FileLink> {
+    return this.call<FileLink>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/files/${encodeURIComponent(String(idOf(fileId, "file_id")))}/link`, {});
+  }
+
+  /** A document's files: its current version's, and those of earlier ones */
+  list(slug: Slug): Promise<FileList> {
+    return this.call<FileList>("GET", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/files`, {});
+  }
+
+  /** Remove a file's content for good, as an organisation admin; the versions that carry it stay */
+  remove(slug: Slug, fileId: Ref): Promise<void> {
+    return this.call<void>("DELETE", `/v1/docchain/shared/${encodeURIComponent(String(slugOf(slug)))}/files/${encodeURIComponent(String(idOf(fileId, "file_id")))}`, { kind: "none" });
+  }
+
+  /** Whether files can be added; for an organisation admin, where they go */
+  store(): Promise<FileStoreStatus> {
+    return this.call<FileStoreStatus>("GET", `/v1/docchain/file-store`, {});
+  }
+}
+
 /** `bi`: The BI export: how current it is, and what it holds (an admin's). */
 export class BiApi {
   constructor(protected readonly call: Call) {}
@@ -796,6 +849,7 @@ export class DocChainApi {
   readonly graph: GraphApi;
   readonly sql: SqlApi;
   readonly watches: WatchesApi;
+  readonly files: FilesApi;
   readonly bi: BiApi;
   readonly storage: StorageApi;
 
@@ -804,6 +858,7 @@ export class DocChainApi {
     this.graph = new GraphApi(call);
     this.sql = new SqlApi(call);
     this.watches = new WatchesApi(call);
+    this.files = new FilesApi(call);
     this.bi = new BiApi(call);
     this.storage = new StorageApi(call);
   }
